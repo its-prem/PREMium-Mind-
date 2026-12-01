@@ -125,6 +125,8 @@ export function clearStoredSession() {
     }
     deleteCookie(key);
   });
+  // a Google login also lives in Firebase's own storage: sign it out too, or its token could still prove who the student was
+  import('./firebase').then((m) => m.signOutFirebase()).catch(() => {});
   // lets other parts (purchases) forget this user's data
   window.dispatchEvent(new Event('pm-session-cleared'));
 }

@@ -422,7 +422,6 @@ export default function Sidebar({
               type="button"
               className="pm-sb-logout-action"
               onClick={() => {
-                setCustomAvatar(null);
                 if (onLogout) onLogout();
                 if (onClose) onClose();
               }}
