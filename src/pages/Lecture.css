@@ -650,3 +650,71 @@
   color: #09090b;
   font-weight: 800;
 }
+
+/* "Report a problem" (shown when the admin switched "Show Report button" ON) */
+.lc-btn-report {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  width: 100%;
+  min-height: 40px;
+  border: 1.5px solid #e4e4e7;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #71717a;
+  font: 700 0.82rem 'Plus Jakarta Sans', system-ui, sans-serif;
+  cursor: pointer;
+}
+.lc-btn-report:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.lc-report-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(9, 9, 11, 0.6);
+}
+.lc-report-box {
+  width: min(440px, 100%);
+  padding: 20px;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #09090b;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+.lc-report-box h3 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+.lc-report-for {
+  margin: 0 0 10px;
+  color: #71717a;
+  font-size: 0.85rem;
+}
+.lc-report-box textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1.5px solid #d4d4d8;
+  border-radius: 12px;
+  font: 500 0.95rem 'Plus Jakarta Sans', system-ui, sans-serif;
+  resize: vertical;
+}
+.lc-report-err {
+  margin: 8px 0 0;
+  color: #b91c1c;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.lc-report-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}

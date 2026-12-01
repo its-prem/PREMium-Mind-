@@ -50,14 +50,17 @@ export default function ProductCard({ course, index, onPreview, onBuy, onOpen, o
 
         <div className="pm-thumb-gradient" aria-hidden="true" />
 
-        <button
-          type="button"
-          className="pm-thumb-preview-btn"
-          onClick={() => onPreview(course)}
-        >
-          <ion-icon name="eye-outline"></ion-icon>
-          <span>Quick Preview</span>
-        </button>
+        {/* only when the admin switched "Show Preview card" ON for this product (products of the built-in fallback list keep it) */}
+        {(course.fromServer ? course.showPreview : true) && (
+          <button
+            type="button"
+            className="pm-thumb-preview-btn"
+            onClick={() => onPreview(course)}
+          >
+            <ion-icon name="eye-outline"></ion-icon>
+            <span>Quick Preview</span>
+          </button>
+        )}
       </div>
 
       {/* Card Content Body */}
@@ -72,6 +75,7 @@ export default function ProductCard({ course, index, onPreview, onBuy, onOpen, o
           ) : null}
         </div>
         <p className="pm-card-desc">{course.desc1}</p>
+        {course.desc2 ? <p className="pm-card-desc pm-card-desc2">{course.desc2}</p> : null}
 
         {/* Clean Feature Highlights */}
         <div className="pm-card-highlights">
@@ -137,10 +141,10 @@ export default function ProductCard({ course, index, onPreview, onBuy, onOpen, o
                 <span>{isResume ? 'Edit Template' : 'Open & Read'}</span>
                 <span className="pm-buy-arrow">→</span>
               </button>
-            ) : course.btnType === 'coming_soon' ? (
+            ) : course.btnType === 'coming_soon' || course.btnType === 'disabled' ? (
               <button type="button" className="pm-coming-soon-btn" disabled>
                 <ion-icon name="time-outline"></ion-icon>
-                <span>Coming Soon</span>
+                <span>{course.btnType === 'disabled' ? course.btnText || 'Not available' : 'Coming Soon'}</span>
               </button>
             ) : isResume ? (
               // A resume template is free to customize; the price is asked when the student downloads the PDF
@@ -160,7 +164,7 @@ export default function ProductCard({ course, index, onPreview, onBuy, onOpen, o
                 onClick={() => onBuy(course)}
               >
                 <ion-icon name="cart-outline"></ion-icon>
-                <span>Buy Now</span>
+                <span>{course.btnText || 'Buy Now'}</span>
                 <span className="pm-buy-arrow">→</span>
               </button>
             )}

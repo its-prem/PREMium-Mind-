@@ -858,3 +858,8 @@
   color: #dc2626;
   font-size: 15px;
 }
+
+/* "Bullet point 2" of the admin form, under the first line */
+.pm-course-card .pm-card-desc2 {
+  margin-top: 2px;
+}

@@ -63,7 +63,9 @@ function rowToProduct(row) {
     oldPrice: toNumber(row.old_price),
     rating: '',
     timer: '',
-    btnType: blocked ? 'coming_soon' : 'buy',
+    btnType: blocked ? (String(row.btn_type) === 'coming_soon' ? 'coming_soon' : 'disabled') : 'buy', // coming_soon = "Coming Soon"; disabled / disabled_look = greyed out with the admin's text
+    btnText: String(row.btn_text || '').trim(), // the admin's "Button text" (the buy button says this)
+    desc2: String(row.desc2 || '').trim(), // "Bullet point 2"
     allowDownload: Number(row.allow_download) === 1, // admin: download rule (see lib/downloadMode.js)
     downloadAt: String(row.download_at || ''),
     hasPdf: Number(row.has_pdf) === 1 || !!row.pdf_file,
@@ -75,6 +77,7 @@ function rowToProduct(row) {
     // Used only when the product has no PDF / questions of its own (the PDF always opens first).
     openLink: safeLink(row.website_link),
     demoSrc: '',
+    showPreview: Number(row.show_preview) === 1 || String(row.btn_type) === 'preview_buy', // "Show Preview card" switch, or the button style "Preview (Demo) + Buy" // admin switch "Show Preview card": the Quick Preview button is drawn only when it is ON
     appOnly: isAppOnlyCourse(row), // the store shows it only inside the Android app (Store.jsx)
     fromServer: true,
   };

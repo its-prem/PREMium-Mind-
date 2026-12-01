@@ -7,6 +7,7 @@ import { getProduct } from '../data/storeData';
 import { usePurchases } from '../lib/purchases';
 import { useCatalog } from '../lib/catalog';
 import { downloadState } from '../lib/downloadMode';
+import { SITE_API } from '../lib/api';
 import { normalizeOpenLink } from '../lib/openLink';
 import {
   clearStoredSession,
@@ -53,7 +54,56 @@ function safeWebsiteLink(value) {
   return normalizeOpenLink(value); // see lib/openLink.js
 }
 
-function CourseCard({ course, index, onOpen }) {
+/** "Report a problem": the student tells the admin what is wrong with a product he owns (Admin -> Reports). */
+function ReportModal({ course, onClose, onSent }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const send = async (e) => {
+    e.preventDefault();
+    setErr('');
+    if (text.trim().length < 5) return setErr('Please describe the problem in a few words.');
+    setBusy(true);
+    try {
+      const res = await fetch(`${SITE_API}/report_problem.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-PM-Session': getPdfSession() || '' },
+        body: JSON.stringify({ course_id: Number(course.id), message: text.trim() }),
+        cache: 'no-store',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.status !== 'success') {
+        setErr(data.message || 'Could not send the report. Please try again.');
+        return;
+      }
+      onSent(data.message || 'Report sent.');
+    } catch {
+      setErr('Could not reach the server. Check your internet and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="lc-report-overlay" onClick={onClose}>
+      <form className="lc-report-box" onClick={(e) => e.stopPropagation()} onSubmit={send}>
+        <h3>Report a problem</h3>
+        <p className="lc-report-for">{course.title}</p>
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={1000} placeholder="What is wrong? For example: page 4 of the PDF is blank." autoFocus />
+        {err && <p className="lc-report-err">{err}</p>}
+        <div className="lc-report-actions">
+          <button type="button" className="lc-btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="lc-btn-primary" disabled={busy}>
+            {busy ? 'Sending…' : 'Send report'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function CourseCard({ course, index, onOpen, onReport }) {
   const title = course.title || 'Untitled Course';
   const appOnly = isAppOnlyCourse(course);
   const inApp = isNativeApp();
@@ -109,6 +159,12 @@ function CourseCard({ course, index, onOpen }) {
           ></ion-icon>
           <span>{label}</span>
         </button>
+        {Number(course.show_report_btn) === 1 && Number(course.id) > 0 && (
+          <button type="button" className="lc-btn-report" onClick={() => onReport(course)} disabled={course.report_status === 'pending'}>
+            <ion-icon name="flag-outline"></ion-icon>
+            <span>{course.report_status === 'pending' ? 'Report sent' : 'Report a problem'}</span>
+          </button>
+        )}
       </div>
     </article>
   );
@@ -122,6 +178,7 @@ export default function Lecture() {
   const [status, setStatus] = useState(email ? 'loading' : 'guest');
   const [courses, setCourses] = useState([]);
   const [notice, setNotice] = useState('');
+  const [reporting, setReporting] = useState(null); // the course a report is being written for
   const { purchases } = usePurchases();
   const { source: catalogSource } = useCatalog();
 
@@ -409,6 +466,7 @@ export default function Lecture() {
             course={course}
             index={index}
             onOpen={openCourse}
+            onReport={setReporting}
           />
         ))}
 
@@ -419,9 +477,24 @@ export default function Lecture() {
               course={course}
               index={localCourses.length + index}
               onOpen={openCourse}
+              onReport={setReporting}
             />
           ))}
       </main>
+
+      {reporting && (
+        <ReportModal
+          course={reporting}
+          onClose={() => setReporting(null)}
+          onSent={(m) => {
+            const id = reporting.id;
+            setReporting(null);
+            setNotice(m);
+            setCourses((list) => list.map((c) => (c.id === id ? { ...c, report_status: 'pending' } : c)));
+            setTimeout(() => setNotice(''), 3500);
+          }}
+        />
+      )}
 
       {notice && (
         <div className="lc-toast" role="status">

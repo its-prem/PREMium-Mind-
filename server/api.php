@@ -45,6 +45,12 @@ $display_email = $verified_email;
 
 $courses = array();
 
+// The order of the store is the one the admin set in Admin -> Home order (courses.sort_order, lower = first); newest first inside the same rank.
+// (It used to be "newest first" only, so dragging products in the admin changed nothing on the website.)
+$orderBy = 'c.id DESC';
+$colSort = @$conn->query("SHOW COLUMNS FROM courses LIKE 'sort_order'");
+if ($colSort && $colSort->num_rows > 0) $orderBy = 'c.sort_order ASC, c.id DESC';
+
 if ($display_email !== '') {
     $sql = "SELECT c.*,
             IF(uc.course_id IS NOT NULL, 1, 0) as is_enrolled,
@@ -52,7 +58,7 @@ if ($display_email !== '') {
             (SELECT status FROM reports WHERE email = ? AND course_id = c.id ORDER BY id DESC LIMIT 1) as report_status
             FROM courses c
             LEFT JOIN user_courses uc ON c.id = uc.course_id AND uc.user_email = ?
-            ORDER BY c.id DESC";
+            ORDER BY {$orderBy}";
     $stmt = $conn->prepare($sql);
     $result = false;
     if ($stmt) {
@@ -61,7 +67,7 @@ if ($display_email !== '') {
         $result = $stmt->get_result();
     }
 } else {
-    $sql = "SELECT *, 0 as is_enrolled, NULL as req_status, NULL as report_status FROM courses ORDER BY id DESC";
+    $sql = "SELECT *, 0 as is_enrolled, NULL as req_status, NULL as report_status FROM courses ORDER BY " . str_replace('c.', '', $orderBy);
     $result = $conn->query($sql);
 }
 
