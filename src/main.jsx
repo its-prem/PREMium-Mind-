@@ -8,6 +8,8 @@ import { installClickSound, installHoverNotes } from './lib/uiSounds'
 import MaintenanceGate from './components/MaintenanceGate.jsx'
 import { useSiteConfig } from './lib/siteConfig'
 import { installAppSigning } from './lib/appSign'
+import { installCopyGuard } from './lib/copyGuard'
+import './styles/no-copy.css' // the text of the website cannot be selected / copied
 import AppLanding from './components/AppLanding.jsx'
 import App from './App.jsx'
 
@@ -59,6 +61,7 @@ function Pets() {
   )
 }
 
+installCopyGuard() // no copying of the text (typing fields and the admin panel are free)
 installAppSigning() // the Android app signs its requests to our server (app-only products)
 initSiteTheme() // night mode: set before the first paint
 installClickSound()

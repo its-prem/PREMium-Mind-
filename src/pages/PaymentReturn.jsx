@@ -109,7 +109,7 @@ export default function PaymentReturn() {
             <h1>Confirming your payment</h1>
             <p>
               The confirmation from the bank can take a little time. Your course will unlock by itself in 1-2 minutes
-              (check My Courses). Order id: <code>{orderId}</code>
+              (check My Courses). Order id: <code className="allow-copy">{orderId}</code>
             </p>
             <Link to="/lecture" className="pr-btn is-dark">My Courses</Link>
             <a className="pr-btn" href={`${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`Mera payment pending hai. Order id: ${orderId}`)}`} target="_blank" rel="noreferrer">

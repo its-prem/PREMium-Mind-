@@ -1,0 +1,24 @@
+/* The text of the website cannot be selected or copied (see src/lib/copyGuard.js). Typing fields, the admin panel and .allow-copy are free. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none; /* the iPhone / WebView long-press menu (Copy, Look up ...) */
+}
+input,
+textarea,
+select,
+[contenteditable],
+[contenteditable] *,
+.allow-copy,
+.allow-copy *,
+.adm-app,
+.adm-app *,
+.adm-gate,
+.adm-gate * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+img {
+  -webkit-user-drag: none;
+}
