@@ -1,0 +1,1 @@
+Carlito is licensed under the SIL Open Font License 1.1 (https://openfontlicense.org). Latin + Greek subsets repacked as TTF for the PDF export of the micro format.

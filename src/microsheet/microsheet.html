@@ -563,11 +563,18 @@
     position: relative;
   }
 
+  /* Carlito = the Calibri look, free to use. The files are served by the website itself (public/fonts); the page that holds this
+     tool replaces __FONT_BASE__ by the website address. */
+  @font-face { font-family: PMCarlito; font-weight: 400; font-style: normal; src: url(__FONT_BASE__/fonts/Carlito-Regular.ttf) format("truetype"); }
+  @font-face { font-family: PMCarlito; font-weight: 700; font-style: normal; src: url(__FONT_BASE__/fonts/Carlito-Bold.ttf) format("truetype"); }
+  @font-face { font-family: PMCarlito; font-weight: 400; font-style: italic; src: url(__FONT_BASE__/fonts/Carlito-Italic.ttf) format("truetype"); }
+  @font-face { font-family: PMCarlito; font-weight: 700; font-style: italic; src: url(__FONT_BASE__/fonts/Carlito-BoldItalic.ttf) format("truetype"); }
+
   .cell-inner {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    font-family: Carlito, Calibri, Arial, sans-serif;
+    font-family: PMCarlito, Carlito, Calibri, Arial, sans-serif;
     font-size: 5.04pt;
     line-height: 6.12pt;
     font-weight: 400;
@@ -616,7 +623,7 @@
     position: absolute;
     right: 8mm;
     bottom: 2.5mm;
-    font: 600 8pt/1 Carlito, Calibri, sans-serif;
+    font: 600 8pt/1 PMCarlito, Carlito, Calibri, sans-serif;
     color: #666;
   }
 
@@ -950,6 +957,7 @@
   /* WEBSITE LINK: Export / Print stay locked until the website says the download is allowed */
   var downloadOk = false;
   var viewerMode = false; // students: only the finished pages, like a PDF
+  var fontBase = ""; // the website address the font files are loaded from (sent by the page)
   var viewerAnnounced = false;
   var lockedMessage = "Download is locked";
 
@@ -1880,101 +1888,217 @@
     }
   }
 
-  /** Can this page open the browser's print window? (not inside the Android app's WebView, which has no print window) */
-  function canPrintVector() {
+  /* =====================================================================================================
+     DIRECT VECTOR PDF
+     The finished pages are read from the screen (every box, line and letter with its place and font) and written as a real
+     PDF with real text: exact A4, sharp at any zoom, the text can be selected. No print window, no picture.
+     ===================================================================================================== */
+  var pdfFontCache = null;
+  function bytesToBase64(buf) {
+    var bytes = new Uint8Array(buf), bin = "";
+    for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  async function loadPdfFonts() {
+    if (pdfFontCache) return pdfFontCache;
+    var files = { normal: "Carlito-Regular.ttf", bold: "Carlito-Bold.ttf", italic: "Carlito-Italic.ttf", bolditalic: "Carlito-BoldItalic.ttf" };
+    var out = {};
+    var keys = Object.keys(files);
+    for (var i = 0; i < keys.length; i++) {
+      var res = await fetch(fontBase + "/fonts/" + files[keys[i]]);
+      if (!res.ok) throw new Error("font file missing (" + files[keys[i]] + ")");
+      out[keys[i]] = { file: files[keys[i]], b64: bytesToBase64(await res.arrayBuffer()) };
+    }
+    pdfFontCache = out;
+    return out;
+  }
+  /* the few signs Carlito does not have, written with letters */
+  var PDF_SIGN_FIX = { "→": "->", "←": "<-", "⇒": "=>", "≈": "~", "≥": ">=", "≤": "<=", "≠": "!=", "₹": "Rs ", "√": "sqrt", "∞": "inf", "✓": "v", "‑": "-", "−": "-" };
+  function pdfFixText(t) {
+    return t.replace(/\u00A0/g, " ").replace(/\u00AD/g, "").replace(/[→←⇒≈≥≤≠₹√∞✓‑−]/g, function (c) { return PDF_SIGN_FIX[c] != null ? PDF_SIGN_FIX[c] : c; });
+  }
+  function cssColor(str) {
+    var m = /rgba?\(([^)]+)\)/.exec(str || "");
+    if (!m) return null;
+    var p = m[1].split(",").map(function (x) { return parseFloat(x); });
+    var a = p.length > 3 ? p[3] : 1;
+    if (a === 0) return null;
+    return { r: p[0], g: p[1], b: p[2], a: a };
+  }
+  var ascentCache = {};
+  function ascentOf(cssFont, px) {
+    var k = cssFont + "|" + px;
+    if (ascentCache[k] != null) return ascentCache[k];
+    var v = 0.952 * px;
     try {
-      var ua = navigator.userAgent || "";
-      if (/; wv\)/.test(ua) || /Capacitor/i.test(ua)) return false;
-      if (window.parent && window.parent !== window && window.parent.AndroidPdfSaver) return false;
-    } catch (e) { /* cross-origin parent: fine */ }
-    return typeof window.print === "function";
+      var ctx = document.createElement("canvas").getContext("2d");
+      ctx.font = cssFont;
+      var m = ctx.measureText("Hg");
+      if (m && m.fontBoundingBoxAscent) v = m.fontBoundingBoxAscent;
+    } catch (e) { /* the usual value */ }
+    ascentCache[k] = v;
+    return v;
   }
 
-  /**
-   * The best PDF: print the pages through the browser ("Save as PDF"). The text stays real text (sharp at any zoom, can be
-   * selected), the size is exactly A4 with no margins (@page), and it is the same result as the PDFs made with the old tool.
-   */
-  async function printVector() {
+  /** Draws one sheet (a copy kept at full size) as one page of the PDF. */
+  function drawSheetVector(pdf, root, fonts) {
+    var base = root.getBoundingClientRect();
+    var k = 210 / base.width; // millimetres for one screen pixel
+    function X(v) { return (v - base.left) * k; }
+    function Y(v) { return (v - base.top) * k; }
+    function fill(rect, c) {
+      pdf.setFillColor(c.r, c.g, c.b);
+      pdf.rect(X(rect.left), Y(rect.top), rect.width * k, rect.height * k, "F");
+    }
+    function clipOf(el) {
+      for (var p = el; p && p !== root.parentNode; p = p.parentElement) {
+        var o = getComputedStyle(p);
+        if (o.overflow === "hidden" || o.overflowY === "hidden") return p.getBoundingClientRect();
+      }
+      return null;
+    }
+    function drawText(node, el, cs) {
+      var text = node.nodeValue;
+      if (!text || !text.trim()) return;
+      var px = parseFloat(cs.fontSize);
+      var bold = parseInt(cs.fontWeight, 10) >= 600 || cs.fontWeight === "bold";
+      var italic = cs.fontStyle === "italic";
+      var style = bold ? (italic ? "bolditalic" : "bold") : (italic ? "italic" : "normal");
+      var col = cssColor(cs.color) || { r: 0, g: 0, b: 0 };
+      var clip = clipOf(el);
+      var asc = ascentOf((italic ? "italic " : "") + (bold ? "700 " : "400 ") + px + "px PMCarlito", px);
+      var range = document.createRange();
+      var runs = [], cur = null;
+      for (var i = 0; i < text.length; i++) {
+        var ch = text.charAt(i);
+        if (ch === "\n" || ch === "\r") { cur = null; continue; }
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        var rects = range.getClientRects();
+        if (!rects.length) continue;
+        var r = rects[0];
+        if (r.width < 0.01) continue; // a space collapsed at the end of a line
+        // a letter below the bottom of its box is hidden there on screen: not written. (A glyph box reaches a little above / below the line, so the limit has some room.)
+        if (clip && (r.bottom > clip.bottom + px * 0.3 || r.right > clip.right + px * 0.5)) { cur = null; continue; }
+        var key = Math.round(r.top * 2);
+        if (cur && cur.key === key && Math.abs(r.left - cur.endX) < 1.6) {
+          cur.text += ch;
+          cur.endX = r.right;
+        } else {
+          cur = { text: ch, key: key, x: r.left, top: r.top, endX: r.right };
+          runs.push(cur);
+        }
+      }
+      pdf.setFont("Carlito", style);
+      pdf.setFontSize(px * 0.75);
+      pdf.setTextColor(col.r, col.g, col.b);
+      for (var j = 0; j < runs.length; j++) {
+        var run = runs[j];
+        var t = run.text;
+        // a word cut by "hyphens: auto" shows its hyphen on screen: write it too
+        var nxt = runs[j + 1];
+        if (nxt && /[A-Za-z]$/.test(t) && /^[A-Za-z]/.test(nxt.text) && nxt.top > run.top + px * 0.5 && node.nodeValue.charAt(node.nodeValue.indexOf(t) + t.length) !== " ") t += "-";
+        pdf.text(pdfFixText(t), X(run.x), Y(run.top + asc), { baseline: "alphabetic" });
+      }
+    }
+    function walk(el) {
+      var cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) return;
+      var rect = el.getBoundingClientRect();
+      var bg = cssColor(cs.backgroundColor);
+      if (bg && rect.width > 0 && rect.height > 0) fill(rect, bg);
+      // borders (each side of its own width and colour)
+      var sides = [["Top", 0], ["Right", 1], ["Bottom", 2], ["Left", 3]];
+      for (var si = 0; si < sides.length; si++) {
+        var name = sides[si][0];
+        var w = parseFloat(cs["border" + name + "Width"]);
+        var bc = cssColor(cs["border" + name + "Color"]);
+        if (!(w > 0) || cs["border" + name + "Style"] === "none" || !bc) continue;
+        pdf.setFillColor(bc.r, bc.g, bc.b);
+        if (name === "Top") pdf.rect(X(rect.left), Y(rect.top), rect.width * k, w * k, "F");
+        else if (name === "Bottom") pdf.rect(X(rect.left), Y(rect.bottom - w), rect.width * k, w * k, "F");
+        else if (name === "Left") pdf.rect(X(rect.left), Y(rect.top), w * k, rect.height * k, "F");
+        else pdf.rect(X(rect.right - w), Y(rect.top), w * k, rect.height * k, "F");
+      }
+      for (var n = el.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 1) walk(n);
+        else if (n.nodeType === 3) drawText(n, el, cs);
+      }
+    }
+    walk(root);
+  }
+
+  /** "Download PDF" without any window: the real-text PDF is written here and saved at once. */
+  var vecBusy = false;
+  async function exportVectorPdf() {
     if (!downloadOk) {
       setStatus(lockedMessage);
       sendToHost({ type: "export-state", state: "failed", message: lockedMessage });
       return;
     }
+    if (vecBusy) return;
+    if (!window.jspdf) throw new Error("jspdf not loaded");
+    vecBusy = true;
+    sendToHost({ type: "export-state", state: "busy" });
+    var host = null;
     try {
       if (fillTimer) clearTimeout(fillTimer);
       var items = parseQA(rawInput.value);
       if (!items.length) { fillBoxes(items); throw new Error("no questions to put in the PDF"); }
       fillBoxes(withCoveredSummary(items));
       truncateAllCells();
-      try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (eF) { /* draw anyway */ }
-      // the browser suggests this as the file name
-      var oldTitle = document.title;
-      document.title = subjectBaseName() + "_imp-ques";
-      setStatus("Opening the print window...");
-      sendToHost({ type: "export-state", state: "done", message: "In the print window choose “Save as PDF” (A4, margins: None) and press Save" });
-      await new Promise(function (r) { setTimeout(r, 60); });
-      window.print();
-      document.title = oldTitle;
-    } catch (err) {
-      console.error(err);
-      var failMsg = "PDF export failed: " + (err && err.message ? err.message : "unknown error");
-      setStatus(failMsg);
-      sendToHost({ type: "export-state", state: "failed", message: failMsg });
-    }
-  }
-
-  /** The Android app's own print service (a method of the app, newer versions only), or null. */
-  function nativePrinter() {
-    try {
-      var p = window.parent && window.parent !== window ? window.parent.AndroidPdfSaver : null;
-      return p && typeof p.printHtml === "function" ? p : null;
-    } catch (e) { return null; }
-  }
-
-  /** Inside the Android app: the finished pages go to Android's print service, which writes a real PDF ("Save as PDF"). */
-  async function printViaApp(printer) {
-    if (!downloadOk) {
-      setStatus(lockedMessage);
-      sendToHost({ type: "export-state", state: "failed", message: lockedMessage });
-      return;
-    }
-    try {
-      if (fillTimer) clearTimeout(fillTimer);
-      var items = parseQA(rawInput.value);
-      if (!items.length) { fillBoxes(items); throw new Error("no questions to put in the PDF"); }
-      fillBoxes(withCoveredSummary(items));
-      truncateAllCells();
-      try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (eF) { /* draw anyway */ }
-      // the pages as plain HTML: no scripts, no watermark, the paper look of the print rules
-      var clone = document.documentElement.cloneNode(true);
-      var junk = clone.querySelectorAll("script, .wm, #wm");
-      for (var j = 0; j < junk.length; j++) junk[j].parentNode.removeChild(junk[j]);
-      clone.querySelector("body").className = "viewer";
-      var head = clone.querySelector("head");
-      var base = document.createElement("base");
-      base.setAttribute("href", "https://premind.netlify.app/");
-      head.insertBefore(base, head.firstChild);
-      var html = "<!DOCTYPE html>" + clone.outerHTML;
-      setStatus("Opening the print window...");
-      sendToHost({ type: "export-state", state: "done", message: "In the print window choose “Save as PDF” and press the PDF button" });
-      printer.printHtml(html, subjectBaseName() + "_imp-ques");
-    } catch (err) {
-      console.error(err);
-      var failMsg = "PDF export failed: " + (err && err.message ? err.message : "unknown error");
-      setStatus(failMsg);
-      sendToHost({ type: "export-state", state: "failed", message: failMsg });
+      setStatus("Making the PDF...");
+      var fonts = await loadPdfFonts();
+      try {
+        await Promise.all(["400 10px PMCarlito", "700 10px PMCarlito", "italic 400 10px PMCarlito", "italic 700 10px PMCarlito"].map(function (f) { return document.fonts.load(f); }));
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      } catch (eF) { /* draw anyway */ }
+      var pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+      var styles = ["normal", "bold", "italic", "bolditalic"];
+      for (var s2 = 0; s2 < styles.length; s2++) {
+        pdf.addFileToVFS(fonts[styles[s2]].file, fonts[styles[s2]].b64);
+        pdf.addFont(fonts[styles[s2]].file, "Carlito", styles[s2], undefined, "Identity-H");
+      }
+      var sheets = stage.querySelectorAll(".sheet");
+      host = document.createElement("div");
+      host.style.cssText = "position:fixed;left:-20000px;top:0;width:210mm;background:#fff;";
+      document.body.appendChild(host);
+      for (var i = 0; i < sheets.length; i++) {
+        var copy = sheets[i].cloneNode(true);
+        copy.style.transform = "none";
+        copy.style.margin = "0";
+        copy.style.boxShadow = "none";
+        copy.style.borderRadius = "0";
+        host.appendChild(copy);
+        await new Promise(function (r) { setTimeout(r, 30); });
+        if (i > 0) pdf.addPage();
+        drawSheetVector(pdf, copy, fonts);
+        host.removeChild(copy);
+      }
+      var vName = subjectBaseName() + "_imp-ques.pdf";
+      if (window.parent && window.parent !== window) {
+        var vBuf = pdf.output("arraybuffer");
+        window.parent.postMessage({ source: "pm-microsheet", type: "file", name: vName, mime: "application/pdf", buffer: vBuf }, "*");
+      } else {
+        pdf.save(vName);
+      }
+      setStatus("Saved: " + vName);
+      sendToHost({ type: "export-state", state: "done" });
+    } finally {
+      if (host && host.parentNode) host.parentNode.removeChild(host);
+      vecBusy = false;
     }
   }
 
   /**
-   * "Download PDF": always the sharp PDF with real text.  Browser: the print window.  Android app: its print service.
-   * Only an old app without that print service gets the picture PDF (made at the highest size the phone can draw).
+   * "Download PDF": the real-text vector PDF, written here and saved at once (no print window, on every phone and computer).
+   * If that cannot be done (the font files could not be loaded, an old browser ...), the picture PDF is made instead.
    */
   function downloadPdf() {
-    var printer = nativePrinter();
-    if (printer) printViaApp(printer);
-    else if (canPrintVector()) printVector();
-    else exportPdf();
+    exportVectorPdf().catch(function (err) {
+      console.error("vector PDF failed, making the picture PDF", err);
+      exportPdf();
+    });
   }
 
   function applyFill() {
@@ -2217,6 +2341,7 @@
     if (!d || d.source !== "pm-microsheet-host") return;
 
     if (d.type === "init") {
+      if (typeof d.fontBase === "string") fontBase = d.fontBase;
       if (typeof d.subject === "string") subjectInput.value = d.subject;
       if (typeof d.text === "string") rawInput.value = d.text;
       setDownload(d.canDownload, d.lockedMessage);

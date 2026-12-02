@@ -55,7 +55,7 @@ const MicroSheetFrame = forwardRef(function MicroSheetFrame(
 
   // fill the tool when it is ready, and again when the product / text changes
   useEffect(() => {
-    if (ready) post({ type: 'init', subject, text, canDownload, lockedMessage, mode, dark, watermark });
+    if (ready) post({ type: 'init', subject, text, canDownload, lockedMessage, mode, dark, watermark, fontBase: window.location.origin });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, subject, text, mode]);
 
@@ -94,7 +94,9 @@ const MicroSheetFrame = forwardRef(function MicroSheetFrame(
   }));
 
   // in viewer mode the tool also starts with its viewer look (no toolbar, no text box), so not even a frame of the editor can show
-  const doc = mode === 'viewer' ? toolHtml.replace('<body>', '<body class="viewer">') : toolHtml;
+  // __FONT_BASE__: the font files are loaded from the website itself (public/fonts)
+  const withFonts = toolHtml.replace(/__FONT_BASE__/g, window.location.origin);
+  const doc = mode === 'viewer' ? withFonts.replace('<body>', '<body class="viewer">') : withFonts;
   return (
     <iframe
       ref={frameRef}
