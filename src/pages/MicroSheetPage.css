@@ -130,3 +130,9 @@
   width: 20px;
   height: 20px;
 }
+
+/* light look of the "Opening..." / error screen: the same grey as the light viewer, so nothing flashes black */
+.ms-page.is-light {
+  background: #e8e9ee;
+  color: #09090b;
+}

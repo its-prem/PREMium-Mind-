@@ -949,6 +949,7 @@
   /* WEBSITE LINK: Export / Print stay locked until the website says the download is allowed */
   var downloadOk = false;
   var viewerMode = false; // students: only the finished pages, like a PDF
+  var viewerAnnounced = false;
   var lockedMessage = "Download is locked";
 
   function setStatus(msg) { statusEl.textContent = msg; }
@@ -2123,7 +2124,12 @@
       if (d.mode === "viewer") enableViewer(d.dark, d.watermark);
       if (fillTimer) clearTimeout(fillTimer);
       applyFill();
-      if (d.mode === "viewer") sendToHost({ type: "viewer-ready" }); // the page may show the frame now
+      if (d.mode === "viewer" && !viewerAnnounced) {
+        viewerAnnounced = true; // the page may show the frame now: after two painted frames, so the layout has settled (a timer too: frames stop in a background tab)
+        var announce = function () { if (!announce.done) { announce.done = true; sendToHost({ type: "viewer-ready" }); } };
+        requestAnimationFrame(function () { requestAnimationFrame(announce); });
+        setTimeout(announce, 250);
+      }
     } else if (d.type === "download") {
       setDownload(d.canDownload, d.lockedMessage);
     } else if (d.type === "theme") {

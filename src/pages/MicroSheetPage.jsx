@@ -128,10 +128,11 @@ export default function MicroSheetPage() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  if (state.status === 'loading') return <div className="ms-page ms-center">Opening the micro format…</div>;
+  const tone = dark ? '' : ' is-light'; // the same light / dark look as the page that follows
+  if (state.status === 'loading') return <div className={`ms-page ms-center${tone}`}>Opening the micro format…</div>;
   if (state.status === 'error') {
     return (
-      <div className="ms-page ms-center">
+      <div className={`ms-page ms-center${tone}`}>
         <p>{state.message}</p>
         <button type="button" className="ms-btn" onClick={load}>
           Try again
