@@ -207,6 +207,18 @@ if ($action === 'flag') {
         pm_admin_fail('Unknown field.');
     }
     if (!$stmt->execute()) pm_admin_fail('Update failed: ' . $stmt->error, 500);
+    // The "Download" switch of the product list also decides the download of its MICRO format: download ON -> micro download ON right away
+    // (and no waiting time any more), download OFF -> micro download OFF. (The micro download can still be set on its own in Edit.)
+    if ($field === 'allow_download') {
+        pm_ensure_course_columns($conn);
+        $m = $conn->prepare($v === 1
+            ? 'UPDATE courses SET micro_allow_download = 1, micro_download_at = NULL WHERE id = ?'
+            : 'UPDATE courses SET micro_allow_download = 0 WHERE id = ?');
+        if ($m) {
+            $m->bind_param('i', $id);
+            $m->execute();
+        }
+    }
     pm_admin_ok();
 }
 
