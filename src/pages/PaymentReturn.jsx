@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getProduct } from '../data/storeData';
 import { loadCatalog } from '../lib/catalog';
 import { verifyOrder } from '../lib/payments';
-import { getPdfSession } from '../lib/session';
+import { getPdfSession, isNativeApp } from '../lib/session';
 import './PaymentReturn.css';
 
 const SUPPORT_WHATSAPP = 'https://wa.me/918709911016';
@@ -44,7 +44,13 @@ export default function PaymentReturn() {
 
   const isMicro = (result.kind || params.get('kind')) === 'micro';
 
+  const appOnlyHere = !!(product && product.appOnly) && !isNativeApp(); // bought here, opens only in the Android app
+
   const openNow = () => {
+    if (appOnlyHere) {
+      navigate('/app-download?from=gate');
+      return;
+    }
     if (isMicro) {
       navigate(`/microsheet/${result.courseId || courseId}`);
       return;
@@ -89,9 +95,9 @@ export default function PaymentReturn() {
           <>
             <div className="pr-icon is-ok"><ion-icon name="checkmark-circle"></ion-icon></div>
             <h1>Payment Successful!</h1>
-            <p>{isMicro ? 'Your micro format is unlocked.' : product ? <><b>{product.title}</b> is now in your account.</> : 'Your course is unlocked.'}</p>
+            <p>{isMicro ? 'Your micro format is unlocked.' : product ? <><b>{product.title}</b> is now in your account.{appOnlyHere ? ' It opens only in the PREMium Mind app: install the app and log in with the same account.' : ''}</> : 'Your course is unlocked.'}</p>
             <button type="button" className="pr-btn is-dark" onClick={openNow}>
-              {isMicro ? 'Open Micro Format' : product && product.category === 'resume' ? 'Open Template Editor' : 'Open Now'}
+              {appOnlyHere ? 'Get the app to open it' : isMicro ? 'Open Micro Format' : product && product.category === 'resume' ? 'Open Template Editor' : 'Open Now'}
             </button>
             <Link to="/lecture" className="pr-btn">My Courses</Link>
           </>

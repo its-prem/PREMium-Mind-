@@ -122,7 +122,7 @@ export const FLAGS = [
   { name: 'micro_allow_download', label: 'Micro download allowed', hint: '' },
   { name: 'micro_show_tnc', label: 'Ask for terms before paying for the micro format', hint: 'ON = a separate terms box is shown when the buyer pays for the micro format.' },
   { name: 'allow_download', label: 'Show Download button', hint: 'ON = download works. OFF = a message box opens for the student.', inList: true, listLabel: 'Download' },
-  { name: 'app_only', label: 'App only (buy & access)', hint: 'ON = the website only lists it; buying and opening happen in the Android app.', inList: true, listLabel: 'App only' },
+  { name: 'app_only', label: 'App only (buy & access)', hint: 'ON = the website lists it and students can BUY it there, but it OPENS only in the Android app (the questions, the PDF and the micro format).', inList: true, listLabel: 'App only' },
   { name: 'show_preview', label: 'Show Preview card', hint: 'ON = the store card shows a Preview (only the 1st page of the PDF).', inList: true, listLabel: 'Preview' },
   { name: 'grants_pyq', label: 'Gives D2D PYQ access', hint: 'ON = buyers of this product also get D2D PYQ access.', inList: true, listLabel: 'D2D PYQ' },
   { name: 'show_tnc', label: 'Show T&C checkbox', hint: 'ON = the buyer must accept the terms before paying.' },

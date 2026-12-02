@@ -1,10 +1,12 @@
 import React from 'react';
 import { ResumeScaled, SAMPLE_RESUME } from './ResumeDocument';
 import { isCustomTemplate } from '../lib/resumeTemplates';
+import { isNativeApp } from '../lib/session';
 import './ProductCard.css';
 
 export default function ProductCard({ course, index, onPreview, onBuy, onOpen, owned = false }) {
   const isResume = course.category === 'resume';
+  const appOnlyHere = !!course.appOnly && !isNativeApp(); // bought on the website, but it opens only in the Android app
   // the built-in templates are drawn live; a dropped-in one is shown as a picture so its code is not loaded for visitors
   const free = isResume && Number(course.price) === 0; // a free template: nothing to pay
   const liveResume = isResume && !isCustomTemplate(course.template);
@@ -28,6 +30,11 @@ export default function ProductCard({ course, index, onPreview, onBuy, onOpen, o
         {owned ? (
           <span className="pm-owned-badge">
             <ion-icon name="checkmark-circle"></ion-icon> Purchased
+          </span>
+        ) : null}
+        {course.appOnly && !owned ? (
+          <span className="pm-ribbon-badge" title="You can buy it here; it opens only in the PREMium Mind app">
+            <ion-icon name="phone-portrait-outline"></ion-icon> App only
           </span>
         ) : null}
 
@@ -137,8 +144,8 @@ export default function ProductCard({ course, index, onPreview, onBuy, onOpen, o
                 className="pm-open-btn"
                 onClick={() => onOpen(course)}
               >
-                <ion-icon name={isResume ? 'create-outline' : 'book-outline'}></ion-icon>
-                <span>{isResume ? 'Edit Template' : 'Open & Read'}</span>
+                <ion-icon name={appOnlyHere ? 'phone-portrait-outline' : isResume ? 'create-outline' : 'book-outline'}></ion-icon>
+                <span>{appOnlyHere ? 'Open in App' : isResume ? 'Edit Template' : 'Open & Read'}</span>
                 <span className="pm-buy-arrow">→</span>
               </button>
             ) : course.btnType === 'coming_soon' || course.btnType === 'disabled' ? (

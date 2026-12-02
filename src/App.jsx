@@ -18,6 +18,7 @@ import { usePurchases } from './lib/purchases';
 import { useCatalog } from './lib/catalog';
 import CheckoutModal from './components/CheckoutModal';
 import { useSiteConfig } from './lib/siteConfig';
+import { isNativeApp } from './lib/session';
 
 const HERO_ROTATING_WORDS = [
   'Handwritten Notes',
@@ -111,7 +112,8 @@ export default function App() {
       showTnc: product.showTnc,
       tncText: product.tncText,
       download: product.category === 'important' && !product.hasPdf ? undefined : { allow_download: product.allowDownload, download_at: product.downloadAt },
-      openLabel: product.category === 'resume' ? 'Open template editor' : 'Open & read now',
+      openLabel: product.appOnly && !isNativeApp() ? 'Get the app to open it' : product.category === 'resume' ? 'Open template editor' : 'Open & read now',
+      doneText: product.appOnly && !isNativeApp() ? 'This product opens only in the PREMium Mind app. Install the app and log in with the same account.' : undefined,
       product,
     });
   };
@@ -119,6 +121,10 @@ export default function App() {
   // "Open & Read" / "Edit Template" for something the user owns
   const openProduct = (product) => {
     setCheckoutItem(null);
+    if (product.appOnly && !isNativeApp()) {
+      navigate('/app-download?from=gate'); // bought on the website: it opens only in the Android app
+      return;
+    }
     if (product.openLink && !product.pdfFile && !product.hasQa && !product.hasPdf) {
       window.location.href = product.openLink; // the product has its own page (set in the admin), e.g. D2D PYQ
       return;

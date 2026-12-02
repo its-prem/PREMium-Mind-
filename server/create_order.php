@@ -6,7 +6,8 @@
  *   - WHO is buying comes only from the signed login token (X-PM-Session). A raw email sent by the
  *     browser is never trusted, so nobody can buy for (or spoof) someone else.
  *   - The price, the phone number and the name come from YOUR database, not from the browser.
- *   - Already-owned, trashed, "coming soon" and app-only courses are refused.
+ *   - Already-owned, trashed and "coming soon" courses are refused. (An app-only course CAN be bought on the website;
+ *     only OPENING it is for the Android app: qa_text.php, get_pdf_token.php ... check that.)
  *   - The page Cashfree returns to is built on the server from an allowed website, so it cannot be
  *     turned into an open redirect.
  *   - Every attempt is saved in the `orders` table, which verify_payment.php and webhook.php check.
@@ -68,11 +69,8 @@ if (!$course || (int)($course['is_deleted'] ?? 0) === 1) {
 if (in_array((string)($course['btn_type'] ?? ''), ['coming_soon', 'disabled', 'disabled_look'], true)) {
     pm_fail('This product is not open for sale yet.', 'not_for_sale', 403);
 }
-// app-only is decided by the SERVER (signed app request / WebView), never by a flag the browser sends
-require_once __DIR__ . '/pm_pdf_access.php';
-if ((int)($course['app_only'] ?? 0) === 1 && !pm_is_native_app_request()) {
-    pm_fail('This course can be bought only in the PREMium Mind app.', 'app_only', 403);
-}
+// "App only" no longer blocks the PURCHASE: the website sells it like any other product. Opening it (the questions text, the
+// PDF, the micro format) is what only the Android app can do, and the server checks that where the content is given out.
 
 // ---- what is being bought: the product, or the micro format of an Important Questions product ----
 $kind = (($data['kind'] ?? '') === 'micro') ? 'micro' : 'course';
