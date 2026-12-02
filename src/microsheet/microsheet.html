@@ -832,7 +832,8 @@
     body.viewer { height: auto; overflow: visible; background: #fff; }
     body.viewer .workspace { height: auto; }
     body.viewer .preview-col { height: auto; overflow: visible; padding: 0; background: #fff; }
-    body.viewer .stage { gap: 0; }
+    body.viewer .stage { gap: 0; width: auto; min-width: 0; }
+    body.viewer .preview-col { display: block; }
   }
 </style>
 </head>
@@ -1879,6 +1880,55 @@
     }
   }
 
+  /** Can this page open the browser's print window? (not inside the Android app's WebView, which has no print window) */
+  function canPrintVector() {
+    try {
+      var ua = navigator.userAgent || "";
+      if (/; wv\)/.test(ua) || /Capacitor/i.test(ua)) return false;
+      if (window.parent && window.parent !== window && window.parent.AndroidPdfSaver) return false;
+    } catch (e) { /* cross-origin parent: fine */ }
+    return typeof window.print === "function";
+  }
+
+  /**
+   * The best PDF: print the pages through the browser ("Save as PDF"). The text stays real text (sharp at any zoom, can be
+   * selected), the size is exactly A4 with no margins (@page), and it is the same result as the PDFs made with the old tool.
+   */
+  async function printVector() {
+    if (!downloadOk) {
+      setStatus(lockedMessage);
+      sendToHost({ type: "export-state", state: "failed", message: lockedMessage });
+      return;
+    }
+    try {
+      if (fillTimer) clearTimeout(fillTimer);
+      var items = parseQA(rawInput.value);
+      if (!items.length) { fillBoxes(items); throw new Error("no questions to put in the PDF"); }
+      fillBoxes(withCoveredSummary(items));
+      truncateAllCells();
+      try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (eF) { /* draw anyway */ }
+      // the browser suggests this as the file name
+      var oldTitle = document.title;
+      document.title = subjectBaseName() + "_imp-ques";
+      setStatus("Opening the print window...");
+      sendToHost({ type: "export-state", state: "done", message: "In the print window choose “Save as PDF” (A4, margins: None) and press Save" });
+      await new Promise(function (r) { setTimeout(r, 60); });
+      window.print();
+      document.title = oldTitle;
+    } catch (err) {
+      console.error(err);
+      var failMsg = "PDF export failed: " + (err && err.message ? err.message : "unknown error");
+      setStatus(failMsg);
+      sendToHost({ type: "export-state", state: "failed", message: failMsg });
+    }
+  }
+
+  /** "Download PDF": the sharp vector PDF through the print window; inside the Android app (no print window) the picture PDF. */
+  function downloadPdf() {
+    if (canPrintVector()) printVector();
+    else exportPdf();
+  }
+
   function applyFill() {
     fillBoxes(withCoveredSummary(parseQA(rawInput.value)));
     renderQuestionList();
@@ -2005,7 +2055,7 @@
   });
 
   document.getElementById("btnPrint").addEventListener("click", function () {
-    exportPdf(); // downloads a PDF file (locked until the allowed time)
+    downloadPdf(); // the sharp PDF through the print window (the picture PDF inside the Android app); locked until the allowed time
   });
 
   document.getElementById("btnDoc").addEventListener("click", function () {
@@ -2142,7 +2192,7 @@
     } else if (d.type === "export") {
       if (!downloadOk) { setStatus(lockedMessage); return; }
       if (d.format === "docx") exportDoc();
-      else exportPdf();
+      else downloadPdf();
     } else if (d.type === "getText") {
       sendToHost({ type: "text", text: rawInput.value, subject: subjectInput.value });
     }

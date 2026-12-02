@@ -160,7 +160,7 @@ export default function MicroSheetPage() {
     if (d.state === 'busy') setPdfState('busy');
     else if (d.state === 'done') {
       setPdfState('done');
-      setToast('PDF downloaded');
+      setToast(d.message || 'PDF downloaded');
       setTimeout(() => setPdfState('idle'), 2500);
     } else {
       setPdfState('idle');
