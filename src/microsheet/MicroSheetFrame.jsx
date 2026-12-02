@@ -24,6 +24,8 @@ const MicroSheetFrame = forwardRef(function MicroSheetFrame(
 ) {
   const frameRef = useRef(null);
   const [ready, setReady] = useState(false);
+  // the student's viewer stays invisible until the tool is really in viewer mode: until then it is the editor of the admin
+  const [shown, setShown] = useState(mode !== 'viewer');
   const waiting = useRef(null);
   const onEventRef = useRef(onEvent);
   onEventRef.current = onEvent;
@@ -39,6 +41,7 @@ const MicroSheetFrame = forwardRef(function MicroSheetFrame(
       const d = ev.data;
       if (!d || d.source !== 'pm-microsheet') return;
       if (d.type === 'ready') setReady(true);
+      if (d.type === 'viewer-ready') setShown(true);
       if (d.type === 'file' && d.buffer) saveFile(d.buffer, String(d.name || 'micro.pdf'), d.mime || 'application/pdf').catch(() => onEventRef.current?.({ type: 'export-state', state: 'failed', message: 'Could not save the file. Please try again.' }));
       onEventRef.current?.(d); // for example { type: 'export-state', state: 'busy' | 'done' | 'failed', message }
       if (d.type === 'text' && waiting.current) {
@@ -90,7 +93,18 @@ const MicroSheetFrame = forwardRef(function MicroSheetFrame(
       }),
   }));
 
-  return <iframe ref={frameRef} title="Microsheet" className={className} srcDoc={toolHtml} onLoad={() => setReady(true)} style={{ border: 0, width: '100%', height: '100%', display: 'block' }} />;
+  // in viewer mode the tool also starts with its viewer look (no toolbar, no text box), so not even a frame of the editor can show
+  const doc = mode === 'viewer' ? toolHtml.replace('<body>', '<body class="viewer">') : toolHtml;
+  return (
+    <iframe
+      ref={frameRef}
+      title="Microsheet"
+      className={className}
+      srcDoc={doc}
+      onLoad={() => setReady(true)}
+      style={{ border: 0, width: '100%', height: '100%', display: 'block', visibility: shown ? 'visible' : 'hidden' }}
+    />
+  );
 });
 
 export default MicroSheetFrame;

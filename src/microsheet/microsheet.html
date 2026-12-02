@@ -2123,6 +2123,7 @@
       if (d.mode === "viewer") enableViewer(d.dark, d.watermark);
       if (fillTimer) clearTimeout(fillTimer);
       applyFill();
+      if (d.mode === "viewer") sendToHost({ type: "viewer-ready" }); // the page may show the frame now
     } else if (d.type === "download") {
       setDownload(d.canDownload, d.lockedMessage);
     } else if (d.type === "theme") {

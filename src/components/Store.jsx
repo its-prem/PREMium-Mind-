@@ -4,6 +4,7 @@ import ProductCard from './ProductCard';
 import { CATEGORIES, PRODUCTS, getCategory } from '../data/storeData';
 import './Store.css';
 import { isNativeApp } from '../lib/session';
+import { loadCatalog, useCatalog } from '../lib/catalog';
 
 /** An app-only product is shown only inside the Android app. */
 const visibleHere = (p) => !p.appOnly || isNativeApp();
@@ -21,6 +22,10 @@ export default function Store({
   onOpen,
 }) {
   const navigate = useNavigate();
+  // The list that comes with the website (storeData.js) holds DEMO products with demo prices. They must never be shown (or bought):
+  // until the real products have arrived from the server the store shows "Loading…", and if the server cannot be reached, a retry.
+  const { status, source } = useCatalog();
+  const live = source === 'server';
   const category = activeCategory ? getCategory(activeCategory) : null;
   const pillsRef = useRef(null);
 
@@ -30,7 +35,7 @@ export default function Store({
     on?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
   }, [activeCategory]);
   const products = category
-    ? PRODUCTS.filter((p) => p.category === category.id && visibleHere(p))
+    ? PRODUCTS.filter((p) => live && p.category === category.id && visibleHere(p))
     : [];
 
   /* ---------- Level 1: category cards ---------- */
@@ -38,7 +43,7 @@ export default function Store({
     return (
       <div className="st-cats">
         {CATEGORIES.map((cat) => {
-          const items = PRODUCTS.filter((p) => p.category === cat.id && visibleHere(p));
+          const items = PRODUCTS.filter((p) => live && p.category === cat.id && visibleHere(p));
           const ownedCount = items.filter((p) => owns(p.id)).length;
           return (
             <button
@@ -46,7 +51,11 @@ export default function Store({
               type="button"
               className="st-cat"
               style={{ '--tint': cat.tint }}
-              onClick={() => (cat.to ? navigate(cat.to) : onSelectCategory(cat.id))}
+              onClick={() => {
+                if (!cat.to && !live && status === 'error') loadCatalog(true);
+                if (cat.to) navigate(cat.to);
+                else onSelectCategory(cat.id);
+              }}
             >
               <span className="st-cat-icon">
                 <ion-icon name={cat.icon}></ion-icon>
@@ -57,7 +66,11 @@ export default function Store({
                 <span className="st-cat-count">
                   {cat.badge
                     ? cat.badge
-                    : items.length === 0
+                    : !live
+                      ? status === 'error'
+                        ? 'Tap to retry'
+                        : 'Loading…'
+                      : items.length === 0
                       ? 'Coming Soon'
                       : `${items.length} ${items.length === 1 ? 'item' : 'items'}`}
                 </span>
@@ -117,7 +130,21 @@ export default function Store({
       </div>
 
       <div className="pm-cards-grid">
-        {products.length === 0 ? (
+        {!live ? (
+          <div className="pm-empty-state">
+            <div className="pm-empty-icon">
+              <ion-icon name={status === 'error' ? 'cloud-offline-outline' : 'hourglass-outline'}></ion-icon>
+            </div>
+            <h3>{status === 'error' ? 'Could not load the store' : 'Loading…'}</h3>
+            <p>{status === 'error' ? 'Check your internet and try again.' : 'Getting the latest products.'}</p>
+            {status === 'error' && (
+              <button type="button" className="pm-buy-btn pm-empty-btn" onClick={() => loadCatalog(true)}>
+                <ion-icon name="refresh-outline"></ion-icon>
+                <span>Try again</span>
+              </button>
+            )}
+          </div>
+        ) : products.length === 0 ? (
           <div className="pm-empty-state">
             <div className="pm-empty-icon">
               <ion-icon name="sparkles-outline"></ion-icon>
