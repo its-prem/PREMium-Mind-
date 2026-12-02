@@ -1841,9 +1841,10 @@
         copy.style.borderRadius = "0";
         host.appendChild(copy);
         await new Promise(function (r) { setTimeout(r, 30); });
-        // A phone has little memory: a big picture of every page can make it fail. Start sharp (3x on a computer, 2x on a
-        // phone) and, if a page fails, try again smaller instead of giving up.
-        var canvas = null, tryScales = isPhone ? [2, 1.5, 1] : [3, 2, 1.5, 1], lastErr = null;
+        // Highest quality first: 4x on a computer (about 380 dots per inch, sharp even when zoomed or printed), 3x on a phone
+        // (about 290 dots per inch). A phone has little memory: if a page cannot be drawn that big, the next smaller size is tried
+        // instead of giving up.
+        var canvas = null, tryScales = isPhone ? [3, 2.5, 2, 1.5, 1] : [4, 3, 2, 1.5, 1], lastErr = null;
         for (var t = 0; t < tryScales.length && !canvas; t++) {
           try {
             canvas = await window.html2canvas(copy, { scale: tryScales[t], backgroundColor: "#ffffff", useCORS: true, logging: false });
@@ -1852,7 +1853,7 @@
         }
         if (!canvas) throw (lastErr || new Error("could not draw page " + (i + 1)));
         if (i > 0) pdf.addPage();
-        pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297, undefined, "FAST");
+        pdf.addImage(canvas.toDataURL("image/jpeg", 0.98), "JPEG", 0, 0, 210, 297, undefined, "FAST"); // JPEG quality 98: no visible loss
         canvas.width = canvas.height = 0; // free the memory at once
         host.removeChild(copy);
       }
