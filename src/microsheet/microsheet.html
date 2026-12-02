@@ -1923,9 +1923,57 @@
     }
   }
 
-  /** "Download PDF": the sharp vector PDF through the print window; inside the Android app (no print window) the picture PDF. */
+  /** The Android app's own print service (a method of the app, newer versions only), or null. */
+  function nativePrinter() {
+    try {
+      var p = window.parent && window.parent !== window ? window.parent.AndroidPdfSaver : null;
+      return p && typeof p.printHtml === "function" ? p : null;
+    } catch (e) { return null; }
+  }
+
+  /** Inside the Android app: the finished pages go to Android's print service, which writes a real PDF ("Save as PDF"). */
+  async function printViaApp(printer) {
+    if (!downloadOk) {
+      setStatus(lockedMessage);
+      sendToHost({ type: "export-state", state: "failed", message: lockedMessage });
+      return;
+    }
+    try {
+      if (fillTimer) clearTimeout(fillTimer);
+      var items = parseQA(rawInput.value);
+      if (!items.length) { fillBoxes(items); throw new Error("no questions to put in the PDF"); }
+      fillBoxes(withCoveredSummary(items));
+      truncateAllCells();
+      try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (eF) { /* draw anyway */ }
+      // the pages as plain HTML: no scripts, no watermark, the paper look of the print rules
+      var clone = document.documentElement.cloneNode(true);
+      var junk = clone.querySelectorAll("script, .wm, #wm");
+      for (var j = 0; j < junk.length; j++) junk[j].parentNode.removeChild(junk[j]);
+      clone.querySelector("body").className = "viewer";
+      var head = clone.querySelector("head");
+      var base = document.createElement("base");
+      base.setAttribute("href", "https://premind.netlify.app/");
+      head.insertBefore(base, head.firstChild);
+      var html = "<!DOCTYPE html>" + clone.outerHTML;
+      setStatus("Opening the print window...");
+      sendToHost({ type: "export-state", state: "done", message: "In the print window choose “Save as PDF” and press the PDF button" });
+      printer.printHtml(html, subjectBaseName() + "_imp-ques");
+    } catch (err) {
+      console.error(err);
+      var failMsg = "PDF export failed: " + (err && err.message ? err.message : "unknown error");
+      setStatus(failMsg);
+      sendToHost({ type: "export-state", state: "failed", message: failMsg });
+    }
+  }
+
+  /**
+   * "Download PDF": always the sharp PDF with real text.  Browser: the print window.  Android app: its print service.
+   * Only an old app without that print service gets the picture PDF (made at the highest size the phone can draw).
+   */
   function downloadPdf() {
-    if (canPrintVector()) printVector();
+    var printer = nativePrinter();
+    if (printer) printViaApp(printer);
+    else if (canPrintVector()) printVector();
     else exportPdf();
   }
 

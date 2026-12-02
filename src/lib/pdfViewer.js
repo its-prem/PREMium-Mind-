@@ -258,10 +258,75 @@ export async function renderPdfDocument({
       intent: 'display',
       background: 'rgba(0,0,0,0)',
     }).promise;
-    const oldCanvas = entry.wrapper.querySelector(':scope > canvas');
+    const oldCanvas = entry.wrapper.querySelector(':scope > canvas:not(.rd-hi)');
     if (oldCanvas) oldCanvas.replaceWith(canvas);
     else entry.wrapper.prepend(canvas);
     entry.renderedScale = renderScale;
+  };
+
+  /**
+   * When the page is zoomed, a picture of the WHOLE page at the screen's density would be far too big for a phone (the browser's
+   * canvas limit), so it came out soft. So the zoomed page is drawn in two layers: the whole page at a moderate size underneath,
+   * and on top a sharp picture of just the part that is on the screen (plus a margin), at the real pixel density of the screen.
+   */
+  const MAX_OVERLAY_PIXELS = isMobile ? 12e6 : 24e6;
+  const clearOverlay = (entry) => {
+    if (entry.overlay) {
+      entry.overlay.width = entry.overlay.height = 0;
+      entry.overlay.remove();
+      entry.overlay = null;
+    }
+    entry.overlayKey = '';
+  };
+  const renderOverlay = async (entry) => {
+    const root = scrollArea.getBoundingClientRect();
+    const r = entry.wrapper.getBoundingClientRect();
+    const W = r.width;
+    const H = r.height;
+    if (W < 10 || H < 10) return;
+    // the visible part of this page, with a margin so a small scroll does not show the soft layer
+    const mx = root.width * 0.25;
+    const my = root.height * 0.25;
+    const x0 = Math.max(0, root.left - mx - r.left);
+    const y0 = Math.max(0, root.top - my - r.top);
+    const x1 = Math.min(W, root.right + mx - r.left);
+    const y1 = Math.min(H, root.bottom + my - r.top);
+    if (x1 - x0 < 4 || y1 - y0 < 4) {
+      clearOverlay(entry);
+      return;
+    }
+    let pr = Math.min(window.devicePixelRatio || 1, 3);
+    const area = (x1 - x0) * (y1 - y0);
+    if (area * pr * pr > MAX_OVERLAY_PIXELS) pr = Math.sqrt(MAX_OVERLAY_PIXELS / area);
+    pr = Math.max(pr, 1);
+    const key = [Math.round(W), Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1), pr.toFixed(2)].join('|');
+    if (entry.overlayKey === key && entry.overlay) return; // nothing changed
+
+    const pageW1 = entry.page.getViewport({ scale: 1 }).width;
+    const scale = (W * pr) / pageW1; // pdf points -> canvas pixels
+    const viewport = entry.page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.className = 'rd-hi';
+    canvas.width = Math.max(1, Math.ceil((x1 - x0) * pr));
+    canvas.height = Math.max(1, Math.ceil((y1 - y0) * pr));
+    canvas.oncontextmenu = () => false;
+    // percentages, so the layer stays glued to the page while the zoom is still changing
+    canvas.style.cssText = `position:absolute;display:block;pointer-events:none;left:${(x0 / W) * 100}%;top:${(y0 / H) * 100}%;width:${((x1 - x0) / W) * 100}%;height:${((y1 - y0) / H) * 100}%;`;
+    const ctx = canvas.getContext('2d');
+    await entry.page.render({
+      canvasContext: ctx,
+      viewport,
+      transform: [1, 0, 0, 1, -x0 * pr, -y0 * pr],
+      intent: 'display',
+      background: 'rgba(0,0,0,0)',
+    }).promise;
+    if (entry.overlay) {
+      entry.overlay.width = entry.overlay.height = 0;
+      entry.overlay.remove();
+    }
+    entry.wrapper.appendChild(canvas);
+    entry.overlay = canvas;
+    entry.overlayKey = key;
   };
 
   fitScale = computeFit();
@@ -294,13 +359,20 @@ export async function renderPdfDocument({
   // Re-render visible pages sharper after zooming, soften the rest.
   let zoomTimer = null;
   let busy = false;
+  let again = false; // a zoom / scroll came while a render was running: render once more at the end
   const reRenderZoom = () => {
     clearTimeout(zoomTimer);
     zoomTimer = setTimeout(async () => {
-      if (busy) return;
+      if (busy) {
+        again = true;
+        return;
+      }
       busy = true;
       try {
-        const target = fitScale * zoom.getScale();
+        const z = zoom.getScale();
+        const zoomed = z > 1.05;
+        // underneath: at most 2x (the sharp part on top does the rest); at normal size the page is simply drawn sharp
+        const target = fitScale * (zoomed ? Math.min(z, 2) : 1);
         const root = scrollArea.getBoundingClientRect();
         for (const entry of entries) {
           const r = entry.wrapper.getBoundingClientRect();
@@ -310,13 +382,26 @@ export async function renderPdfDocument({
               // eslint-disable-next-line no-await-in-loop
               await renderEntry(entry, target);
             }
-          } else if (entry.renderedScale > fitScale + 0.05) {
-            // eslint-disable-next-line no-await-in-loop
-            await renderEntry(entry, fitScale);
+            if (zoomed) {
+              // eslint-disable-next-line no-await-in-loop
+              await renderOverlay(entry);
+            } else {
+              clearOverlay(entry);
+            }
+          } else {
+            if (entry.renderedScale > fitScale + 0.05) {
+              // eslint-disable-next-line no-await-in-loop
+              await renderEntry(entry, fitScale);
+            }
+            clearOverlay(entry);
           }
         }
       } finally {
         busy = false;
+        if (again) {
+          again = false;
+          reRenderZoom();
+        }
       }
     }, 220);
   };
@@ -331,10 +416,10 @@ export async function renderPdfDocument({
         const nextFit = computeFit();
         if (Math.abs(nextFit - fitScale) < 0.01) return;
         fitScale = nextFit;
-        const target = fitScale * zoom.getScale();
         for (const entry of entries) {
           // eslint-disable-next-line no-await-in-loop
-          await renderEntry(entry, zoom.getScale() > 1.05 ? target : fitScale);
+          clearOverlay(entry);
+          await renderEntry(entry, zoom.getScale() > 1.05 ? fitScale * Math.min(zoom.getScale(), 2) : fitScale);
         }
       } finally {
         busy = false;

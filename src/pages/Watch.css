@@ -317,6 +317,7 @@
   border-radius: 6px;
   box-shadow: 0 6px 22px rgba(9, 9, 11, 0.08);
   overflow: hidden;
+  position: relative; /* the sharp zoom layer (canvas.rd-hi) sits on top of the page */
 }
 
 .rd-page canvas {
