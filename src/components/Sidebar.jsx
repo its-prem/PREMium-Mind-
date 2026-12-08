@@ -3,6 +3,7 @@ import { isSoundOn, playClick, playPiano, setSoundOn } from '../lib/uiSounds';
 import CatAvatar from './CatAvatar';
 import { useAvatar } from '../lib/avatar';
 import { useSiteTheme } from '../lib/siteTheme';
+import { useIsAdmin } from '../lib/adminCheck';
 import './Sidebar.css';
 
 const STORE_CATEGORIES = [
@@ -16,7 +17,6 @@ export default function Sidebar({
   isOpen = false,
   onClose,
   user = null,
-  isAdmin = false,
   onLoginDemo,
   onLogout,
   onSelectCategory,
@@ -26,6 +26,7 @@ export default function Sidebar({
   const savedAvatar = useAvatar(user?.email); // the photo chosen on the My Profile page (kept on this device)
   const [soundOn, setSoundOnState] = useState(() => isSoundOn());
   const [night, toggleNight] = useSiteTheme();
+  const isAdmin = useIsAdmin(isOpen); // asked from the server when the menu is opened
 
   const toggleSound = () => {
     const next = !soundOn;
@@ -378,10 +379,10 @@ export default function Sidebar({
               </a>
             </li>
 
-            {(isAdmin || user?.email === 'premkumar@premiummind.in') && (
+            {isAdmin && (
               <li className="pm-sb-row" style={{ '--delay': '0.24s' }}>
                 <a
-                  href="https://premind.diplomawallah.in/admin_panel.php"
+                  href="/admin"
                   className="pm-sb-nav-btn pm-sb-admin-row"
                 >
                   <span className="pm-sb-icon-circle">

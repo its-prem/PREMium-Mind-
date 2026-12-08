@@ -55,4 +55,12 @@ if (is_file(__DIR__ . '/d2d_pyq_check.php')) {
     }
 }
 
-echo json_encode(['status' => 'success', 'courses' => $list]);
+// is_admin only tells the website to show the "Admin Panel" link (the token's email against ADMIN_EMAILS in .env).
+// Every admin file checks the login again by itself.
+$is_admin = false;
+if (is_file(__DIR__ . '/pm_admin_emails.php')) {
+    require_once __DIR__ . '/pm_admin_emails.php';
+    $is_admin = in_array($email, pm_admin_email_list(), true);
+}
+
+echo json_encode(['status' => 'success', 'courses' => $list, 'is_admin' => $is_admin]);
