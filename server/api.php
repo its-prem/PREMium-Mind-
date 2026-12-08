@@ -71,8 +71,16 @@ if ($display_email !== '') {
     $result = $conn->query($sql);
 }
 
+// D2D PYQ access given by email in the admin: that product shows as owned (token-proven email only).
+$granted_ids = [];
+if ($verified_email !== '' && is_file(__DIR__ . '/d2d_pyq_check.php')) {
+    require_once __DIR__ . '/d2d_pyq_check.php';
+    if (function_exists('pm_d2d_pyq_granted_course_ids')) $granted_ids = pm_d2d_pyq_granted_course_ids($conn, $verified_email);
+}
+
 if ($result) {
     while ($row = $result->fetch_assoc()) {
+        if (in_array((int)($row['id'] ?? 0), $granted_ids, true)) $row['is_enrolled'] = 1;
         $row['has_pdf'] = (isset($row['pdf_file']) && trim((string)$row['pdf_file']) !== '') ? 1 : 0;
         // The text of an Important Questions product is served only to its buyers (qa_text.php).
         // The public list just says whether the product has text.

@@ -54,10 +54,11 @@ $sess        = (string)($data['pdf_session'] ?? '');
 $token_email = ($sess !== '') ? strtolower(trim(pm_session_email($sess))) : '';
 
 if ($token_email === '' || !filter_var($token_email, FILTER_VALIDATE_EMAIL)) {
-    echo json_encode(['status' => 'success', 'full' => false]);
+    // signed_in = false lets the page say "log in again" instead of silently showing every year locked.
+    echo json_encode(['status' => 'success', 'full' => false, 'signed_in' => false]);
     exit;
 }
 
 $full = pm_d2d_pyq_has_full($conn, $token_email);
 
-echo json_encode(['status' => 'success', 'full' => $full]);
+echo json_encode(['status' => 'success', 'full' => $full, 'signed_in' => true]);

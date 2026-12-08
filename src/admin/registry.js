@@ -20,6 +20,5 @@ export const TABS = [
   { id: 'ipblock', desc: 'Block a bad IP address from login, payments and PDFs', label: 'IP block', icon: 'lock', component: lazy(() => import('./tabs/IpBlock.jsx')) },
   { id: 'sitelook', desc: 'Change the home page photo and switch the ant and butterfly on or off', label: 'Site look', icon: 'sheet', component: lazy(() => import('./tabs/SiteLook.jsx')) },
   { id: 'maintenance', desc: 'Close the website for everyone while you update it', label: 'Maintenance', icon: 'tools', component: lazy(() => import('./tabs/Maintenance.jsx')) },
-  // A link to a page outside this admin (opens in a new tab). Delete the line to remove it.
-  { id: 'd2d-pyq', label: 'D2D PYQ Access', icon: 'lock', href: 'https://premind.diplomawallah.in/d2d_pyq_admin.php' },
+  { id: 'd2d-pyq', desc: 'Open every D2D PYQ year for a student by Gmail', label: 'D2D PYQ Access', icon: 'lock', component: lazy(() => import('./tabs/D2dAccess.jsx')) },
 ];

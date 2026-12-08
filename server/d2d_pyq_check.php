@@ -18,6 +18,39 @@
  * simply returns no rows and only the manual grant path applies.
  */
 
+/**
+ * Store cards a MANUAL grant opens: products flagged "D2D PYQ" that are only a link to the page (no PDF, no Q&A text).
+ * Without this the student with access still saw "Buy" and no link. Products that also sell a PDF or text are left out,
+ * so a PYQ grant never gives those away.
+ */
+if (!function_exists('pm_d2d_pyq_granted_course_ids')) {
+    function pm_d2d_pyq_granted_course_ids(mysqli $conn, string $email): array {
+        $email = strtolower(trim($email));
+        if ($email === '') return [];
+        $ids = [];
+        try {
+            $st = $conn->prepare("SELECT 1 FROM d2d_pyq_access WHERE email = ? LIMIT 1");
+            if (!$st) return [];
+            $st->bind_param('s', $email);
+            $st->execute();
+            $st->store_result();
+            $granted = $st->num_rows > 0;
+            $st->close();
+            if (!$granted) return [];
+
+            $res = $conn->query("SELECT * FROM courses WHERE grants_pyq = 1");
+            if (!$res) return [];
+            while ($c = $res->fetch_assoc()) {
+                if (trim((string)($c['pdf_file'] ?? '')) !== '' || trim((string)($c['qa_text'] ?? '')) !== '') continue;
+                $ids[] = (int)$c['id'];
+            }
+        } catch (Throwable $e) {
+            return [];   // table or column not there yet
+        }
+        return $ids;
+    }
+}
+
 if (!function_exists('pm_d2d_pyq_has_full')) {
     function pm_d2d_pyq_has_full(mysqli $conn, string $email): bool {
         $email = strtolower(trim($email));

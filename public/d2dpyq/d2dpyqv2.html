@@ -651,8 +651,31 @@
         }
 
         window.lockedMsg = (y) => {
-            showToast('🔒 ' + y + ' lock hai — full access ke liye admin se sampark karo.');
+            showToast('🔒 ' + y + ' is locked. Contact the admin for full access.');
         };
+
+        // The saved login is old or incomplete: the server cannot tell who this is, so granted years would stay locked.
+        function askLoginAgain() {
+            if (document.getElementById('relogin-bar')) return;
+            const bar = document.createElement('div');
+            bar.id = 'relogin-bar';
+            bar.style.cssText = 'margin:0 auto 16px;max-width:640px;padding:12px 16px;border-radius:12px;background:#fef3c7;color:#78350f;text-align:center;font-weight:600;';
+            bar.textContent = 'Your login has expired. Log in again to open your years. ';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = 'Log in again';
+            btn.style.cssText = 'margin-left:8px;padding:6px 14px;border:0;border-radius:8px;background:#8e1b2a;color:#fff;font-weight:600;cursor:pointer;';
+            btn.onclick = () => {
+                ['customUserEmail', 'customUserName', 'customUserPhone', 'pm_pdf_session', 'userEmail'].forEach(k => {
+                    try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {}
+                    document.cookie = k + '=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/';
+                });
+                window.location.href = '/login';
+            };
+            bar.appendChild(btn);
+            const grid = document.getElementById('year-grid');
+            grid.parentNode.insertBefore(bar, grid);
+        }
 
         async function initAccess() {
             const email = (window.getStoredEmail ? window.getStoredEmail() : null)
@@ -668,6 +691,7 @@
                 });
                 const d = await res.json().catch(() => ({}));
                 PYQ_FULL = !!(d && d.full);
+                if (d && d.signed_in === false) askLoginAgain();
             } catch (e) { PYQ_FULL = false; }
             allowedYears = PYQ_FULL ? yearsList.slice() : [FREE_YEAR];
             renderHomeGrid();
@@ -800,7 +824,7 @@
                 applyFilters();
                 window.scrollTo({ top: 0, behavior: 'instant' });
             } catch (error) {
-                alert(`Data file for ${year} is not uploaded yet! Create data/data_${year}.js`);
+                alert(`Could not open the ${year} paper. Check your internet, or log in again and retry.`);
             } finally {
                 document.getElementById('loading-screen').style.display = 'none';
             }

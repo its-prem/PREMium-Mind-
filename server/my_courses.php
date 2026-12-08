@@ -44,4 +44,15 @@ while ($r = $res->fetch_assoc()) {
 }
 $stmt->close();
 
+// D2D PYQ access given by email in the admin: that product counts as owned too.
+if (is_file(__DIR__ . '/d2d_pyq_check.php')) {
+    require_once __DIR__ . '/d2d_pyq_check.php';
+    if (function_exists('pm_d2d_pyq_granted_course_ids')) {
+        $have = array_column($list, 'course_id');
+        foreach (pm_d2d_pyq_granted_course_ids($conn, $email) as $cid) {
+            if (!in_array($cid, $have, true)) $list[] = ['course_id' => $cid, 'purchased_at' => null];
+        }
+    }
+}
+
 echo json_encode(['status' => 'success', 'courses' => $list]);
