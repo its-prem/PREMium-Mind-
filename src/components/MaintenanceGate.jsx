@@ -21,7 +21,8 @@ const UpdateRequiredPage = lazy(() => import('./UpdateRequiredPage'));
  * checked against "bypassHash" (SHA-256) in maintenance.json, so you can still
  * browse while everyone else sees the maintenance page. See README note below.
  *
- * Fail-safe: if the file is missing or unreachable the site stays OPEN.
+ * Fail-safe: if the server is unreachable the last answer is kept; a first visit stays OPEN. Keep "enabled": false in
+ * public/maintenance.json.
  * NOTE: this is a front-end gate (a notice page), not server security.
  *
  * To remove: delete this file, MaintenancePage.jsx, Maintenance.css,
@@ -31,6 +32,8 @@ const UpdateRequiredPage = lazy(() => import('./UpdateRequiredPage'));
 const CONFIG_URL = '/maintenance.json';
 const POLL_MS = 60 * 1000;
 const FIRST_CHECK_TIMEOUT_MS = 2000;
+const SERVER_TIMEOUT_MS = 12000;
+const FIRST_VISIT_WAIT_MS = 2500; // a first visit never waits longer than this on the dark screen
 const BYPASS_KEY = 'pm_maintenance_bypass';
 const CACHE_KEY = 'pm_maintenance_cache';
 
@@ -65,9 +68,10 @@ async function getJson(url, signal, headers) {
  */
 async function loadConfig(signal) {
   const t = Date.now();
-  // the server gets its own short timeout, so a slow server never blocks the file answer
+  // The server is often slow to answer (1 to 7 seconds was measured), so give it time. A short limit here made the
+  // site fall back to the file and show the maintenance page although the admin had switched it off.
   const serverCtrl = new AbortController();
-  const serverTimer = setTimeout(() => serverCtrl.abort(), 1800);
+  const serverTimer = setTimeout(() => serverCtrl.abort(), SERVER_TIMEOUT_MS);
   const [file, server] = await Promise.all([
     getJson(`${CONFIG_URL}?t=${t}`, signal).catch(() => null),
     // the login token is sent too, so the server can tell whether this student's account is blocked
@@ -78,7 +82,8 @@ async function loadConfig(signal) {
     // blocked: '' | 'ip' | 'user' (the admin blocked this address / this student)
     return { ...(file || {}), ...(server.config || {}), blocked: server.blocked || '', site: server.site || null };
   }
-  if (!file) throw new Error('no maintenance config');
+  // No answer from the server: keep what it said last time. The file is only for a first visit.
+  if (!file || readCache()) throw new Error('no maintenance config');
   return file;
 }
 
@@ -136,8 +141,13 @@ export default function MaintenanceGate({ children }) {
   // First check + one check a minute
   useEffect(() => {
     check(FIRST_CHECK_TIMEOUT_MS);
+    // slow server on a first visit: open the site now, the server's answer is applied when it arrives
+    const open = setTimeout(() => setConfig((prev) => prev || { enabled: false }), FIRST_VISIT_WAIT_MS);
     const id = setInterval(() => check(0), POLL_MS);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(open);
+      clearInterval(id);
+    };
   }, [check]);
 
   // ?bypass=SECRET lets the owner browse during maintenance
