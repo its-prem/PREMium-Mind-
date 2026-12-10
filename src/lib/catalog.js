@@ -64,7 +64,8 @@ function rowToProduct(row) {
     rating: '',
     timer: '',
     btnType: blocked ? (String(row.btn_type) === 'coming_soon' ? 'coming_soon' : 'disabled') : 'buy', // coming_soon = "Coming Soon"; disabled / disabled_look = greyed out with the admin's text
-    btnText: String(row.btn_text || '').trim(), // the admin's "Button text" (the buy button says this)
+    // The admin's "Button text". A product switched from "Coming Soon" to clickable often still has the old words: then "Buy Now".
+    btnText: !blocked && /coming\s*soon/i.test(String(row.btn_text || '')) ? 'Buy Now' : String(row.btn_text || '').trim(),
     desc2: String(row.desc2 || '').trim(), // "Bullet point 2"
     allowDownload: Number(row.allow_download) === 1, // admin: download rule (see lib/downloadMode.js)
     downloadAt: String(row.download_at || ''),
