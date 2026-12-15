@@ -1,263 +1,428 @@
-/** Students: search, give / take products with one switch, verify, delete. */
-import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { adminGet, adminPost } from '../api';
-import { Empty, ErrorBox, Loading, Modal, Switch, fmtDate, useLoad, useUi } from '../ui';
-import { ActivityPanel, SeenLine, ago, deviceName } from './students/activity';
-
-export default function Students() {
-  const { toast, confirm } = useUi();
-  const [params] = useSearchParams();
-  const [q, setQ] = useState(params.get('search') || '');
-  const [search, setSearch] = useState(params.get('search') || '');
-  const [page, setPage] = useState(1);
-  const [open, setOpen] = useState(null); // student whose access popup is open
-  const [online, setOnline] = useState(null); // the "online now" list (null = closed)
-  const { data, error, loading, reload } = useLoad(() => adminGet('students.php', { search, page }), [search, page]);
-
-  // wait a moment after typing before searching
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setPage(1);
-      setSearch(q.trim());
-    }, 400);
-    return () => clearTimeout(t);
-  }, [q]);
-
-  const run = async (body, okText) => {
-    try {
-      await adminPost('students.php', body);
-      if (okText) toast(okText);
-      return true;
-    } catch (e) {
-      toast(e.message, 'error');
-      return false;
-    }
-  };
-
-  const del = async (s) => {
-    const ok = await confirm({
-      title: `Delete ${s.name || s.email}?`,
-      text: 'The account and all their product access will be removed for good.',
-      danger: true,
-      confirmText: 'Delete student',
-    });
-    if (ok && (await run({ action: 'delete', email: s.email }, 'Student deleted'))) {
-      setOpen(null);
-      reload();
-    }
-  };
-
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
-
-  return (
-    <>
-      <div className="adm-toolbar">
-        <input className="adm-input grow" placeholder="Search by name or email…" value={q} onChange={(e) => setQ(e.target.value)} />
-        {data && <span className="adm-muted">{data.total} students</span>}
-      </div>
-      {data && (
-        <button
-          type="button"
-          className="adm-chip ok"
-          style={{ border: 0, cursor: 'pointer', marginBottom: 10, padding: '6px 12px', fontSize: '0.8rem' }}
-          onClick={async () => {
-            try {
-              const r = await adminGet('students.php', { online: 1 });
-              setOnline(r.online);
-            } catch (e) {
-              toast(e.message, 'error');
-            }
-          }}
-        >
-          ● {data.onlineNow || 0} online now (last 5 minutes)
-        </button>
-      )}
-
-      {loading && !data ? (
-        <Loading />
-      ) : error ? (
-        <ErrorBox error={error} onRetry={reload} />
-      ) : data.students.length === 0 ? (
-        <Empty text="No students found." />
-      ) : (
-        <>
-          <div className="adm-cards">
-            {data.students.map((s) => (
-              <div key={s.id} className="adm-card">
-                <div className="adm-row between" style={{ flexWrap: 'nowrap' }}>
-                  <div className="adm-row" style={{ flexWrap: 'nowrap', minWidth: 0 }}>
-                    <span className="adm-avatar big">{(s.name || s.email || '?').charAt(0).toUpperCase()}</span>
-                    <b className="adm-ellipsis">{s.name || '—'}</b>
-                  </div>
-                  {Number(s.is_blocked) === 1 ? <span className="adm-chip bad">Blocked</span> : <span className={`adm-chip ${s.is_active == 1 ? 'ok' : 'warn'}`}>{s.is_active == 1 ? 'Verified' : 'Pending'}</span>}
-                </div>
-                <div className="adm-muted small" style={{ marginTop: 4 }}>
-                  {s.email}
-                  {s.phone ? ` · ${s.phone}` : ''}
-                  <br />
-                  Joined: {s.created_at ? fmtDate(s.created_at) : 'Google sign-in'}
-                </div>
-                <div style={{ marginTop: 6 }}>
-                  <SeenLine s={s} />
-                  {Number(s.ip_count) >= 3 && <span className="adm-chip warn" style={{ marginLeft: 6 }}>{s.ip_count} addresses</span>}
-                </div>
-                <div className="adm-row between" style={{ marginTop: 8 }}>
-                  <span>
-                    Owns <b>{s.enrolled.length}</b> product(s)
-                    {(s.micro || []).length > 0 && (
-                      <>
-                        {' '}
-                        · Micro <b>{s.micro.length}</b>
-                      </>
-                    )}
-                  </span>
-                  <button className="adm-btn small" onClick={() => setOpen(s)}>
-                    Manage
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="adm-pager">
-            <button className="adm-btn ghost small" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-              ‹ Prev
-            </button>
-            <span className="adm-muted">
-              Page {page} / {pages}
-            </span>
-            <button className="adm-btn ghost small" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-              Next ›
-            </button>
-          </div>
-        </>
-      )}
-
-      {online && (
-        <Modal title={`Online now (${online.length})`} onClose={() => setOnline(null)}>
-          {!online.length ? (
-            <Empty text="Nobody was online in the last 5 minutes." />
-          ) : (
-            online.map((o) => (
-              <div key={o.email} className="adm-tog">
-                <span style={{ minWidth: 0 }}>
-                  <b className="adm-ellipsis" style={{ display: 'block' }}>{o.name || o.email}</b>
-                  <span className="adm-muted small">
-                    {o.name ? `${o.email} · ` : ''}
-                    {ago(o.seen_ago)} · {deviceName(o.last_ua)} · {o.last_ip}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className="adm-btn ghost small"
-                  onClick={() => {
-                    setOnline(null);
-                    setQ(o.email);
-                  }}
-                >
-                  Open
-                </button>
-              </div>
-            ))
-          )}
-        </Modal>
-      )}
-
-      {open && (
-        <AccessModal
-          student={data.students.find((x) => x.id === open.id) || open}
-          courses={data.courses}
-          onClose={() => setOpen(null)}
-          onToggle={async (cid, on) => {
-            const ok = await run({ action: on ? 'grant' : 'revoke', email: open.email, course_id: cid }, on ? 'Access given' : 'Access removed');
-            if (ok) reload();
-          }}
-          onVerify={async (v) => {
-            if (await run({ action: 'verify', email: open.email, value: v ? 1 : 0 }, 'Saved')) reload();
-          }}
-          onMicro={async (cid, on) => {
-            try {
-              await adminPost('micro_access.php', { action: 'set', email: open.email, course_id: cid, on: on ? 1 : 0 });
-              toast(on ? 'Micro access is ON' : 'Micro access is OFF');
-              reload();
-            } catch (e) {
-              toast(e.message, 'error');
-            }
-          }}
-          onDelete={() => del(open)}
-          onProfile={async (name, phone) => {
-            if (await run({ action: 'profile', email: open.email, name, phone }, 'Details saved')) reload();
-          }}
-          toast={toast}
-          confirm={confirm}
-          onChanged={reload}
-        />
-      )}
-    </>
-  );
+/* === VARIABLES (Dark mode ke liye bas inhe change karein) === */
+:root {
+  --st-bg-card: #ffffff;
+  --st-bg-soft: #f8fafc;
+  --st-bg-hover: #f1f5f9;
+  --st-border: #e2e8f0;
+  --st-border-hover: #cbd5e1;
+  --st-text: #0f172a;
+  --st-muted: #64748b;
+  --st-primary: #2563eb;
+  --st-primary-soft: rgba(37, 99, 235, 0.1);
+  --st-ok: #059669;
+  --st-ok-bg: #ecfdf5;
+  --st-warn: #d97706;
+  --st-warn-bg: #fffbeb;
+  --st-bad: #dc2626;
+  --st-bad-bg: #fef2f2;
+  --st-radius: 14px;
+  --st-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-function AccessModal({ student, courses, onClose, onToggle, onVerify, onDelete, onProfile, onMicro, toast, confirm, onChanged }) {
-  const [filter, setFilter] = useState('');
-  const [pName, setPName] = useState(student.name || '');
-  const [pPhone, setPPhone] = useState(student.phone || '');
-  const owned = new Set(student.enrolled);
-  const microBy = new Map((student.micro || []).map((m) => [Number(m.course_id), m]));
-  const shown = courses.filter((c) => c.title.toLowerCase().includes(filter.toLowerCase()));
-  return (
-    <Modal title={student.name || student.email} onClose={onClose}>
-      <div className="adm-muted small">{student.email}</div>
-      <div className="adm-tog">
-        <span>Verified account</span>
-        <Switch checked={student.is_active == 1} onChange={onVerify} />
-      </div>
-      <div className="adm-form-grid" style={{ margin: '10px 0' }}>
-        <div className="adm-field">
-          <label htmlFor="st_name">Name</label>
-          <input id="st_name" className="adm-input" value={pName} onChange={(e) => setPName(e.target.value)} maxLength={80} />
-        </div>
-        <div className="adm-field">
-          <label htmlFor="st_phone">Phone (10 digits)</label>
-          <input id="st_phone" className="adm-input" value={pPhone} onChange={(e) => setPPhone(e.target.value)} inputMode="numeric" placeholder="98XXXXXXXX" />
-        </div>
-      </div>
-      <div className="adm-row end" style={{ marginBottom: 6 }}>
-        <button className="adm-btn" onClick={() => onProfile(pName, pPhone)}>
-          Save name &amp; phone
-        </button>
-      </div>
-      <ActivityPanel student={student} toast={toast} confirm={confirm} onChanged={onChanged} />
-      <input className="adm-input" style={{ margin: '12px 0 6px' }} placeholder="Find a product…" value={filter} onChange={(e) => setFilter(e.target.value)} />
-      <div style={{ maxHeight: '45vh', overflowY: 'auto', overflowX: 'hidden' }}>
-        {shown.map((c) => {
-          const m = microBy.get(Number(c.id)); // this student's micro format of the product (if bought)
-          return (
-            <div key={c.id} className="adm-tog">
-              <span style={{ minWidth: 0 }}>
-                {c.title} <span className="adm-chip grey">{c.category}</span>
-                {m && <span className={`adm-chip ${m.is_on ? 'ok' : 'bad'}`} style={{ marginLeft: 4 }}>Micro {m.is_on ? 'ON' : 'OFF'}</span>}
-              </span>
-              <span className="adm-row" style={{ flexWrap: 'nowrap', gap: 10 }}>
-                {c.category === 'important' && (
-                  <label className="adm-row" style={{ flexWrap: 'nowrap', gap: 5 }} title={m ? (m.is_on ? 'Micro format: switch off' : 'Micro format: switch on') : 'Give the micro format'}>
-                    <small className="adm-muted">Micro</small>
-                    <Switch checked={!!m?.is_on} label="Micro format" onChange={(on) => onMicro(Number(c.id), on)} />
-                  </label>
-                )}
-                <span className="adm-row" style={{ flexWrap: 'nowrap', gap: 5 }}>
-                  <small className="adm-muted">Course</small>
-                  <Switch checked={owned.has(Number(c.id))} onChange={(on) => onToggle(Number(c.id), on)} />
-                </span>
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="adm-row end">
-        <button className="adm-btn danger" onClick={onDelete}>
-          Delete student
-        </button>
-      </div>
-    </Modal>
-  );
+/* === PAGE HEADER & TOOLBAR === */
+.st-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.st-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--st-bg-card);
+  padding: 14px 16px;
+  border-radius: var(--st-radius);
+  border: 1px solid var(--st-border);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.st-search-wrap {
+  position: relative;
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+}
+
+.st-search-wrap .adm-input {
+  width: 100%;
+  padding: 10px 36px 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--st-border);
+  background: var(--st-bg-soft);
+  transition: all 0.25s var(--st-ease);
+}
+
+.st-search-wrap .adm-input:focus {
+  background: #fff;
+  border-color: var(--st-primary);
+  box-shadow: 0 0 0 3px var(--st-primary-soft);
+  outline: none;
+}
+
+.st-clear-btn {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: var(--st-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 4px;
+  border-radius: 6px;
+  transition: color 0.2s, background 0.2s;
+}
+
+.st-clear-btn:hover {
+  color: var(--st-text);
+  background: var(--st-bg-hover);
+}
+
+.st-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.st-count-pill {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--st-muted);
+  background: var(--st-bg-soft);
+  border: 1px solid var(--st-border);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+/* === LIVE ONLINE BUTTON WITH PULSE === */
+.st-online-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(5, 150, 105, 0.25);
+  background: var(--st-ok-bg);
+  color: var(--st-ok);
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.2s var(--st-ease), box-shadow 0.2s var(--st-ease);
+}
+
+.st-online-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.16);
+}
+
+.st-online-btn:active {
+  transform: scale(0.97);
+}
+
+.st-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--st-ok);
+  position: relative;
+}
+
+.st-dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: var(--st-ok);
+  opacity: 0.45;
+  animation: st-pulse 1.8s infinite ease-out;
+}
+
+@keyframes st-pulse {
+  0% { transform: scale(0.8); opacity: 0.6; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+/* === STUDENT CARDS GRID === */
+.st-page .adm-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+}
+
+.st-card {
+  background: var(--st-bg-card);
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 0.28s var(--st-ease), box-shadow 0.28s var(--st-ease), border-color 0.28s;
+  animation: st-fadeUp 0.35s var(--st-ease) both;
+}
+
+.st-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--st-border-hover);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07);
+}
+
+@keyframes st-fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.st-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.st-user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.st-avatar {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--st-primary);
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border: 1px solid rgba(37, 99, 235, 0.15);
+}
+
+.st-name {
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--st-text);
+  display: block;
+}
+
+.st-email {
+  font-size: 0.82rem;
+  color: var(--st-muted);
+  display: block;
+}
+
+.st-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 0.8rem;
+  color: var(--st-muted);
+  background: var(--st-bg-soft);
+  padding: 9px 12px;
+  border-radius: 10px;
+}
+
+.st-seen-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.st-card-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--st-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.st-owns {
+  font-size: 0.84rem;
+  color: var(--st-muted);
+}
+
+.st-owns b {
+  color: var(--st-text);
+}
+
+.st-manage-btn {
+  padding: 7px 14px;
+  border-radius: 9px;
+  font-weight: 600;
+  transition: transform 0.2s var(--st-ease), background 0.2s, box-shadow 0.2s;
+}
+
+.st-manage-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
+}
+
+.st-manage-btn:active {
+  transform: scale(0.96);
+}
+
+/* === PAGINATION === */
+.st-page .adm-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+/* === MODAL ENHANCEMENTS === */
+.st-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.st-modal-sub {
+  font-size: 0.84rem;
+  color: var(--st-muted);
+  margin-top: -6px;
+}
+
+.st-section {
+  background: var(--st-bg-soft);
+  border: 1px solid var(--st-border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.st-section-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--st-muted);
+}
+
+.st-course-list {
+  max-height: 42vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+/* Custom sleek scrollbar */
+.st-course-list::-webkit-scrollbar {
+  width: 6px;
+}
+.st-course-list::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+.st-course-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.st-course-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--st-bg-card);
+  border: 1px solid var(--st-border);
+  border-radius: 10px;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.st-course-row:hover {
+  border-color: var(--st-border-hover);
+  background: #fdfeff;
+}
+
+.st-course-info {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.st-switches {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.st-switch-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--st-muted);
+}
+
+.st-danger-zone {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px dashed rgba(220, 38, 38, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.st-online-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--st-border);
+  background: var(--st-bg-soft);
+  margin-bottom: 8px;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.st-online-row:hover {
+  background: var(--st-bg-card);
+  border-color: var(--st-border-hover);
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 600px) {
+  .st-header {
+    padding: 12px;
+  }
+  .st-page .adm-cards {
+    grid-template-columns: 1fr;
+  }
+  .st-course-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .st-switches {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 6px;
+    border-top: 1px solid var(--st-bg-hover);
+  }
+  .st-danger-zone {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
