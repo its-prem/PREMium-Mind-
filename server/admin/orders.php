@@ -109,7 +109,7 @@ $cnt->close();
 
 $stmt = $conn->prepare(
     "SELECT o.order_id, o.user_email, o.course_id, o.amount, o.status, o.kind, o.created_at, o.paid_at,
-            c.title AS course_title, u.name AS user_name
+            c.title AS course_title, c.image AS course_image, u.name AS user_name
        FROM orders o
        LEFT JOIN courses c ON c.id = o.course_id
        LEFT JOIN users u ON CONVERT(u.email USING utf8mb4) COLLATE utf8mb4_general_ci = CONVERT(o.user_email USING utf8mb4) COLLATE utf8mb4_general_ci
