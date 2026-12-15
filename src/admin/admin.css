@@ -2342,3 +2342,566 @@ button.sya-group-head { width: 100%; padding: 8px 10px; margin: 0 0 8px; border:
   .adm-bc-root, .adm-bc-sep { display: none; }
   .adm-cmd-trigger kbd { display: none; }
 }
+
+
+/* =====================================================================
+11. STUDENTS & PAYMENTS — EXECUTIVE ADVANCE UI (.adm-stu-* / .adm-pay-*)
+   ===================================================================== */
+
+@keyframes admPing {
+  0% { transform: scale(0.85); opacity: 0.75; }
+  80%, 100% { transform: scale(2.3); opacity: 0; }
+}
+
+/* ---------- 11A. STUDENTS COMMAND BAR ---------- */
+.adm-stu-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  background: var(--a-card);
+  border: 1px solid var(--a-line);
+  border-radius: var(--a-radius-lg);
+  box-shadow: var(--a-shadow-xs);
+}
+
+.adm-stu-search {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 440px;
+}
+
+.adm-stu-search .adm-input {
+  padding-right: 36px;
+  background: var(--a-bg-subtle);
+}
+
+.adm-stu-search .adm-input:focus {
+  background: var(--a-card);
+}
+
+.adm-stu-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--a-muted);
+  font-size: 1rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.adm-stu-clear:hover {
+  background: var(--a-line-soft);
+  color: var(--a-text);
+}
+
+.adm-stu-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.adm-stu-total {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--a-bg-subtle);
+  border: 1px solid var(--a-line);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--a-text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-stu-online-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.18s var(--a-ease), box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.adm-stu-online-btn:hover {
+  transform: translateY(-1px);
+  background: #dcfce7;
+  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.18);
+}
+
+.adm-stu-online-btn:active {
+  transform: scale(0.97);
+}
+
+.adm-stu-ping {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--a-ok);
+  flex-shrink: 0;
+}
+
+.adm-stu-ping::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--a-ok);
+  animation: admPing 1.9s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* ---------- 11B. STUDENT EXECUTIVE CARDS ---------- */
+.adm-stu-card {
+  gap: 12px;
+}
+
+.adm-stu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.adm-stu-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.adm-stu-av {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #27272a 0%, #09090b 65%, #dc2626 150%);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.96rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(9, 9, 11, 0.16);
+  transition: transform 0.24s var(--a-ease);
+}
+
+.adm-stu-card:hover .adm-stu-av {
+  transform: scale(1.06) rotate(-2deg);
+}
+
+.adm-stu-name {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--a-text);
+  line-height: 1.25;
+}
+
+.adm-stu-mail {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--a-muted);
+}
+
+.adm-stu-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--a-bg-subtle);
+  border: 1px solid var(--a-line-soft);
+  font-size: 0.78rem;
+  color: var(--a-text-soft);
+}
+
+.adm-stu-seen {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+
+.adm-stu-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed var(--a-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.adm-stu-owns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.79rem;
+  color: var(--a-muted);
+}
+
+.adm-stu-owns b {
+  color: var(--a-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 11C. STUDENT ACCESS MODAL ---------- */
+.adm-stu-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.adm-stu-modal-mail {
+  font-size: 0.82rem;
+  color: var(--a-muted);
+  margin-top: -8px;
+}
+
+.adm-stu-list {
+  max-height: 40vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding-right: 4px;
+}
+
+.adm-stu-course {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--a-line-soft);
+  background: var(--a-bg-subtle);
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s var(--a-ease);
+}
+
+.adm-stu-course:hover {
+  border-color: var(--a-line-strong);
+  background: var(--a-card);
+  transform: translateX(2px);
+}
+
+.adm-stu-course-info {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--a-text);
+}
+
+.adm-stu-switches {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.adm-stu-sw {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--a-muted);
+}
+
+.adm-stu-danger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--a-brand-soft);
+  border: 1px dashed var(--a-brand-border);
+}
+
+.adm-stu-danger span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #991b1b;
+}
+
+/* ---------- 11D. PAYMENTS PAGE — EXECUTIVE UPGRADE ---------- */
+/* Status segmented filter bar */
+.adm-pay-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: var(--a-card);
+  border: 1px solid var(--a-line);
+  border-radius: 12px;
+  box-shadow: var(--a-shadow-xs);
+}
+
+.adm-pay-tab {
+  border: 0;
+  background: transparent;
+  color: var(--a-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.16s var(--a-ease);
+}
+
+.adm-pay-tab:hover {
+  color: var(--a-text);
+  background: var(--a-bg-subtle);
+}
+
+.adm-pay-tab.on {
+  background: #09090b;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(9, 9, 11, 0.18);
+}
+
+.adm-pay-tab .adm-pay-cnt {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: var(--a-line-soft);
+  color: var(--a-text-soft);
+}
+
+.adm-pay-tab.on .adm-pay-cnt {
+  background: var(--a-brand);
+  color: #ffffff;
+}
+
+/* Payment KPI strip (Total Collected, Pending Review, Today) */
+.adm-pay-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.adm-pay-kpi {
+  position: relative;
+  background: var(--a-card);
+  border: 1px solid var(--a-line);
+  border-radius: 15px;
+  padding: 15px 18px;
+  box-shadow: var(--a-shadow-xs);
+  overflow: hidden;
+  transition: transform 0.22s var(--a-ease), box-shadow 0.22s var(--a-ease), border-color 0.2s ease;
+}
+
+.adm-pay-kpi:hover {
+  transform: translateY(-2px);
+  border-color: var(--a-line-strong);
+  box-shadow: var(--a-shadow);
+}
+
+.adm-pay-kpi small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--a-muted);
+}
+
+.adm-pay-kpi b {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.48rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-pay-kpi.is-pending {
+  border-left: 4px solid var(--a-warn);
+}
+
+.adm-pay-kpi.is-ok {
+  border-left: 4px solid var(--a-ok);
+}
+
+.adm-pay-kpi.is-brand {
+  border-left: 4px solid var(--a-brand);
+}
+
+/* Payment Amount, UTR & Screenshot Proof */
+.adm-pay-amt {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--a-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.adm-pay-utr {
+  display: inline-block;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--a-bg-subtle);
+  border: 1px solid var(--a-line);
+  color: var(--a-text-soft);
+  letter-spacing: 0.02em;
+  user-select: all;
+}
+
+.adm-pay-table tbody tr {
+  position: relative;
+  transition: background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.adm-pay-table tbody tr.is-pending {
+  background: rgba(254, 243, 199, 0.22);
+}
+
+.adm-pay-table tbody tr.is-pending td:first-child {
+  box-shadow: inset 3.5px 0 0 var(--a-warn);
+}
+
+.adm-pay-table tbody tr.is-approved td:first-child {
+  box-shadow: inset 3.5px 0 0 var(--a-ok);
+}
+
+.adm-pay-table tbody tr.is-rejected td:first-child {
+  box-shadow: inset 3.5px 0 0 var(--a-bad);
+}
+
+/* Enhanced Screenshot Proof Button (works automatically on existing .adm-picbtn too) */
+.adm-picbtn {
+  position: relative;
+}
+
+.adm-picbtn .adm-thumb {
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(9, 9, 11, 0.08);
+}
+
+.adm-picbtn:hover .adm-thumb {
+  transform: scale(1.08);
+  border-color: var(--a-brand);
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.22);
+}
+
+/* Payment Action Buttons Polish */
+.adm-pay-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+/* Mobile polish for Students Modal & Payments Table */
+@media (max-width: 680px) {
+  .adm-stu-bar {
+    padding: 12px;
+  }
+  .adm-stu-search {
+    max-width: none;
+  }
+  .adm-stu-course {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .adm-stu-switches {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px dashed var(--a-line);
+  }
+  .adm-stu-danger {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .adm-pay-tabs {
+    width: 100%;
+  }
+  .adm-pay-tab {
+    flex: 1;
+    justify-content: center;
+    padding: 7px 8px;
+    font-size: 0.75rem;
+  }
+}
+
+/* Payments table stacked cards on phones (add className="adm-table adm-pay-table adm-pay-stack") */
+@media (max-width: 860px) {
+  .adm-pay-stack-wrap {
+    max-height: none;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .adm-pay-stack,
+  .adm-pay-stack tbody,
+  .adm-pay-stack tr,
+  .adm-pay-stack td {
+    display: block;
+    width: 100%;
+  }
+  .adm-pay-stack thead {
+    display: none;
+  }
+  .adm-pay-stack tbody tr {
+    margin-bottom: 14px;
+    padding: 16px;
+    background: var(--a-card);
+    border: 1px solid var(--a-line);
+    border-radius: 18px;
+    box-shadow: var(--a-shadow);
+    overflow: hidden;
+  }
+  .adm-pay-stack td {
+    padding: 6px 0;
+    border: 0;
+  }
+  .adm-pay-stack td:last-child {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--a-line);
+  }
+  .adm-pay-stack .adm-pay-actions .adm-btn {
+    flex: 1;
+  }
+}
