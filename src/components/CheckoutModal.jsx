@@ -11,20 +11,57 @@
  * }
  * onOpen(item) runs when the buyer presses the button on the success screen. onClose() closes the popup.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getPdfSession, getStoredEmail, getStoredName } from '../lib/session';
 import { payForCourse, paymentsBlockedHere } from '../lib/payments';
 import { DEFAULT_TNC, parseTerms } from '../lib/defaultTerms';
-import { downloadState, formatWhen } from '../lib/downloadMode';
+import { downloadState, formatCountdown, formatWhen } from '../lib/downloadMode';
 import SlideToPay from './SlideToPay';
+
+const TERMS_FIRST_SECONDS = 30;
 
 export default function CheckoutModal({ item, onClose, onOpen }) {
   const navigate = useNavigate();
-  const [termsOpen, setTermsOpen] = useState(false); // false = Order summary tab, true = Terms tab
+  // With terms ON the buyer sees the Terms first; after 30 seconds the Order summary opens by itself.
+  const [termsOpen, setTermsOpen] = useState(!!item?.showTnc); // false = Order summary tab, true = Terms tab
+  const [secondsLeft, setSecondsLeft] = useState(TERMS_FIRST_SECONDS);
   const [agree, setAgree] = useState(false);
   const [payState, setPayState] = useState('idle'); // idle | paying | done
   const [payMsg, setPayMsg] = useState('');
+
+  const showTerms = !!item?.showTnc;
+  const itemKey = item ? `${item.kind || 'course'}:${item.courseId}` : '';
+
+  // A new product: start again on the Terms with a fresh 30 seconds.
+  useEffect(() => {
+    setTermsOpen(showTerms);
+    setSecondsLeft(TERMS_FIRST_SECONDS);
+  }, [itemKey, showTerms]);
+
+  // The countdown runs only while the Terms are showing automatically; a tap on a tab (pickTab) stops it.
+  useEffect(() => {
+    if (!showTerms || !termsOpen || secondsLeft <= 0) return undefined;
+    const id = setTimeout(() => {
+      if (secondsLeft <= 1) setTermsOpen(false);
+      setSecondsLeft((s) => s - 1);
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [showTerms, termsOpen, secondsLeft]);
+
+  // A timed download shows a live countdown to the unlock time the admin set (checked every second while it is open).
+  const [now, setNow] = useState(() => Date.now());
+  const timedDownload = !!item?.download && downloadState(item.download, now).mode === 'timed';
+  useEffect(() => {
+    if (!timedDownload) return undefined;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [timedDownload]);
+
+  const pickTab = (openTerms) => {
+    setSecondsLeft(0); // the buyer chose: no automatic switch any more
+    setTermsOpen(openTerms);
+  };
 
   if (!item) return null;
 
@@ -34,7 +71,7 @@ export default function CheckoutModal({ item, onClose, onOpen }) {
   const saved = mrp > price ? mrp - price : 0;
   const percent = saved ? Math.round((saved / mrp) * 100) : 0;
   const needsTerms = !!item.showTnc;
-  const dl = item.download ? downloadState(item.download) : null;
+  const dl = item.download ? downloadState(item.download, now) : null;
 
   const close = () => {
     if (payState === 'paying') return; // do not close while the payment window is open
@@ -76,13 +113,18 @@ export default function CheckoutModal({ item, onClose, onOpen }) {
           <>
             {needsTerms && (
               <div className="co-tabs" role="tablist">
-                <button type="button" role="tab" aria-selected={!termsOpen} className={`co-tab${!termsOpen ? ' on' : ''}`} onClick={() => setTermsOpen(false)}>
+                <button type="button" role="tab" aria-selected={!termsOpen} className={`co-tab${!termsOpen ? ' on' : ''}`} onClick={() => pickTab(false)}>
                   Order summary
                 </button>
-                <button type="button" role="tab" aria-selected={termsOpen} className={`co-tab${termsOpen ? ' on' : ''}`} onClick={() => setTermsOpen(true)}>
+                <button type="button" role="tab" aria-selected={termsOpen} className={`co-tab${termsOpen ? ' on' : ''}`} onClick={() => pickTab(true)}>
                   Terms
                 </button>
               </div>
+            )}
+            {needsTerms && termsOpen && secondsLeft > 0 && (
+              <p className="co-auto" aria-live="off">
+                Please read the terms. Order summary opens in {secondsLeft}s.
+              </p>
             )}
 
             <div className="co-main">
@@ -111,7 +153,17 @@ export default function CheckoutModal({ item, onClose, onOpen }) {
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           {dl.mode === 'none' ? <><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></> : dl.mode === 'timed' ? <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> : <><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></>}
                         </svg>
-                        {dl.mode === 'instant' ? 'Instant download' : dl.mode === 'timed' ? `Download ${formatWhen(dl.at)}` : 'Download not allowed'}
+                        {dl.mode === 'timed' ? (
+                          <span className="co-dl-text">
+                            <span className="co-lbl">Download unlocks in</span>
+                            <b className="co-count">{formatCountdown(dl.at.getTime() - now)}</b>
+                            <small>{formatWhen(dl.at)}</small>
+                          </span>
+                        ) : dl.mode === 'instant' ? (
+                          'Instant download'
+                        ) : (
+                          'Download not allowed'
+                        )}
                       </li>
                     ) : (
                       <li>
@@ -164,7 +216,7 @@ export default function CheckoutModal({ item, onClose, onOpen }) {
                       className="co-linkbtn"
                       onClick={(e) => {
                         e.preventDefault();
-                        setTermsOpen(true);
+                        pickTab(true);
                       }}
                     >
                       Terms &amp; Conditions

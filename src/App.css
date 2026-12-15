@@ -1864,6 +1864,12 @@
   color: #71717a;
   text-align: center;
 }
+.co-auto {
+  margin: 8px 18px 0;
+  font-size: 0.78rem;
+  color: #71717a;
+  text-align: center;
+}
 .co-tabs {
   display: flex;
   gap: 4px;
@@ -2078,6 +2084,24 @@
 .co-trust li.co-dl.none { background: #fee2e2; color: #991b1b; }
 .co-trust li.co-dl.none svg { color: #dc2626; }
 .co-trust li.co-dl { white-space: normal; text-align: center; line-height: 1.2; }
+/* timed download: one slim full-width row (label + countdown on the left, unlock time on the right); the other two chips share the row below */
+.co-trust { flex-wrap: wrap; }
+.co-trust li.co-dl.timed { flex: 1 1 100%; justify-content: flex-start; gap: 10px; padding: 7px 12px; text-align: left; }
+.co-trust li.co-dl.timed svg { width: 20px; height: 20px; }
+.co-dl-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'label date' 'count date';
+  align-items: center;
+  column-gap: 8px;
+  text-align: left;
+}
+.co-dl-text .co-lbl { grid-area: label; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; opacity: 0.8; }
+.co-dl-text .co-count { grid-area: count; font-size: 1.1rem; line-height: 1.15; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.03em; white-space: nowrap; }
+.co-dl-text small { grid-area: date; text-align: right; font-size: 0.68rem; font-weight: 700; line-height: 1.25; opacity: 0.9; }
+.co-trust li { min-height: 34px; }
 
 /* ---------- slide to pay ---------- */
 .co-slide {
