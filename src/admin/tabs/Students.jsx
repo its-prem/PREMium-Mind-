@@ -25,14 +25,24 @@ const passes = (s, f) =>
 export default function Students() {
   const { toast, confirm } = useUi();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [q, setQ] = useState(params.get('search') || '');
-  const [search, setSearch] = useState(params.get('search') || '');
+  const [params, setParams] = useSearchParams();
+  const manage = (params.get('manage') || '').toLowerCase(); // /admin/students?manage=email opens that student's Manage popup
+  const [q, setQ] = useState(params.get('search') || params.get('manage') || '');
+  const [search, setSearch] = useState(params.get('search') || params.get('manage') || '');
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState(null); // student whose access popup is open
   const [online, setOnline] = useState(null); // the "online now" list (null = closed)
   const { data, error, loading, reload } = useLoad(() => adminGet('students.php', { search, page }), [search, page]);
+
+  useEffect(() => {
+    if (!manage || !data) return;
+    const s = data.students.find((x) => String(x.email).toLowerCase() === manage);
+    if (s) setOpen(s);
+    else toast('That student was not found.', 'error');
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manage, data]);
 
   // wait a moment after typing before searching
   useEffect(() => {

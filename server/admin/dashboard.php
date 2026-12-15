@@ -97,4 +97,36 @@ $purchases = pm_rows($conn->query(
       ORDER BY ' . implode(', ', $order) . ' LIMIT 15'
 ));
 
-pm_admin_ok(['stats' => $stats, 'chart' => $chart, 'days' => $days, 'bySubject' => $bySubject, 'purchases' => $purchases]);
+// who bought what: students with only courses, with course + micro, with only micro, with nothing
+$ci = "CONVERT(%s USING utf8mb4) COLLATE utf8mb4_general_ci";
+$micro = ['none' => 0, 'courseOnly' => 0, 'both' => 0, 'microOnly' => 0, 'subjects' => []];
+try {
+    pm_micro_ensure_table($conn);
+    $on = "NOT EXISTS (SELECT 1 FROM user_micro_off o WHERE o.user_email = m.user_email AND o.course_id = m.course_id)";
+    $cOwn = sprintf($ci, 'uc.user_email');
+    $mOwn = sprintf($ci, 'm.user_email');
+    $courseOwners = (int)pm_scalar($conn, 'SELECT COUNT(DISTINCT ' . $cOwn . ') FROM user_courses uc');
+    $microOwners = (int)pm_scalar($conn, 'SELECT COUNT(DISTINCT ' . $mOwn . ") FROM user_micro m WHERE $on");
+    $both = (int)pm_scalar($conn, 'SELECT COUNT(DISTINCT ' . $mOwn . ") FROM user_micro m WHERE $on AND EXISTS (SELECT 1 FROM user_courses uc WHERE $cOwn = $mOwn)");
+    $micro['both'] = $both;
+    $micro['courseOnly'] = max(0, $courseOwners - $both);
+    $micro['microOnly'] = max(0, $microOwners - $both);
+    $micro['none'] = max(0, (int)$stats['students'] - ($courseOwners + $microOwners - $both));
+    // per subject (Important Questions products): owners and how many of them also have the micro format
+    $sub = $conn->query(
+        "SELECT c.id, c.title, c.image,
+                (SELECT COUNT(*) FROM user_courses uc WHERE uc.course_id = c.id) AS owners,
+                (SELECT COUNT(*) FROM user_micro m WHERE m.course_id = c.id AND $on) AS micro
+           FROM courses c WHERE c.is_deleted = 0 AND c.category = 'important'
+         HAVING owners > 0 OR micro > 0 ORDER BY owners DESC, micro DESC LIMIT 10"
+    );
+    foreach (pm_rows($sub) as $r) {
+        $o = (int)$r['owners'];
+        $mc = (int)$r['micro'];
+        $micro['subjects'][] = ['course_id' => (int)$r['id'], 'title' => $r['title'], 'image' => $r['image'], 'owners' => max($o, $mc), 'micro' => $mc];
+    }
+} catch (Throwable $e) {
+    // the micro tables are not there yet: the split just stays empty
+}
+
+pm_admin_ok(['stats' => $stats, 'chart' => $chart, 'days' => $days, 'bySubject' => $bySubject, 'micro' => $micro, 'purchases' => $purchases]);

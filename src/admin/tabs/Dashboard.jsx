@@ -183,6 +183,109 @@ export default function DashboardGate() {
   );
 }
 
+/** Donut: how many students have nothing / only courses / courses + micro / only micro. */
+function MicroSplit({ micro, navigate }) {
+  const parts = [
+    { key: 'both', label: 'Course + micro', n: micro.both, color: 'var(--a-ok)' },
+    { key: 'courseOnly', label: 'Course, no micro', n: micro.courseOnly, color: 'var(--a-brand)' },
+    { key: 'microOnly', label: 'Only micro', n: micro.microOnly, color: 'var(--a-warn)' },
+    { key: 'none', label: 'Bought nothing', n: micro.none, color: 'var(--a-line-strong)' },
+  ];
+  const total = parts.reduce((a, p) => a + p.n, 0);
+  const R = 54;
+  const C = 2 * Math.PI * R;
+  let acc = 0;
+  const buyers = micro.both + micro.courseOnly + micro.microOnly;
+  const pct = (n, t) => (t ? Math.round((n / t) * 100) : 0);
+  return (
+    <div className="adm-x-panel">
+      <div className="adm-x-panel-head">
+        <b>Micro format: who bought what</b>
+        <button className="adm-btn ghost small" onClick={() => navigate('/admin/micro-access')}>
+          Micro access ›
+        </button>
+      </div>
+      {total === 0 ? (
+        <p className="adm-muted" style={{ margin: 0 }}>No data yet.</p>
+      ) : (
+        <>
+          <div className="adm-x-donut-wrap">
+            <svg className="adm-x-donut" viewBox="0 0 140 140" role="img" aria-label="Students by what they bought">
+              <circle cx="70" cy="70" r={R} fill="none" stroke="var(--a-line)" strokeWidth="18" />
+              {parts.map((p) => {
+                const len = (p.n / total) * C;
+                const el = p.n > 0 && (
+                  <circle key={p.key} cx="70" cy="70" r={R} fill="none" stroke={p.color} strokeWidth="18" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-acc} transform="rotate(-90 70 70)" />
+                );
+                acc += len;
+                return el;
+              })}
+              <text x="70" y="66" textAnchor="middle" className="adm-x-donut-n">
+                {total}
+              </text>
+              <text x="70" y="84" textAnchor="middle" className="adm-x-donut-l">
+                students
+              </text>
+            </svg>
+            <div className="adm-x-legend">
+              {parts.map((p) => (
+                <div key={p.key} className="adm-x-legend-row">
+                  <i style={{ background: p.color }} />
+                  <span>{p.label}</span>
+                  <b>{p.n}</b>
+                  <small>{pct(p.n, total)}%</small>
+                </div>
+              ))}
+              <p className="adm-muted small" style={{ margin: '6px 0 0' }}>
+                Of {buyers} students who bought something, {pct(micro.both + micro.microOnly, buyers)}% also have the micro format.
+              </p>
+            </div>
+          </div>
+
+          {micro.subjects.length > 0 && (
+            <>
+              <div className="adm-x-section" style={{ marginTop: 16 }}>
+                Subject wise: students with the course and how many have micro
+              </div>
+              <div className="adm-x-subj" style={{ marginTop: 8 }}>
+                {micro.subjects.map((s) => {
+                  const top = Math.max(1, ...micro.subjects.map((x) => x.owners));
+                  return (
+                    <button key={s.course_id} type="button" className="adm-x-subj-row" onClick={() => navigate(`/admin/micro-access`)} title="Open Micro access">
+                      <img src={s.image} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+                      <span className="adm-x-subj-main">
+                        <b>{s.title}</b>
+                        <span className="adm-x-stack" style={{ width: `${Math.max(8, (s.owners / top) * 100)}%` }}>
+                          <i style={{ flex: s.micro, background: 'var(--a-ok)' }} />
+                          <i style={{ flex: Math.max(0, s.owners - s.micro), background: 'var(--a-brand)' }} />
+                        </span>
+                      </span>
+                      <span className="adm-x-subj-num">
+                        <b>
+                          {s.micro}/{s.owners}
+                        </b>
+                        <small>have micro</small>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="adm-x-legend-inline">
+                <span>
+                  <i style={{ background: 'var(--a-ok)' }} /> has micro
+                </span>
+                <span>
+                  <i style={{ background: 'var(--a-brand)' }} /> course only
+                </span>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function DashboardInner({ dashKey, onLocked }) {
   const navigate = useNavigate();
   const [days, setDays] = useState(14);
@@ -277,6 +380,8 @@ function DashboardInner({ dashKey, onLocked }) {
         <SalesChart chart={chart} />
       </div>
 
+      {data.micro && <MicroSplit micro={data.micro} navigate={navigate} />}
+
       <div className="adm-x-panel">
         <div className="adm-x-panel-head">
           <b>Best selling subjects · last {days} days</b>
@@ -324,7 +429,7 @@ function DashboardInner({ dashKey, onLocked }) {
                   <button type="button" className="adm-x-link t" style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={() => p.course_id && navigate(`/admin/courses?edit=${p.course_id}`)}>
                     {p.course_title || `Product #${p.course_id}`}
                   </button>
-                  <button type="button" className="adm-x-link s" style={{ display: 'block', maxWidth: '100%', fontWeight: 500, color: 'var(--a-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={() => navigate(`/admin/students?search=${encodeURIComponent(p.user_email)}`)}>
+                  <button type="button" className="adm-x-link s" style={{ display: 'block', maxWidth: '100%', fontWeight: 500, color: 'var(--a-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={() => navigate(`/admin/students?manage=${encodeURIComponent(p.user_email)}`)}>
                     <span className="adm-stu-av" style={{ display: 'inline-grid', width: 18, height: 18, fontSize: '0.6rem', borderRadius: 6, verticalAlign: 'middle', marginRight: 6 }}>
                       {initial(p.user_name, p.user_email)}
                     </span>

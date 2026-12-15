@@ -152,7 +152,7 @@ export default function Orders() {
                     </div>
                   </div>
 
-                  <button type="button" className="adm-x-ord-stu" onClick={() => navigate(`/admin/students?search=${encodeURIComponent(o.user_email)}`)} title="Open this student">
+                  <button type="button" className="adm-x-ord-stu" onClick={() => navigate(`/admin/students?manage=${encodeURIComponent(o.user_email)}`)} title="Open this student">
                     <span className="adm-stu-av">{initial(o.user_name, o.user_email)}</span>
                     <span className="adm-x-ord-stu-t">
                       <b>{o.user_name || '—'}</b>
