@@ -1,11 +1,14 @@
 /** Drag the products into the order they should appear on the home page, then Save. */
 import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { adminGet, adminPost } from '../api';
 import Icon from '../Icon';
 import { ErrorBox, Loading, money, useLoad, useUi } from '../ui';
+import '../admin-pro.css';
 
 export default function Ranking() {
   const { toast } = useUi();
+  const navigate = useNavigate();
   const { data, error, loading, reload } = useLoad(() => adminGet('ranking.php'));
   const [list, setList] = useState([]);
   const [dragId, setDragId] = useState(null);
@@ -83,7 +86,7 @@ export default function Ranking() {
   return (
     <>
       <div className="adm-toolbar">
-        <span className="adm-muted grow">Top left shows first on the home page. Drag a card to a new place.</span>
+        <span className="adm-muted grow">Top left shows first on the home page. Drag a card to a new place. Click a card to edit that product.</span>
         <button className="adm-btn" onClick={save} disabled={!dirty || saving}>
           {saving ? 'Saving…' : 'Save order'}
         </button>
@@ -93,7 +96,8 @@ export default function Ranking() {
           <li
             key={c.id}
             draggable
-            title={c.title}
+            title={`${c.title} — click to edit`}
+            onClick={() => navigate(`/admin/courses?edit=${c.id}`)}
             className={`${dragId === c.id ? 'drag' : ''} ${overId === c.id && dragId !== c.id ? 'over' : ''}`}
             onDragStart={() => setDragId(c.id)}
             onDragOver={(e) => {
@@ -115,6 +119,7 @@ export default function Ranking() {
               <Icon name="grip" />
             </span>
             <img className="adm-thumb" src={c.image} alt="" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+            <span className="adm-rank-edit">✎ Edit</span>
             <b className="adm-rank-title">{c.title}</b>
             <div className="adm-muted small">
               {c.category} · {money(c.price)}

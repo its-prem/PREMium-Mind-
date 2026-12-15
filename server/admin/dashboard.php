@@ -18,21 +18,47 @@ $stats = [
     'paidOrders'    => (int)pm_scalar($conn, "SELECT COUNT(*) FROM orders WHERE status = 'PAID'"),
     'revenue'       => pm_scalar($conn, "SELECT COALESCE(SUM(amount),0) FROM orders WHERE status = 'PAID'"),
     'revenueToday'  => pm_scalar($conn, "SELECT COALESCE(SUM(amount),0) FROM orders WHERE status = 'PAID' AND DATE(paid_at) = CURDATE()"),
+    'revenueYesterday' => pm_scalar($conn, "SELECT COALESCE(SUM(amount),0) FROM orders WHERE status = 'PAID' AND DATE(paid_at) = (CURDATE() - INTERVAL 1 DAY)"),
+    'ordersToday'   => (int)pm_scalar($conn, "SELECT COUNT(*) FROM orders WHERE status = 'PAID' AND DATE(paid_at) = CURDATE()"),
+    'unfinished'    => (int)pm_scalar($conn, "SELECT COUNT(*) FROM orders WHERE status = 'CREATED' AND created_at >= (NOW() - INTERVAL 2 DAY)"),
+    'revenue7'      => pm_scalar($conn, "SELECT COALESCE(SUM(amount),0) FROM orders WHERE status = 'PAID' AND paid_at >= (CURDATE() - INTERVAL 6 DAY)"),
 ];
+// students who joined in the last 7 days (the column may not exist on very old tables)
+if (pm_has_column($conn, 'users', 'created_at')) {
+    $stats['newStudents7'] = (int)pm_scalar($conn, 'SELECT COUNT(*) FROM users WHERE created_at >= (NOW() - INTERVAL 7 DAY)');
+} else {
+    $stats['newStudents7'] = 0;
+}
 
-// sales per day, last 14 days (days with no sale are filled with 0)
+// sales per day, last 7 / 14 / 30 days (days with no sale are filled with 0)
+$days = (int)pm_in_int('days', 14);
+if (!in_array($days, [7, 14, 30], true)) $days = 14;
 $byDay = [];
 foreach (pm_rows($conn->query(
     "SELECT DATE(paid_at) AS d, COUNT(*) AS n, COALESCE(SUM(amount),0) AS total
-       FROM orders WHERE status = 'PAID' AND paid_at >= (CURDATE() - INTERVAL 13 DAY)
+       FROM orders WHERE status = 'PAID' AND paid_at >= (CURDATE() - INTERVAL $days DAY + INTERVAL 1 DAY)
       GROUP BY DATE(paid_at)"
 )) as $r) {
     $byDay[$r['d']] = ['orders' => (int)$r['n'], 'amount' => (float)$r['total']];
 }
 $chart = [];
-for ($i = 13; $i >= 0; $i--) {
+for ($i = $days - 1; $i >= 0; $i--) {
     $d = date('Y-m-d', strtotime("-$i day"));
     $chart[] = ['date' => $d, 'orders' => $byDay[$d]['orders'] ?? 0, 'amount' => $byDay[$d]['amount'] ?? 0];
+}
+
+// sales by subject (product) in the same period: what sells best
+$bySubject = [];
+$sq = $conn->query(
+    "SELECT o.course_id, COALESCE(c.title, CONCAT('Product #', o.course_id)) AS title, c.image AS image, COUNT(*) AS n, COALESCE(SUM(o.amount),0) AS total
+       FROM orders o LEFT JOIN courses c ON c.id = o.course_id
+      WHERE o.status = 'PAID' AND o.paid_at >= (CURDATE() - INTERVAL $days DAY + INTERVAL 1 DAY)
+      GROUP BY o.course_id, c.title, c.image ORDER BY total DESC, n DESC LIMIT 8"
+);
+if ($sq) {
+    foreach (pm_rows($sq) as $r) {
+        $bySubject[] = ['course_id' => (int)$r['course_id'], 'title' => $r['title'], 'image' => $r['image'], 'orders' => (int)$r['n'], 'amount' => (float)$r['total']];
+    }
 }
 
 // latest purchases (everything that reached user_courses, paid by gateway or given by hand)
@@ -51,4 +77,4 @@ $purchases = pm_rows($conn->query(
       ORDER BY ' . implode(', ', $order) . ' LIMIT 15'
 ));
 
-pm_admin_ok(['stats' => $stats, 'chart' => $chart, 'purchases' => $purchases]);
+pm_admin_ok(['stats' => $stats, 'chart' => $chart, 'days' => $days, 'bySubject' => $bySubject, 'purchases' => $purchases]);

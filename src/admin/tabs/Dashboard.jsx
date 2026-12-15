@@ -1,82 +1,270 @@
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { adminGet } from '../api';
 import Icon from '../Icon';
+import { initial, timeAgo } from '../lib';
 import { ErrorBox, Loading, fmtDate, money, useLoad } from '../ui';
+import '../admin-pro.css';
 
 // Add a number card: add a line here AND the same key in server/admin/dashboard.php ($stats).
+// `to` = the tab that opens when the card is tapped.
 const STAT_CARDS = [
-  { key: 'revenueToday', label: 'Sales today', format: money, icon: 'rupee', tone: 'green' },
-  { key: 'revenue', label: 'Total sales', format: money, icon: 'trend', tone: 'indigo' },
-  { key: 'paidOrders', label: 'Paid orders', icon: 'bag', tone: 'blue' },
-  { key: 'students', label: 'Students', icon: 'users', tone: 'violet' },
-  { key: 'courses', label: 'Live products', icon: 'box', tone: 'blue' },
-  { key: 'pendingReports', label: 'Open reports', icon: 'flag', tone: 'amber' },
-  { key: 'trashed', label: 'In trash', icon: 'trash', tone: 'grey' },
+  { key: 'revenueToday', label: 'Sales today', format: money, icon: 'rupee', tone: 'green', to: '/admin/orders', delta: true },
+  { key: 'revenue', label: 'Total sales', format: money, icon: 'trend', tone: 'indigo', to: '/admin/orders' },
+  { key: 'revenue7', label: 'Last 7 days', format: money, icon: 'trend', tone: 'green', to: '/admin/orders' },
+  { key: 'ordersToday', label: 'Orders today', icon: 'bag', tone: 'blue', to: '/admin/orders' },
+  { key: 'paidOrders', label: 'Paid orders', icon: 'bag', tone: 'blue', to: '/admin/orders' },
+  { key: 'students', label: 'Students', icon: 'users', tone: 'violet', to: '/admin/students' },
+  { key: 'newStudents7', label: 'New students (7 days)', icon: 'users', tone: 'violet', to: '/admin/students' },
+  { key: 'unfinished', label: 'Unfinished payments', icon: 'card', tone: 'amber', to: '/admin/orders' },
+  { key: 'courses', label: 'Live products', icon: 'box', tone: 'blue', to: '/admin/courses' },
+  { key: 'pendingReports', label: 'Open reports', icon: 'flag', tone: 'amber', to: '/admin/reports' },
+  { key: 'trashed', label: 'In trash', icon: 'trash', tone: 'grey', to: '/admin/courses' },
 ];
+const RANGES = [7, 14, 30];
+
+function Delta({ now, before }) {
+  if (before == null) return null;
+  if (!before && !now) return <span className="adm-x-delta flat">same as yesterday</span>;
+  if (!before) return <span className="adm-x-delta up">▲ new today</span>;
+  const pct = Math.round(((now - before) / before) * 100);
+  if (pct === 0) return <span className="adm-x-delta flat">same as yesterday</span>;
+  return <span className={`adm-x-delta ${pct > 0 ? 'up' : 'down'}`}>{pct > 0 ? '▲' : '▼'} {Math.abs(pct)}% vs yesterday</span>;
+}
+
+/** Sales line chart drawn at the real width of the box, so it fits a phone too. Tap or move over it to see a day. */
+function SalesChart({ chart }) {
+  const box = useRef(null);
+  const [w, setW] = useState(340);
+  const [hover, setHover] = useState(null);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const fit = () => setW(Math.max(220, Math.round(el.clientWidth)));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const H = w < 480 ? 190 : 230;
+  const L = 40;
+  const R = 10;
+  const T = 14;
+  const B = 26;
+  const max = Math.max(1, ...chart.map((d) => d.amount));
+  const nice = (() => {
+    const p = 10 ** Math.floor(Math.log10(max));
+    const m = max / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+  })();
+  const n = chart.length;
+  const x = (i) => L + (n === 1 ? 0 : (i * (w - L - R)) / (n - 1));
+  const y = (v) => T + (1 - v / nice) * (H - T - B);
+  const pts = chart.map((d, i) => [x(i), y(d.amount)]);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const area = `${line} L${x(n - 1).toFixed(1)},${H - B} L${x(0).toFixed(1)},${H - B} Z`;
+  const step = Math.ceil(n / (w < 480 ? 6 : 10));
+  const ticks = [0, 0.5, 1].map((f) => f * nice);
+
+  const move = (e) => {
+    const r = box.current.getBoundingClientRect();
+    const px = e.clientX - r.left;
+    const i = Math.round(((px - L) / (w - L - R)) * (n - 1));
+    setHover(Math.min(n - 1, Math.max(0, i)));
+  };
+  const hd = hover != null ? chart[hover] : null;
+
+  return (
+    <div className="adm-x-chart" ref={box} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)}>
+      <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img" aria-label="Sales chart">
+        <defs>
+          <linearGradient id="admArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#dc2626" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#dc2626" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line className="grid-line" x1={L} x2={w - R} y1={y(t)} y2={y(t)} />
+            <text className="ax" x={L - 6} y={y(t) + 3} textAnchor="end">
+              {t >= 1000 ? `${+(t / 1000).toFixed(1)}k` : Math.round(t)}
+            </text>
+          </g>
+        ))}
+        <path className="area" d={area} />
+        <path className="line" d={line} />
+        {chart.map((d, i) =>
+          i === n - 1 || (i % step === 0 && n - 1 - i >= Math.ceil(step / 2)) ? (
+            <text key={d.date} className="ax" x={x(i)} y={H - 8} textAnchor="middle">
+              {d.date.slice(8)}/{d.date.slice(5, 7)}
+            </text>
+          ) : null
+        )}
+        {n <= 14 && pts.map((p, i) => (chart[i].amount > 0 ? <circle key={i} className="dot" cx={p[0]} cy={p[1]} r="3.5" /> : null))}
+        {hd && (
+          <>
+            <line className="cursor" x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} />
+            <circle className="dot" cx={x(hover)} cy={y(hd.amount)} r="5" />
+          </>
+        )}
+      </svg>
+      {hd && (
+        <div className="adm-x-tip" style={{ left: Math.min(w - 60, Math.max(60, x(hover))) }}>
+          {fmtDate(hd.date).split(',')[0]}
+          <b>{money(hd.amount)}</b>
+          {hd.orders} order{hd.orders === 1 ? '' : 's'}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Dashboard() {
-  const { data, error, loading, reload } = useLoad(() => adminGet('dashboard.php'));
-  if (loading) return <Loading />;
+  const navigate = useNavigate();
+  const [days, setDays] = useState(14);
+  const { data, error, loading, reload } = useLoad(() => adminGet('dashboard.php', { days }), [days]);
+
+  const sum = useMemo(() => {
+    if (!data) return null;
+    const total = data.chart.reduce((a, d) => a + d.amount, 0);
+    const orders = data.chart.reduce((a, d) => a + d.orders, 0);
+    const best = data.chart.reduce((b, d) => (d.amount > b.amount ? d : b), data.chart[0]);
+    return { total, orders, avg: total / data.chart.length, best };
+  }, [data]);
+
+  if (loading && !data) return <Loading />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
 
   const { stats, chart, purchases } = data;
-  const max = Math.max(1, ...chart.map((d) => d.amount));
+  const bySubject = data.bySubject || [];
+  const topAmt = Math.max(1, ...bySubject.map((s) => s.amount));
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   return (
     <>
+      <div className="adm-x-head">
+        <div>
+          <h2>{greet} 👋</h2>
+          <p>
+            {money(stats.revenueToday)} from {stats.ordersToday ?? 0} order{stats.ordersToday === 1 ? '' : 's'} today
+            {stats.unfinished > 0 ? ` · ${stats.unfinished} payment${stats.unfinished === 1 ? '' : 's'} not finished` : ''}
+          </p>
+        </div>
+        <button className="adm-btn ghost small" onClick={reload}>
+          Refresh
+        </button>
+      </div>
+
       <div className="adm-grid">
-        {STAT_CARDS.map((c) => (
-          <div key={c.key} className="adm-card adm-stat">
+        {STAT_CARDS.filter((c) => stats[c.key] !== undefined).map((c) => (
+          <div key={c.key} className="adm-card adm-stat" style={{ cursor: 'pointer' }} role="link" tabIndex={0} onClick={() => navigate(c.to)} onKeyDown={(e) => e.key === 'Enter' && navigate(c.to)}>
             <i className={`adm-stat-ico ${c.tone}`}>
               <Icon name={c.icon} size={20} />
             </i>
             <div>
               <span>{c.label}</span>
               <b>{c.format ? c.format(stats[c.key]) : stats[c.key]}</b>
+              {c.delta && <Delta now={Number(stats.revenueToday)} before={stats.revenueYesterday != null ? Number(stats.revenueYesterday) : null} />}
             </div>
           </div>
         ))}
       </div>
 
-      <div className="adm-card" style={{ marginBottom: 18 }}>
-        <div className="adm-row between" style={{ marginBottom: 10 }}>
-          <b>Sales – last 14 days</b>
-          <button className="adm-btn ghost small" onClick={reload}>
-            Refresh
-          </button>
+      <div className="adm-x-panel">
+        <div className="adm-x-panel-head">
+          <b>Sales – last {days} days</b>
+          <div className="adm-pay-tabs">
+            {RANGES.map((r) => (
+              <button key={r} className={`adm-pay-tab ${days === r ? 'on' : ''}`} onClick={() => setDays(r)}>
+                {r} days
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="adm-bars">
-          {chart.map((d) => (
-            <div key={d.date} className="adm-bar" title={`${d.date}: ${money(d.amount)} (${d.orders} orders)`}>
-              {d.amount > 0 && <span>{Math.round(d.amount)}</span>}
-              <i style={{ height: `${(d.amount / max) * 100}%` }} />
-              <span>{d.date.slice(8)}</span>
-            </div>
-          ))}
+        <div className="adm-x-summary">
+          <div>
+            <small>Sales</small>
+            <b>{money(sum.total)}</b>
+          </div>
+          <div>
+            <small>Orders</small>
+            <b>{sum.orders}</b>
+          </div>
+          <div>
+            <small>Per day</small>
+            <b>{money(Math.round(sum.avg))}</b>
+          </div>
+          <div>
+            <small>Best day</small>
+            <b>{sum.best.amount > 0 ? `${sum.best.date.slice(8)}/${sum.best.date.slice(5, 7)}` : '–'}</b>
+          </div>
         </div>
+        <SalesChart chart={chart} />
       </div>
 
-      <div className="adm-card">
-        <b>Latest purchases</b>
-        {purchases.length === 0 ? (
-          <p className="adm-muted">No purchases yet.</p>
+      <div className="adm-x-panel">
+        <div className="adm-x-panel-head">
+          <b>Best selling subjects · last {days} days</b>
+        </div>
+        {bySubject.length === 0 ? (
+          <p className="adm-muted" style={{ margin: 0 }}>No sales in this period.</p>
         ) : (
-          <div className="adm-table-wrap" style={{ border: 0, marginTop: 8 }}>
-            <table className="adm-table">
-              <tbody>
-                {purchases.map((p, i) => (
-                  <tr key={i}>
-                    <td>
-                      <b>{p.user_name || 'Student'}</b>
-                      <div className="adm-muted small">{p.user_email}</div>
-                    </td>
-                    <td>{p.course_title || `Product #${p.course_id}`}</td>
-                    <td>{p.course_price ? money(p.course_price) : ''}</td>
-                    <td className="adm-muted">{fmtDate(p.purchased_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="adm-x-subj">
+            {bySubject.map((s, i) => (
+              <button key={s.course_id} type="button" className="adm-x-subj-row" onClick={() => navigate(`/admin/courses?edit=${s.course_id}`)} title="Open this product">
+                <img src={s.image} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+                <span className="adm-x-subj-main">
+                  <b>
+                    {i + 1}. {s.title}
+                  </b>
+                  <span className="adm-x-subj-bar">
+                    <i style={{ width: `${Math.max(4, (s.amount / topAmt) * 100)}%` }} />
+                  </span>
+                </span>
+                <span className="adm-x-subj-num">
+                  <b>{money(s.amount)}</b>
+                  <small>{s.orders} sold</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="adm-x-panel">
+        <div className="adm-x-panel-head">
+          <b>Latest purchases</b>
+          <button className="adm-btn ghost small" onClick={() => navigate('/admin/orders')}>
+            All payments ›
+          </button>
+        </div>
+        {purchases.length === 0 ? (
+          <p className="adm-muted" style={{ margin: 0 }}>No purchases yet.</p>
+        ) : (
+          <div className="adm-x-lp">
+            {purchases.map((p, i) => (
+              <div key={i} className="adm-x-lp-row">
+                {p.course_image ? <img src={p.course_image} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} /> : <span className="ph" />}
+                <div className="adm-x-lp-main">
+                  <button type="button" className="adm-x-link t" style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={() => p.course_id && navigate(`/admin/courses?edit=${p.course_id}`)}>
+                    {p.course_title || `Product #${p.course_id}`}
+                  </button>
+                  <button type="button" className="adm-x-link s" style={{ display: 'block', maxWidth: '100%', fontWeight: 500, color: 'var(--a-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={() => navigate(`/admin/students?search=${encodeURIComponent(p.user_email)}`)}>
+                    <span className="adm-stu-av" style={{ display: 'inline-grid', width: 18, height: 18, fontSize: '0.6rem', borderRadius: 6, verticalAlign: 'middle', marginRight: 6 }}>
+                      {initial(p.user_name, p.user_email)}
+                    </span>
+                    {p.user_name || p.user_email}
+                  </button>
+                </div>
+                <div className="adm-x-lp-side">
+                  <b>{p.course_price ? money(p.course_price) : 'Free'}</b>
+                  <small>{timeAgo(p.purchased_at) || fmtDate(p.purchased_at)}</small>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>

@@ -1,7 +1,7 @@
 <?php
 /**
  * Payments (the orders table filled by create_order.php).
- *   GET  admin/orders.php?status=ALL|PAID|CREATED|FAILED&page=1
+ *   GET  admin/orders.php?status=ALL|PAID|CREATED|FAILED&page=1&search=text   (+ totals for the top cards)
  *   POST admin/orders.php action=verify  {order_id}   ask Cashfree and, if paid, give the product
  *   POST admin/orders.php action=grant   {order_id}   give the product by hand and mark PAID
  *   POST admin/orders.php action=delete  {order_id}   remove an unpaid order from the list
@@ -73,7 +73,40 @@ if ($status === 'PAID') $where = "WHERE o.status = 'PAID'";
 elseif ($status === 'CREATED') $where = "WHERE o.status = 'CREATED'";
 elseif ($status === 'FAILED') $where = "WHERE o.status NOT IN ('PAID','CREATED')";
 
-$total = (int)pm_scalar($conn, "SELECT COUNT(*) FROM orders o $where");
+// search: student email / name, order id or product title
+$search = trim((string)pm_in('search'));
+$types = 'ii';
+$params = [];
+if ($search !== '') {
+    $like = '%' . $search . '%';
+    $where .= ($where === '' ? 'WHERE ' : ' AND ') . '(o.user_email LIKE ? OR o.order_id LIKE ? OR c.title LIKE ? OR u.name LIKE ?)';
+    $types = 'ssssii';
+    $params = [$like, $like, $like, $like];
+}
+
+// numbers for the cards on top (all orders, not only this page)
+$totals = [
+    'all'      => (int)pm_scalar($conn, 'SELECT COUNT(*) FROM orders'),
+    'paid'     => (int)pm_scalar($conn, "SELECT COUNT(*) FROM orders WHERE status = 'PAID'"),
+    'created'  => (int)pm_scalar($conn, "SELECT COUNT(*) FROM orders WHERE status = 'CREATED'"),
+    'failed'   => (int)pm_scalar($conn, "SELECT COUNT(*) FROM orders WHERE status NOT IN ('PAID','CREATED')"),
+    'revenue'  => (float)pm_scalar($conn, "SELECT COALESCE(SUM(amount),0) FROM orders WHERE status = 'PAID'"),
+    'today'    => (float)pm_scalar($conn, "SELECT COALESCE(SUM(amount),0) FROM orders WHERE status = 'PAID' AND DATE(paid_at) = CURDATE()"),
+    'todayN'   => (int)pm_scalar($conn, "SELECT COUNT(*) FROM orders WHERE status = 'PAID' AND DATE(paid_at) = CURDATE()"),
+];
+
+$cnt = $conn->prepare(
+    "SELECT COUNT(*) FROM orders o
+       LEFT JOIN courses c ON c.id = o.course_id
+       LEFT JOIN users u ON CONVERT(u.email USING utf8mb4) COLLATE utf8mb4_general_ci = CONVERT(o.user_email USING utf8mb4) COLLATE utf8mb4_general_ci
+       $where"
+);
+if (!$cnt) pm_admin_fail('Database error: ' . $conn->error, 500);
+if ($params) $cnt->bind_param(substr($types, 0, -2), ...$params);
+$cnt->execute();
+$total = (int)$cnt->get_result()->fetch_row()[0];
+$cnt->close();
+
 $stmt = $conn->prepare(
     "SELECT o.order_id, o.user_email, o.course_id, o.amount, o.status, o.kind, o.created_at, o.paid_at,
             c.title AS course_title, u.name AS user_name
@@ -83,6 +116,6 @@ $stmt = $conn->prepare(
        $where ORDER BY o.id DESC LIMIT ? OFFSET ?"
 );
 if (!$stmt) pm_admin_fail('Database error: ' . $conn->error, 500);   // the real reason is shown to the admin, not a blank page
-$stmt->bind_param('ii', $per, $offset);
+$stmt->bind_param($types, ...array_merge($params, [$per, $offset]));
 $stmt->execute();
-pm_admin_ok(['orders' => pm_rows($stmt->get_result()), 'total' => $total, 'page' => $page, 'perPage' => $per]);
+pm_admin_ok(['orders' => pm_rows($stmt->get_result()), 'total' => $total, 'page' => $page, 'perPage' => $per, 'totals' => $totals]);

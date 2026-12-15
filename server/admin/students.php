@@ -230,4 +230,12 @@ try {
 $courses =pm_rows($conn->query('SELECT id, title, category FROM courses WHERE is_deleted = 0 ORDER BY sort_order ASC, id DESC'));
 
 $onlineNow = (int)pm_scalar($conn, 'SELECT COUNT(*) FROM pm_user_activity WHERE last_seen > DATE_SUB(NOW(), INTERVAL 5 MINUTE)');
-pm_admin_ok(['students' => $students, 'courses' => $courses, 'total' => (int)$total, 'page' => $page, 'perPage' => $per, 'onlineNow' => $onlineNow]);
+// numbers for the cards on top (all students, not only this page)
+$summary = ['all' => (int)pm_scalar($conn, 'SELECT COUNT(*) FROM users'), 'verified' => (int)pm_scalar($conn, 'SELECT COUNT(*) FROM users WHERE is_active = 1'), 'micro' => 0];
+try {
+    $summary['micro'] = (int)pm_scalar($conn, 'SELECT COUNT(DISTINCT user_email) FROM user_micro');
+} catch (Throwable $e) {
+    // no micro table yet
+}
+$summary['pending'] = max(0, $summary['all'] - $summary['verified']);
+pm_admin_ok(['students' => $students, 'courses' => $courses, 'total' => (int)$total, 'page' => $page, 'perPage' => $per, 'onlineNow' => $onlineNow, 'summary' => $summary]);

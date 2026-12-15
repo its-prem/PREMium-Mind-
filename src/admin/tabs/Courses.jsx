@@ -1,5 +1,6 @@
 /** Products: add, edit, copy, trash, restore, delete, quick switches. Form fields live in courses/fields.js. */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { adminGet, adminPost, openUploadedPdf } from '../api';
 import Icon from '../Icon';
 import { Empty, ErrorBox, ImageViewer, Loading, Switch, money, useLoad, useUi } from '../ui';
@@ -17,6 +18,18 @@ export default function Courses({ options }) {
   const [busy, setBusy] = useState([]); // switches being saved
   const [pic, setPic] = useState(null); // picture shown big
   const [picked, setPicked] = useState([]); // ids ticked for “Revoke selected”
+  const [params, setParams] = useSearchParams();
+
+  // /admin/courses?edit=ID (from Home order, Payments, Students, Dashboard) opens that product's edit form
+  const editId = params.get('edit');
+  useEffect(() => {
+    if (!editId || !data) return;
+    const c = data.courses.find((x) => String(x.id) === String(editId));
+    if (c) setForm(c);
+    else toast('That product was not found.', 'error');
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editId, data]);
 
   const rows = useMemo(() => {
     if (!data) return [];
