@@ -52,27 +52,35 @@ export default function Students() {
 
   return (
     <>
-      <div className="adm-toolbar">
-        <input className="adm-input grow" placeholder="Search by name or email…" value={q} onChange={(e) => setQ(e.target.value)} />
-        {data && <span className="adm-muted">{data.total} students</span>}
+      <div className="adm-stu-bar">
+        <div className="adm-stu-search">
+          <input className="adm-input" placeholder="Search by name or email…" value={q} onChange={(e) => setQ(e.target.value)} />
+          {q && (
+            <button type="button" className="adm-stu-clear" aria-label="Clear search" onClick={() => setQ('')}>
+              ×
+            </button>
+          )}
+        </div>
+        <div className="adm-stu-bar-right">
+          {data && <span className="adm-stu-total">{data.total} students</span>}
+          {data && (
+            <button
+              type="button"
+              className="adm-stu-online-btn"
+              onClick={async () => {
+                try {
+                  const r = await adminGet('students.php', { online: 1 });
+                  setOnline(r.online);
+                } catch (e) {
+                  toast(e.message, 'error');
+                }
+              }}
+            >
+              <span className="adm-stu-ping" /> {data.onlineNow || 0} online now
+            </button>
+          )}
+        </div>
       </div>
-      {data && (
-        <button
-          type="button"
-          className="adm-chip ok"
-          style={{ border: 0, cursor: 'pointer', marginBottom: 10, padding: '6px 12px', fontSize: '0.8rem' }}
-          onClick={async () => {
-            try {
-              const r = await adminGet('students.php', { online: 1 });
-              setOnline(r.online);
-            } catch (e) {
-              toast(e.message, 'error');
-            }
-          }}
-        >
-          ● {data.onlineNow || 0} online now (last 5 minutes)
-        </button>
-      )}
 
       {loading && !data ? (
         <Loading />
@@ -84,33 +92,36 @@ export default function Students() {
         <>
           <div className="adm-cards">
             {data.students.map((s) => (
-              <div key={s.id} className="adm-card">
-                <div className="adm-row between" style={{ flexWrap: 'nowrap' }}>
-                  <div className="adm-row" style={{ flexWrap: 'nowrap', minWidth: 0 }}>
-                    <span className="adm-avatar big">{(s.name || s.email || '?').charAt(0).toUpperCase()}</span>
-                    <b className="adm-ellipsis">{s.name || '—'}</b>
+              <div key={s.id} className="adm-card adm-stu-card">
+                <div className="adm-stu-head">
+                  <div className="adm-stu-id">
+                    <span className="adm-stu-av">{(s.name || s.email || '?').charAt(0).toUpperCase()}</span>
+                    <div style={{ minWidth: 0 }}>
+                      <b className="adm-stu-name adm-ellipsis">{s.name || '—'}</b>
+                      <span className="adm-stu-mail adm-ellipsis">{s.email}</span>
+                    </div>
                   </div>
                   {Number(s.is_blocked) === 1 ? <span className="adm-chip bad">Blocked</span> : <span className={`adm-chip ${s.is_active == 1 ? 'ok' : 'warn'}`}>{s.is_active == 1 ? 'Verified' : 'Pending'}</span>}
                 </div>
-                <div className="adm-muted small" style={{ marginTop: 4 }}>
-                  {s.email}
-                  {s.phone ? ` · ${s.phone}` : ''}
-                  <br />
-                  Joined: {s.created_at ? fmtDate(s.created_at) : 'Google sign-in'}
+                <div className="adm-stu-meta">
+                  {s.phone && <span>📞 {s.phone}</span>}
+                  <span>Joined: {s.created_at ? fmtDate(s.created_at) : 'Google sign-in'}</span>
                 </div>
-                <div style={{ marginTop: 6 }}>
+                <div className="adm-stu-seen">
                   <SeenLine s={s} />
-                  {Number(s.ip_count) >= 3 && <span className="adm-chip warn" style={{ marginLeft: 6 }}>{s.ip_count} addresses</span>}
+                  {Number(s.ip_count) >= 3 && <span className="adm-chip warn">{s.ip_count} addresses</span>}
                 </div>
-                <div className="adm-row between" style={{ marginTop: 8 }}>
-                  <span>
-                    Owns <b>{s.enrolled.length}</b> product(s)
-                    {(s.micro || []).length > 0 && (
-                      <>
-                        {' '}
-                        · Micro <b>{s.micro.length}</b>
-                      </>
-                    )}
+                <div className="adm-stu-foot">
+                  <span className="adm-stu-owns">
+                    <span>
+                      Owns <b>{s.enrolled.length}</b> product(s)
+                      {(s.micro || []).length > 0 && (
+                        <>
+                          {' '}
+                          · Micro <b>{s.micro.length}</b>
+                        </>
+                      )}
+                    </span>
                   </span>
                   <button className="adm-btn small" onClick={() => setOpen(s)}>
                     Manage
@@ -206,7 +217,7 @@ function AccessModal({ student, courses, onClose, onToggle, onVerify, onDelete, 
   const shown = courses.filter((c) => c.title.toLowerCase().includes(filter.toLowerCase()));
   return (
     <Modal title={student.name || student.email} onClose={onClose}>
-      <div className="adm-muted small">{student.email}</div>
+      <div className="adm-stu-modal-mail">{student.email}</div>
       <div className="adm-tog">
         <span>Verified account</span>
         <Switch checked={student.is_active == 1} onChange={onVerify} />
@@ -228,24 +239,24 @@ function AccessModal({ student, courses, onClose, onToggle, onVerify, onDelete, 
       </div>
       <ActivityPanel student={student} toast={toast} confirm={confirm} onChanged={onChanged} />
       <input className="adm-input" style={{ margin: '12px 0 6px' }} placeholder="Find a product…" value={filter} onChange={(e) => setFilter(e.target.value)} />
-      <div style={{ maxHeight: '45vh', overflowY: 'auto', overflowX: 'hidden' }}>
+      <div className="adm-stu-list">
         {shown.map((c) => {
           const m = microBy.get(Number(c.id)); // this student's micro format of the product (if bought)
           return (
-            <div key={c.id} className="adm-tog">
-              <span style={{ minWidth: 0 }}>
+            <div key={c.id} className="adm-stu-course">
+              <span className="adm-stu-course-info">
                 {c.title} <span className="adm-chip grey">{c.category}</span>
                 {m && <span className={`adm-chip ${m.is_on ? 'ok' : 'bad'}`} style={{ marginLeft: 4 }}>Micro {m.is_on ? 'ON' : 'OFF'}</span>}
               </span>
-              <span className="adm-row" style={{ flexWrap: 'nowrap', gap: 10 }}>
+              <span className="adm-stu-switches">
                 {c.category === 'important' && (
-                  <label className="adm-row" style={{ flexWrap: 'nowrap', gap: 5 }} title={m ? (m.is_on ? 'Micro format: switch off' : 'Micro format: switch on') : 'Give the micro format'}>
-                    <small className="adm-muted">Micro</small>
+                  <label className="adm-stu-sw" title={m ? (m.is_on ? 'Micro format: switch off' : 'Micro format: switch on') : 'Give the micro format'}>
+                    Micro
                     <Switch checked={!!m?.is_on} label="Micro format" onChange={(on) => onMicro(Number(c.id), on)} />
                   </label>
                 )}
-                <span className="adm-row" style={{ flexWrap: 'nowrap', gap: 5 }}>
-                  <small className="adm-muted">Course</small>
+                <span className="adm-stu-sw">
+                  Course
                   <Switch checked={owned.has(Number(c.id))} onChange={(on) => onToggle(Number(c.id), on)} />
                 </span>
               </span>
