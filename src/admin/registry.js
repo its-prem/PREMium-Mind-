@@ -16,6 +16,7 @@ export const TABS = [
   { id: 'orders', desc: 'Every payment, with a check against Cashfree', label: 'Payments', icon: 'card', component: lazy(() => import('./tabs/Orders.jsx')) },
   { id: 'reports', desc: 'Problems students have sent you', label: 'Reports', icon: 'flag', badge: 'reports', component: lazy(() => import('./tabs/Reports.jsx')) },
   { id: 'microsheet', desc: 'See and edit the A4-boxes micro format of Important Questions products', label: 'Microsheet', icon: 'sheet', component: lazy(() => import('./tabs/Microsheet.jsx')) },
+  { id: 'micro-access', desc: 'Who has the micro format, filter by subject, switch access on or off', label: 'Micro access', icon: 'users', component: lazy(() => import('./tabs/MicroAccess.jsx')) },
   { id: 'syllabus', desc: 'Paste a subject syllabus as text and upload it to the website', label: 'Syllabus', icon: 'book', component: lazy(() => import('./tabs/Syllabus.jsx')) },
   { id: 'ipblock', desc: 'Block a bad IP address from login, payments and PDFs', label: 'IP block', icon: 'lock', component: lazy(() => import('./tabs/IpBlock.jsx')) },
   { id: 'sitelook', desc: 'Change the home page photo and switch the ant and butterfly on or off', label: 'Site look', icon: 'sheet', component: lazy(() => import('./tabs/SiteLook.jsx')) },

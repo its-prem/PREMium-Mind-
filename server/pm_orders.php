@@ -121,13 +121,22 @@ if (!function_exists('pm_micro_ensure_table')) {
             purchased_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             UNIQUE KEY uniq_user_course (user_email, course_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        // Micro access the admin switched OFF (Admin -> Micro access). The purchase row stays, so it can be switched ON again.
+        $conn->query("CREATE TABLE IF NOT EXISTS user_micro_off (
+            user_email VARCHAR(190) NOT NULL,
+            course_id INT NOT NULL,
+            off_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            off_by VARCHAR(190) NOT NULL DEFAULT '',
+            PRIMARY KEY (user_email, course_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
 }
 
 if (!function_exists('pm_user_owns_micro')) {
     function pm_user_owns_micro(mysqli $conn, string $email, int $courseId): bool {
         pm_micro_ensure_table($conn);
-        $stmt = $conn->prepare('SELECT 1 FROM user_micro WHERE user_email = ? AND course_id = ? LIMIT 1');
+        $stmt = $conn->prepare('SELECT 1 FROM user_micro m WHERE m.user_email = ? AND m.course_id = ?
+                                AND NOT EXISTS (SELECT 1 FROM user_micro_off o WHERE o.user_email = m.user_email AND o.course_id = m.course_id) LIMIT 1');
         if (!$stmt) return false;
         $stmt->bind_param('si', $email, $courseId);
         $stmt->execute();
@@ -148,6 +157,13 @@ if (!function_exists('pm_grant_micro')) {
         $stmt->bind_param('si', $email, $courseId);
         $ok = $stmt->execute();
         $stmt->close();
+        // a new payment (or an admin "ON") switches the access on again
+        $off = $conn->prepare('DELETE FROM user_micro_off WHERE user_email = ? AND course_id = ?');
+        if ($off) {
+            $off->bind_param('si', $email, $courseId);
+            $off->execute();
+            $off->close();
+        }
         return $ok || pm_user_owns_micro($conn, $email, $courseId);
     }
 }

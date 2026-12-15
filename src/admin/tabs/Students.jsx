@@ -105,6 +105,12 @@ export default function Students() {
                 <div className="adm-row between" style={{ marginTop: 8 }}>
                   <span>
                     Owns <b>{s.enrolled.length}</b> product(s)
+                    {(s.micro || []).length > 0 && (
+                      <>
+                        {' '}
+                        · Micro <b>{s.micro.length}</b>
+                      </>
+                    )}
                   </span>
                   <button className="adm-btn small" onClick={() => setOpen(s)}>
                     Manage
@@ -169,6 +175,15 @@ export default function Students() {
           onVerify={async (v) => {
             if (await run({ action: 'verify', email: open.email, value: v ? 1 : 0 }, 'Saved')) reload();
           }}
+          onMicro={async (cid, on) => {
+            try {
+              await adminPost('micro_access.php', { action: 'set', email: open.email, course_id: cid, on: on ? 1 : 0 });
+              toast(on ? 'Micro access is ON' : 'Micro access is OFF');
+              reload();
+            } catch (e) {
+              toast(e.message, 'error');
+            }
+          }}
           onDelete={() => del(open)}
           onProfile={async (name, phone) => {
             if (await run({ action: 'profile', email: open.email, name, phone }, 'Details saved')) reload();
@@ -182,11 +197,12 @@ export default function Students() {
   );
 }
 
-function AccessModal({ student, courses, onClose, onToggle, onVerify, onDelete, onProfile, toast, confirm, onChanged }) {
+function AccessModal({ student, courses, onClose, onToggle, onVerify, onDelete, onProfile, onMicro, toast, confirm, onChanged }) {
   const [filter, setFilter] = useState('');
   const [pName, setPName] = useState(student.name || '');
   const [pPhone, setPPhone] = useState(student.phone || '');
   const owned = new Set(student.enrolled);
+  const microBy = new Map((student.micro || []).map((m) => [Number(m.course_id), m]));
   const shown = courses.filter((c) => c.title.toLowerCase().includes(filter.toLowerCase()));
   return (
     <Modal title={student.name || student.email} onClose={onClose}>
@@ -212,15 +228,30 @@ function AccessModal({ student, courses, onClose, onToggle, onVerify, onDelete, 
       </div>
       <ActivityPanel student={student} toast={toast} confirm={confirm} onChanged={onChanged} />
       <input className="adm-input" style={{ margin: '12px 0 6px' }} placeholder="Find a product…" value={filter} onChange={(e) => setFilter(e.target.value)} />
-      <div style={{ maxHeight: '45vh', overflowY: 'auto' }}>
-        {shown.map((c) => (
-          <div key={c.id} className="adm-tog">
-            <span>
-              {c.title} <span className="adm-chip grey">{c.category}</span>
-            </span>
-            <Switch checked={owned.has(Number(c.id))} onChange={(on) => onToggle(Number(c.id), on)} />
-          </div>
-        ))}
+      <div style={{ maxHeight: '45vh', overflowY: 'auto', overflowX: 'hidden' }}>
+        {shown.map((c) => {
+          const m = microBy.get(Number(c.id)); // this student's micro format of the product (if bought)
+          return (
+            <div key={c.id} className="adm-tog">
+              <span style={{ minWidth: 0 }}>
+                {c.title} <span className="adm-chip grey">{c.category}</span>
+                {m && <span className={`adm-chip ${m.is_on ? 'ok' : 'bad'}`} style={{ marginLeft: 4 }}>Micro {m.is_on ? 'ON' : 'OFF'}</span>}
+              </span>
+              <span className="adm-row" style={{ flexWrap: 'nowrap', gap: 10 }}>
+                {c.category === 'important' && (
+                  <label className="adm-row" style={{ flexWrap: 'nowrap', gap: 5 }} title={m ? (m.is_on ? 'Micro format: switch off' : 'Micro format: switch on') : 'Give the micro format'}>
+                    <small className="adm-muted">Micro</small>
+                    <Switch checked={!!m?.is_on} label="Micro format" onChange={(on) => onMicro(Number(c.id), on)} />
+                  </label>
+                )}
+                <span className="adm-row" style={{ flexWrap: 'nowrap', gap: 5 }}>
+                  <small className="adm-muted">Course</small>
+                  <Switch checked={owned.has(Number(c.id))} onChange={(on) => onToggle(Number(c.id), on)} />
+                </span>
+              </span>
+            </div>
+          );
+        })}
       </div>
       <div className="adm-row end">
         <button className="adm-btn danger" onClick={onDelete}>

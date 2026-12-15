@@ -192,7 +192,42 @@ foreach ($students as &$s) {
 }
 unset($s);
 
-$courses = pm_rows($conn->query('SELECT id, title, category FROM courses WHERE is_deleted = 0 ORDER BY sort_order ASC, id DESC'));
+// The micro formats each listed student bought, with their ON / OFF state (shown in the student's popup).
+foreach ($students as &$s) $s['micro'] = [];
+unset($s);
+try {
+    pm_micro_ensure_table($conn);
+    $emails = array_values(array_unique(array_map(function ($s) { return strtolower(trim((string)$s['email'])); }, $students)));
+    if ($emails) {
+        $marks = implode(',', array_fill(0, count($emails), '?'));
+        $ms = $conn->prepare(
+            "SELECT m.user_email, m.course_id, m.purchased_at, c.title,
+                    EXISTS (SELECT 1 FROM user_micro_off o WHERE o.user_email = m.user_email AND o.course_id = m.course_id) AS is_off
+               FROM user_micro m LEFT JOIN courses c ON c.id = m.course_id
+              WHERE m.user_email IN ($marks) ORDER BY m.purchased_at DESC"
+        );
+        if ($ms) {
+            $ms->bind_param(str_repeat('s', count($emails)), ...$emails);
+            $ms->execute();
+            $byEmail = [];
+            foreach (pm_rows($ms->get_result()) as $m) {
+                $byEmail[strtolower($m['user_email'])][] = [
+                    'course_id' => (int)$m['course_id'],
+                    'title' => $m['title'] !== null ? (string)$m['title'] : 'Product #' . (int)$m['course_id'] . ' (deleted)',
+                    'purchased_at' => $m['purchased_at'],
+                    'is_on' => (int)$m['is_off'] === 0,
+                ];
+            }
+            $ms->close();
+            foreach ($students as &$s) $s['micro'] = $byEmail[strtolower(trim((string)$s['email']))] ?? [];
+            unset($s);
+        }
+    }
+} catch (Throwable $e) {
+    // the micro tables are not there yet: the popup just shows no micro section
+}
+
+$courses =pm_rows($conn->query('SELECT id, title, category FROM courses WHERE is_deleted = 0 ORDER BY sort_order ASC, id DESC'));
 
 $onlineNow = (int)pm_scalar($conn, 'SELECT COUNT(*) FROM pm_user_activity WHERE last_seen > DATE_SUB(NOW(), INTERVAL 5 MINUTE)');
 pm_admin_ok(['students' => $students, 'courses' => $courses, 'total' => (int)$total, 'page' => $page, 'perPage' => $per, 'onlineNow' => $onlineNow]);

@@ -1,5 +1,5 @@
 /** Drag the products into the order they should appear on the home page, then Save. */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { adminGet, adminPost } from '../api';
 import Icon from '../Icon';
 import { ErrorBox, Loading, money, useLoad, useUi } from '../ui';
@@ -13,6 +13,42 @@ export default function Ranking() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  // Auto-scroll while a card is dragged near the top or bottom edge of the screen.
+  const ptrY = useRef(0);
+  useEffect(() => {
+    if (dragId == null) return undefined;
+    const EDGE = 110;
+    const scroller = () => {
+      for (let el = document.querySelector('.adm-rank'); el && el !== document.body; el = el.parentElement) {
+        const oy = getComputedStyle(el).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 2) return el;
+      }
+      return null;
+    };
+    const onOver = (e) => {
+      ptrY.current = e.clientY;
+    };
+    window.addEventListener('dragover', onOver);
+    let raf = 0;
+    const tick = () => {
+      const el = scroller();
+      const top = el ? el.getBoundingClientRect().top : 0;
+      const bottom = el ? el.getBoundingClientRect().bottom : window.innerHeight;
+      const y = ptrY.current;
+      let dy = 0;
+      if (y && y < top + EDGE) dy = -Math.ceil(((top + EDGE - y) / EDGE) * 22);
+      else if (y && y > bottom - EDGE) dy = Math.ceil(((y - (bottom - EDGE)) / EDGE) * 22);
+      if (dy) (el || window).scrollBy(0, dy);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('dragover', onOver);
+      ptrY.current = 0;
+    };
+  }, [dragId]);
+
   useEffect(() => {
     if (data) {
       setList(data.courses);
@@ -25,15 +61,6 @@ export default function Ranking() {
     const next = list.filter((c) => c.id !== dragId);
     const idx = next.findIndex((c) => c.id === targetId);
     next.splice(idx, 0, list.find((c) => c.id === dragId));
-    setList(next);
-    setDirty(true);
-  };
-
-  const move = (i, dir) => {
-    const j = i + dir;
-    if (j < 0 || j >= list.length) return;
-    const next = [...list];
-    [next[i], next[j]] = [next[j], next[i]];
     setList(next);
     setDirty(true);
   };
@@ -56,16 +83,17 @@ export default function Ranking() {
   return (
     <>
       <div className="adm-toolbar">
-        <span className="adm-muted grow">Top of the list shows first on the home page. Drag a row, or use the arrows.</span>
+        <span className="adm-muted grow">Top left shows first on the home page. Drag a card to a new place.</span>
         <button className="adm-btn" onClick={save} disabled={!dirty || saving}>
           {saving ? 'Saving…' : 'Save order'}
         </button>
       </div>
-      <ul className="adm-rank">
+      <ul className="adm-rank adm-rank-grid">
         {list.map((c, i) => (
           <li
             key={c.id}
             draggable
+            title={c.title}
             className={`${dragId === c.id ? 'drag' : ''} ${overId === c.id && dragId !== c.id ? 'over' : ''}`}
             onDragStart={() => setDragId(c.id)}
             onDragOver={(e) => {
@@ -82,21 +110,15 @@ export default function Ranking() {
               setOverId(null);
             }}
           >
-            <span className="adm-grip"><Icon name="grip" /></span>
             <span className="adm-pos">{i + 1}</span>
-            <img className="adm-thumb" src={c.image} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <b>{c.title}</b>
-              <div className="adm-muted small">
-                {c.category} · {money(c.price)}
-              </div>
+            <span className="adm-grip" title="Drag">
+              <Icon name="grip" />
+            </span>
+            <img className="adm-thumb" src={c.image} alt="" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+            <b className="adm-rank-title">{c.title}</b>
+            <div className="adm-muted small">
+              {c.category} · {money(c.price)}
             </div>
-            <button className="adm-btn ghost small" onClick={() => move(i, -1)} disabled={i === 0}>
-              ▲
-            </button>
-            <button className="adm-btn ghost small" onClick={() => move(i, 1)} disabled={i === list.length - 1}>
-              ▼
-            </button>
           </li>
         ))}
       </ul>

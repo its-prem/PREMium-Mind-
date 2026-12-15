@@ -1528,6 +1528,101 @@
   box-shadow: 0 2px 8px rgba(9, 9, 11, 0.08);
 }
 
+/* Home order as small cards side by side (many per row), so a position is easy to set */
+.adm-rank.adm-rank-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 12px;
+}
+.adm-rank.adm-rank-grid li {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 8px 10px;
+  border-radius: 14px;
+  min-width: 0;
+  animation: none;
+}
+.adm-rank.adm-rank-grid li::before,
+.adm-rank.adm-rank-grid li::after {
+  display: none;
+}
+.adm-rank.adm-rank-grid li:hover {
+  transform: translateY(-2px);
+}
+.adm-rank.adm-rank-grid li.over {
+  transform: scale(1.03);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25), 0 10px 22px rgba(220, 38, 38, 0.12);
+}
+.adm-rank.adm-rank-grid li.drag {
+  transform: scale(0.96);
+}
+.adm-rank.adm-rank-grid li .adm-thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.adm-rank.adm-rank-grid .adm-pos {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  box-shadow: 0 2px 8px rgba(9, 9, 11, 0.25);
+}
+.adm-rank.adm-rank-grid .adm-grip {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+.adm-rank-title {
+  font-size: 0.78rem;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.5em;
+}
+.adm-rank-grid .small {
+  font-size: 0.68rem;
+}
+.adm-rank-btns {
+  display: flex;
+  gap: 6px;
+}
+.adm-rank-btns .adm-btn {
+  flex: 1;
+  justify-content: center;
+  padding: 4px 0;
+}
+@media (max-width: 680px) {
+  .adm-rank.adm-rank-grid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+  }
+  .adm-rank.adm-rank-grid li {
+    padding: 6px 6px 8px;
+  }
+  .adm-rank.adm-rank-grid .adm-pos,
+  .adm-rank.adm-rank-grid .adm-grip {
+    top: 9px;
+    width: 24px;
+    height: 24px;
+  }
+  .adm-rank.adm-rank-grid .adm-pos { left: 9px; }
+  .adm-rank.adm-rank-grid .adm-grip { right: 9px; }
+}
+
 /* =====================================================================
    8B. STUDENTS & REPORTS EXECUTIVE CARDS
    ===================================================================== */
