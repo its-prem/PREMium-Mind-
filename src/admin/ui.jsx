@@ -128,13 +128,16 @@ export function ErrorBox({ error, onRetry }) {
 export function useLoad(fn, deps = []) {
   const [state, setState] = useState({ data: null, error: null, loading: true });
   const fnRef = useRef(fn);
+  const seq = useRef(0);
   fnRef.current = fn;
   const load = useCallback(() => {
-    setState((s) => ({ ...s, loading: true, error: null }));
+    const mine = ++seq.current;
+    // A reload keeps the page on screen: the old data stays until the new data arrives (no blank flash).
+    setState((s) => ({ ...s, loading: s.data ? false : true, error: null }));
     fnRef
       .current()
-      .then((data) => setState({ data, error: null, loading: false }))
-      .catch((error) => setState({ data: null, error, loading: false }));
+      .then((data) => mine === seq.current && setState({ data, error: null, loading: false }))
+      .catch((error) => mine === seq.current && setState((s) => ({ data: s.data, error, loading: false })));
   }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(load, deps);

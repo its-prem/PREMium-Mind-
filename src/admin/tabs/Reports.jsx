@@ -30,7 +30,7 @@ export default function Reports() {
           Solved
         </button>
       </div>
-      {loading ? (
+      {loading && !data ? (
         <Loading />
       ) : error ? (
         <ErrorBox error={error} onRetry={reload} />
