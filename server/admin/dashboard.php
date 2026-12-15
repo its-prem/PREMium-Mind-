@@ -1,7 +1,7 @@
 <?php
 /**
  * POST admin/dashboard.php {days, dash_key}
- *   needs the extra password: DASHBOARD_PASSWORD in the server .env (not in any code file). Not set = locked for everybody.
+ *   needs the extra password; the server .env holds only its scrambled form (DASHBOARD_HASH). Not set = locked for everybody.
  *   -> stats, last 14 days of sales (from orders) and the latest purchases.
  * Add a new number: add one line to $stats below; the React page shows every key
  * listed in src/admin/tabs/Dashboard.jsx (STAT_CARDS).
@@ -9,15 +9,22 @@
 require_once __DIR__ . '/_boot.php';
 pm_admin_require();
 
-// second lock: the numbers only open with the dashboard password
-$dashKey = (string)pm_env('DASHBOARD_PASSWORD');
-if ($dashKey === '') pm_admin_fail('This page is not set up on the server yet.', 403, 'dash_not_set');
+// second lock: the numbers only open with the dashboard password. The server keeps only a scrambled version of it
+// (DASHBOARD_HASH in the .env, made by scripts/make-dash-hash.mjs), never the password itself. Not set = locked for everybody.
+// Every refusal says the same neutral thing, so a visitor learns nothing.
+function pm_dash_refuse(): void {
+    pm_admin_fail('No results.', 403, 'dash_locked');
+}
+$parts = explode(':', trim((string)pm_env('DASHBOARD_HASH')));
+if (count($parts) !== 4 || $parts[0] !== 'pbkdf2' || !ctype_xdigit($parts[2]) || !ctype_xdigit($parts[3])) pm_dash_refuse();
+$iter = max(10000, min(2000000, (int)$parts[1]));
 $given = (string)pm_in('dash_key');
-if ($given === '') pm_admin_fail('Enter the access key.', 403, 'dash_locked');
-if (!hash_equals($dashKey, $given)) {
-    if (!pm_rate_limit($conn, 'dash-fail:' . pm_client_ip(), 8, 900)) pm_admin_fail('Too many tries. Please wait a few minutes.', 429, 'dash_locked');
+if ($given === '' || strlen($given) > 200) pm_dash_refuse();
+$calc = hash_pbkdf2('sha256', $given, hex2bin($parts[2]), $iter, strlen($parts[3]), false);
+if (!hash_equals(strtolower($parts[3]), $calc)) {
+    if (!pm_rate_limit($conn, 'dash-fail:' . pm_client_ip(), 8, 900)) pm_dash_refuse();
     usleep(700000);
-    pm_admin_fail('Wrong key.', 403, 'dash_locked');
+    pm_dash_refuse();
 }
 
 pm_orders_ensure_tables($conn);

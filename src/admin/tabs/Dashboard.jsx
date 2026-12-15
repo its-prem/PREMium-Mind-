@@ -121,53 +121,65 @@ function SalesChart({ chart }) {
   );
 }
 
-// The numbers are locked by a second password that only the server knows (DASHBOARD_PASSWORD in its .env).
-// The password is kept for this browser tab only (sessionStorage) and is checked again by the server on every call.
-const KEY = 'pm_dk';
-const readKey = () => {
-  try {
-    return sessionStorage.getItem(KEY) || '';
-  } catch {
-    return '';
-  }
-};
+// This tab looks like a plain help page. The numbers open only when the password is typed into its "Search help" box
+// and Enter is pressed. The password is checked by the server and kept in memory only: leaving the tab locks it again.
+const TIPS = [
+  ['Add a product', 'Products → Add product. Fill the name, price and category, pick a picture, then save.'],
+  ['Change the order on the home page', 'Home order → drag the cards, then press Save order. Click a card to edit that product.'],
+  ['Give a student a product', 'Students → find the student → Manage → switch the product on.'],
+  ['Micro format on or off', 'Students → Manage, or the Micro access tab: use the Micro switch of the product.'],
+  ['A payment is stuck', 'Payments → Not finished → Check payment. If Cashfree says PAID, access is given.'],
+  ['Close the website for an update', 'Maintenance → switch it on. Switch it off when you are done.'],
+  ['Block a bad address', 'IP block → add the address. It is blocked from login, payments and PDFs.'],
+  ['Student reported a problem', 'Reports shows what students sent. Mark it done when fixed.'],
+];
 
 export default function DashboardGate() {
-  const [key, setKey] = useState(readKey);
-  const [msg, setMsg] = useState('');
-  const lock = (m) => {
-    try {
-      sessionStorage.removeItem(KEY);
-    } catch {
-      /* ignore */
-    }
-    setKey('');
-    setMsg(m || '');
-  };
-  if (!key) return <Lock msg={msg} onOpen={(k) => { try { sessionStorage.setItem(KEY, k); } catch { /* ignore */ } setMsg(''); setKey(k); }} />;
-  return <DashboardInner dashKey={key} onLocked={lock} />;
-}
+  const [key, setKey] = useState('');
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(false);
+  const shown = TIPS.filter(([t, d]) => (t + ' ' + d).toLowerCase().includes(q.trim().toLowerCase()));
 
-function Lock({ onOpen, msg }) {
-  const [v, setV] = useState('');
+  const tryOpen = async () => {
+    const v = q;
+    if (busy || v.length < 8) return;
+    setBusy(true);
+    try {
+      await adminPost('dashboard.php', { days: 14, dash_key: v });
+      setKey(v);
+      setQ('');
+    } catch {
+      /* looks like an ordinary search that found nothing */
+    }
+    setBusy(false);
+  };
+
+  if (key) return <DashboardInner dashKey={key} onLocked={() => setKey('')} />;
   return (
-    <form
-      className="adm-x-panel"
-      style={{ maxWidth: 380, margin: '8vh auto 0', textAlign: 'center' }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (v) onOpen(v);
-      }}
-    >
-      <Icon name="lock" size={26} />
-      <h3 style={{ margin: '10px 0 4px' }}>Private</h3>
-      <p className="adm-muted small" style={{ margin: '0 0 12px' }}>Enter the access key to continue.</p>
-      <input className="adm-input" type="password" autoComplete="off" placeholder="Access key" value={v} onChange={(e) => setV(e.target.value)} />
-      {msg && <p className="small" style={{ color: 'var(--a-bad)', margin: '8px 0 0' }}>{msg}</p>}
-      <button className="adm-btn" style={{ marginTop: 12, width: '100%' }} disabled={!v}>
-        Continue
-      </button>
-    </form>
+    <div className="adm-x-panel" style={{ maxWidth: 640 }}>
+      <div className="adm-x-panel-head">
+        <b>Admin guide</b>
+      </div>
+      <input
+        className="adm-input"
+        placeholder="Search help…"
+        autoComplete="off"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && tryOpen()}
+      />
+      <div className="adm-x-lp" style={{ marginTop: 12 }}>
+        {shown.length === 0 && <p className="adm-muted small" style={{ margin: 0 }}>Nothing found.</p>}
+        {shown.map(([t, d]) => (
+          <div key={t} className="adm-x-lp-row" style={{ gridTemplateColumns: '1fr' }}>
+            <div className="adm-x-lp-main">
+              <b style={{ display: 'block', fontSize: '0.88rem' }}>{t}</b>
+              <span className="adm-muted small" style={{ whiteSpace: 'normal' }}>{d}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -177,7 +189,7 @@ function DashboardInner({ dashKey, onLocked }) {
   const { data, error, loading, reload } = useLoad(() => adminPost('dashboard.php', { days, dash_key: dashKey }), [days]);
 
   useEffect(() => {
-    if (error && (error.code === 'dash_locked' || error.code === 'dash_not_set')) onLocked(error.message);
+    if (error && error.code === 'dash_locked') onLocked();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error]);
 
@@ -208,9 +220,14 @@ function DashboardInner({ dashKey, onLocked }) {
             {stats.unfinished > 0 ? ` · ${stats.unfinished} payment${stats.unfinished === 1 ? '' : 's'} not finished` : ''}
           </p>
         </div>
-        <button className="adm-btn ghost small" onClick={reload}>
-          Refresh
-        </button>
+        <div className="adm-row">
+          <button className="adm-btn ghost small" onClick={reload}>
+            Refresh
+          </button>
+          <button className="adm-btn ghost small" onClick={() => onLocked()}>
+            Hide
+          </button>
+        </div>
       </div>
 
       <div className="adm-grid">
