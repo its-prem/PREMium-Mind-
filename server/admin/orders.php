@@ -1,7 +1,7 @@
 <?php
 /**
  * Payments (the orders table filled by create_order.php).
- *   GET  admin/orders.php?status=ALL|PAID|CREATED|FAILED&page=1&search=text   (+ totals for the top cards)
+ *   GET  admin/orders.php?status=ALL|PAID|CREATED|FAILED&page=1&search=text  
  *   POST admin/orders.php action=verify  {order_id}   ask Cashfree and, if paid, give the product
  *   POST admin/orders.php action=grant   {order_id}   give the product by hand and mark PAID
  *   POST admin/orders.php action=delete  {order_id}   remove an unpaid order from the list
@@ -65,8 +65,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $status = strtoupper((string)pm_in('status', 'ALL'));
-$page = max(1, pm_in_int('page', 1));
-$per = 30;
+$page = 1;     // only the latest 20 payments are listed (search to find an older one)
+$per = 20;
 $offset = ($page - 1) * $per;
 $where = '';
 if ($status === 'PAID') $where = "WHERE o.status = 'PAID'";
@@ -84,17 +84,6 @@ if ($search !== '') {
     $params = [$like, $like, $like, $like];
 }
 
-// numbers for the cards on top (all orders, not only this page)
-$totals = [
-    'all'      => (int)pm_scalar($conn, 'SELECT COUNT(*) FROM orders'),
-    'paid'     => (int)pm_scalar($conn, "SELECT COUNT(*) FROM orders WHERE status = 'PAID'"),
-    'created'  => (int)pm_scalar($conn, "SELECT COUNT(*) FROM orders WHERE status = 'CREATED'"),
-    'failed'   => (int)pm_scalar($conn, "SELECT COUNT(*) FROM orders WHERE status NOT IN ('PAID','CREATED')"),
-    'revenue'  => (float)pm_scalar($conn, "SELECT COALESCE(SUM(amount),0) FROM orders WHERE status = 'PAID'"),
-    'today'    => (float)pm_scalar($conn, "SELECT COALESCE(SUM(amount),0) FROM orders WHERE status = 'PAID' AND DATE(paid_at) = CURDATE()"),
-    'todayN'   => (int)pm_scalar($conn, "SELECT COUNT(*) FROM orders WHERE status = 'PAID' AND DATE(paid_at) = CURDATE()"),
-];
-
 $cnt = $conn->prepare(
     "SELECT COUNT(*) FROM orders o
        LEFT JOIN courses c ON c.id = o.course_id
@@ -108,7 +97,7 @@ $total = (int)$cnt->get_result()->fetch_row()[0];
 $cnt->close();
 
 $stmt = $conn->prepare(
-    "SELECT o.order_id, o.user_email, o.course_id, o.amount, o.status, o.kind, o.created_at, o.paid_at,
+    "SELECT o.order_id, o.user_email, o.course_id, o.status, o.kind, o.created_at, o.paid_at,
             c.title AS course_title, c.image AS course_image, u.name AS user_name
        FROM orders o
        LEFT JOIN courses c ON c.id = o.course_id
@@ -118,4 +107,4 @@ $stmt = $conn->prepare(
 if (!$stmt) pm_admin_fail('Database error: ' . $conn->error, 500);   // the real reason is shown to the admin, not a blank page
 $stmt->bind_param($types, ...array_merge($params, [$per, $offset]));
 $stmt->execute();
-pm_admin_ok(['orders' => pm_rows($stmt->get_result()), 'total' => $total, 'page' => $page, 'perPage' => $per, 'totals' => $totals]);
+pm_admin_ok(['orders' => pm_rows($stmt->get_result()), 'total' => $total, 'page' => $page, 'perPage' => $per]);

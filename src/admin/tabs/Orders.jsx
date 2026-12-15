@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { adminGet, adminPost } from '../api';
 import Icon from '../Icon';
 import { initial, timeAgo } from '../lib';
-import { Empty, ErrorBox, Loading, fmtDate, money, useLoad, useUi } from '../ui';
+import { Empty, ErrorBox, Loading, fmtDate, useLoad, useUi } from '../ui';
 import '../admin-pro.css';
 
 const FILTERS = [
@@ -25,16 +25,14 @@ export default function Orders() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [status, setStatus] = useState('ALL');
-  const [page, setPage] = useState(1);
   const [q, setQ] = useState(params.get('search') || '');
   const [search, setSearch] = useState(params.get('search') || '');
   const [busy, setBusy] = useState('');
-  const { data, error, loading, reload } = useLoad(() => adminGet('orders.php', { status, page, search }), [status, page, search]);
+  const { data, error, loading, reload } = useLoad(() => adminGet('orders.php', { status, search }), [status, search]);
 
   // wait a moment after typing before searching
   useEffect(() => {
     const t = setTimeout(() => {
-      setPage(1);
       setSearch(q.trim());
     }, 400);
     return () => clearTimeout(t);
@@ -53,8 +51,6 @@ export default function Orders() {
     setBusy('');
   };
 
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
-  const t = data?.totals;
   const copyId = async (id) => {
     try {
       await navigator.clipboard.writeText(id);
@@ -65,36 +61,10 @@ export default function Orders() {
   };
   const pick = (id) => {
     setStatus(id);
-    setPage(1);
   };
 
   return (
     <>
-      {t && (
-        <div className="adm-x-tiles">
-          <div className="adm-x-tile t-ok">
-            <small>Total collected</small>
-            <b>{money(t.revenue)}</b>
-            <em>{t.paid} paid orders</em>
-          </div>
-          <div className="adm-x-tile t-brand">
-            <small>Today</small>
-            <b>{money(t.today)}</b>
-            <em>{t.todayN} orders today</em>
-          </div>
-          <button type="button" className="adm-x-tile t-warn" onClick={() => pick('CREATED')}>
-            <small>Not finished</small>
-            <b>{t.created}</b>
-            <em>Tap to check them</em>
-          </button>
-          <button type="button" className="adm-x-tile t-bad" onClick={() => pick('FAILED')}>
-            <small>Failed</small>
-            <b>{t.failed}</b>
-            <em>Cancelled / failed</em>
-          </button>
-        </div>
-      )}
-
       <div className="adm-x-bar">
         <div className="adm-stu-search">
           <input className="adm-input" placeholder="Search email, name, order id or product…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -111,11 +81,10 @@ export default function Orders() {
 
       <div className="adm-x-tabrow">
         <div className="adm-pay-tabs">
-          {FILTERS.map(([id, label, key]) => (
+          {FILTERS.map(([id, label]) => (
             <button key={id} className={`adm-pay-tab ${status === id ? 'on' : ''}`} onClick={() => pick(id)}>
               {label}
-              {t && <span className="adm-pay-cnt">{t[key]}</span>}
-            </button>
+                          </button>
           ))}
         </div>
       </div>
@@ -146,9 +115,6 @@ export default function Orders() {
                           <Icon name={st.icon} size={12} /> {st.label}
                         </span>
                       </div>
-                    </div>
-                    <div className="adm-x-ord-amt">
-                      <b>{money(o.amount)}</b>
                     </div>
                   </div>
 
@@ -212,17 +178,9 @@ export default function Orders() {
               );
             })}
           </div>
-          <div className="adm-pager">
-            <button className="adm-btn ghost small" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-              ‹ Prev
-            </button>
-            <span className="adm-muted">
-              Page {page} / {pages}
-            </span>
-            <button className="adm-btn ghost small" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-              Next ›
-            </button>
-          </div>
+          <p className="adm-muted small" style={{ textAlign: 'center', margin: '4px 0 0' }}>
+            Showing the latest payments. Use the search box to find an older one.
+          </p>
         </>
       )}
     </>
