@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { adminGet, adminPost } from '../api';
+import Icon from '../Icon';
 import { initial, timeAgo } from '../lib';
 import { Empty, ErrorBox, Loading, fmtDate, money, useLoad, useUi } from '../ui';
 import '../admin-pro.css';
@@ -14,9 +15,9 @@ const FILTERS = [
 ];
 const CHIP = { PAID: 'ok', CREATED: 'warn' };
 const STATUS = {
-  PAID: { label: 'Paid', icon: '✓', cls: 'is-paid', help: 'The money reached you and the student has the product.' },
-  CREATED: { label: 'Not finished', icon: '⏳', cls: 'is-open', help: 'The student started the payment but it was not completed (or the page was closed). Use Check payment to see if the money came.' },
-  FAILED: { label: 'Failed', icon: '✕', cls: 'is-failed', help: 'The payment failed or was cancelled. No money was taken.' },
+  PAID: { label: 'Paid', icon: 'check', cls: 'is-paid', hint: 'Money received. The student already has the product.' },
+  CREATED: { label: 'Not finished', icon: 'clock', cls: 'is-open', hint: 'Payment was started but not completed. Check it with Cashfree before you delete it.' },
+  FAILED: { label: 'Failed', icon: 'close', cls: 'is-failed', hint: 'Payment failed or was cancelled. No money was taken.' },
 };
 
 export default function Orders() {
@@ -119,19 +120,6 @@ export default function Orders() {
         </div>
       </div>
 
-      <details className="adm-x-help">
-        <summary>What do the status and buttons mean?</summary>
-        <div className="adm-x-help-grid">
-          <div><span className="adm-chip ok">✓ Paid</span> Money received, the student already has the product. Nothing to do.</div>
-          <div><span className="adm-chip warn">⏳ Not finished</span> The student opened the payment but did not complete it. Check it before deleting.</div>
-          <div><span className="adm-chip bad">✕ Failed</span> Payment failed or was cancelled. No money was taken.</div>
-          <div><b>🔍 Check payment</b> Asks Cashfree what really happened. If the student did pay, the product is given automatically.</div>
-          <div><b>✓ Give access</b> Gives the product to the student now and marks the order PAID. Use it only when you know the money came (for example it shows in your Cashfree / bank).</div>
-          <div><b>🗑 Delete</b> Removes an unpaid order from this list. It does not refund or give anything. Paid orders cannot be deleted.</div>
-          <div><b># order id ⧉</b> Tap to copy the order id and search it in Cashfree. Tap the product or the student to open them.</div>
-        </div>
-      </details>
-
       {loading && !data ? (
         <Loading />
       ) : error ? (
@@ -154,8 +142,8 @@ export default function Orders() {
                       </button>
                       <div className="adm-x-chips">
                         {o.kind === 'micro' && <span className="adm-chip warn">Micro format</span>}
-                        <span className={`adm-chip ${CHIP[o.status] || 'bad'}`} title={st.help}>
-                          {st.icon} {st.label}
+                        <span className={`adm-chip ${CHIP[o.status] || 'bad'} adm-x-st`}>
+                          <Icon name={st.icon} size={12} /> {st.label}
                         </span>
                       </div>
                     </div>
@@ -170,21 +158,31 @@ export default function Orders() {
                       <b>{o.user_name || '—'}</b>
                       <small>{o.user_email}</small>
                     </span>
-                    <span className="adm-x-ord-go">›</span>
+                    <span className="adm-x-ord-go">
+                      <Icon name="arrow" size={16} />
+                    </span>
                   </button>
 
                   <div className="adm-x-ord-meta">
-                    <span title="Ordered at">🕒 {fmtDate(o.created_at)} {timeAgo(o.created_at) && <em>· {timeAgo(o.created_at)}</em>}</span>
-                    {o.paid_at && <span title="Money received at">✅ Paid {fmtDate(o.paid_at)}</span>}
+                    <span title="Ordered at">
+                      <Icon name="clock" size={13} /> Ordered {fmtDate(o.created_at)} {timeAgo(o.created_at) && <em>· {timeAgo(o.created_at)}</em>}
+                    </span>
+                    {o.paid_at && (
+                      <span title="Money received at">
+                        <Icon name="check" size={13} /> Paid {fmtDate(o.paid_at)}
+                      </span>
+                    )}
                     <button type="button" className="adm-x-copy" title="Copy the order id (to search it in Cashfree)" onClick={() => copyId(o.order_id)}>
-                      # {o.order_id} ⧉
+                      {o.order_id} <Icon name="copy" size={12} />
                     </button>
                   </div>
+
+                  <p className="adm-x-ord-hint">{st.hint}</p>
 
                   {unpaid && (
                     <div className="adm-x-ord-actions">
                       <button className="adm-btn small" disabled={!!busy} title="Asks Cashfree what really happened. If the student did pay, access is given automatically." onClick={() => act(o, 'verify')}>
-                        {busy === o.order_id + 'verify' ? 'Checking…' : '🔍 Check payment'}
+                        {busy === o.order_id + 'verify' ? 'Checking…' : (<><Icon name="search" size={14} /> Check payment</>)}
                       </button>
                       <button
                         className="adm-btn good small"
@@ -198,7 +196,7 @@ export default function Orders() {
                           }, 'Access given')
                         }
                       >
-                        ✓ Give access
+                        <Icon name="check" size={14} /> Give access
                       </button>
                       <button
                         className="adm-btn danger small"
@@ -206,7 +204,7 @@ export default function Orders() {
                         title="Removes this unpaid order from the list. Nothing is refunded or given."
                         onClick={() => act(o, 'delete', { title: 'Delete this order?', text: 'Only unpaid orders can be deleted.', danger: true, confirmText: 'Delete' }, 'Order deleted')}
                       >
-                        🗑 Delete
+                        <Icon name="trash" size={14} /> Delete
                       </button>
                     </div>
                   )}

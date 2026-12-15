@@ -966,3 +966,44 @@ button.adm-x-tile {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ---------- Payments cards, second pass: no emoji, icons from the admin icon set ---------- */
+.adm-x-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.adm-x-ord-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.adm-x-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.adm-x-ord-hint {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--a-bg-subtle);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--a-text-soft);
+}
+.adm-x-ord.is-open .adm-x-ord-hint { background: var(--a-warn-soft); }
+.adm-x-ord.is-paid .adm-x-ord-hint { background: var(--a-ok-soft); }
+.adm-x-ord.is-failed .adm-x-ord-hint { background: var(--a-brand-soft); }
+.adm-x-ord-actions .adm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.adm-stu-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}

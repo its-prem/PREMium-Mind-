@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { adminGet, adminPost } from '../api';
+import Icon from '../Icon';
 import { initial } from '../lib';
 import { Empty, ErrorBox, Loading, Modal, Switch, fmtDate, useLoad, useUi } from '../ui';
 import { ActivityPanel, SeenLine, ago, deviceName } from './students/activity';
@@ -167,7 +168,11 @@ export default function Students() {
                   {Number(s.is_blocked) === 1 ? <span className="adm-chip bad">Blocked</span> : <span className={`adm-chip ${s.is_active == 1 ? 'ok' : 'warn'}`}>{s.is_active == 1 ? 'Verified' : 'Pending'}</span>}
                 </div>
                 <div className="adm-stu-meta">
-                  {s.phone && <span>📞 {s.phone}</span>}
+                  {s.phone && (
+                    <span>
+                      <Icon name="phone" size={13} /> {s.phone}
+                    </span>
+                  )}
                   <span>Joined: {s.created_at ? fmtDate(s.created_at) : 'Google sign-in'}</span>
                 </div>
                 <div className="adm-stu-seen">
@@ -186,10 +191,10 @@ export default function Students() {
                 <div className="adm-stu-foot">
                   <div className="adm-x-foot-actions">
                     <button type="button" className="adm-x-iconbtn" title="Copy email" aria-label="Copy email" onClick={() => copy(s.email)}>
-                      ⧉
+                      <Icon name="copy" size={15} />
                     </button>
                     <button type="button" className="adm-x-iconbtn" title="Payments of this student" aria-label="Payments of this student" onClick={() => navigate(`/admin/orders?search=${encodeURIComponent(s.email)}`)}>
-                      ₹
+                      <Icon name="rupee" size={15} />
                     </button>
                   </div>
                   <button className="adm-btn small" onClick={() => setOpen(s)}>
@@ -311,16 +316,16 @@ function AccessModal({ student, courses, onClose, onToggle, onVerify, onDelete, 
             <b>{student.name || '—'}</b>
             <span>{student.email}</span>
             <span>
-              {student.phone ? `📞 ${student.phone} · ` : ''}
+              {student.phone ? `Phone ${student.phone} · ` : ''}
               {student.created_at ? `Joined ${fmtDate(student.created_at)}` : 'Google sign-in'}
             </span>
           </div>
           <div className="adm-x-foot-actions">
             <button type="button" className="adm-x-iconbtn" title="Copy email" aria-label="Copy email" onClick={() => onCopy(student.email)}>
-              ⧉
+              <Icon name="copy" size={15} />
             </button>
             <button type="button" className="adm-x-iconbtn" title="Payments of this student" aria-label="Payments of this student" onClick={onPayments}>
-              ₹
+              <Icon name="rupee" size={15} />
             </button>
           </div>
         </div>

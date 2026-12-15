@@ -214,7 +214,7 @@ function DashboardInner({ dashKey, onLocked }) {
     <>
       <div className="adm-x-head">
         <div>
-          <h2>{greet} 👋</h2>
+          <h2>{greet}</h2>
           <p>
             {money(stats.revenueToday)} from {stats.ordersToday ?? 0} order{stats.ordersToday === 1 ? '' : 's'} today
             {stats.unfinished > 0 ? ` · ${stats.unfinished} payment${stats.unfinished === 1 ? '' : 's'} not finished` : ''}
