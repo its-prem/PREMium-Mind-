@@ -26,10 +26,10 @@ const RANGES = [7, 14, 30];
 function Delta({ now, before }) {
   if (before == null) return null;
   if (!before && !now) return <span className="adm-x-delta flat">same as yesterday</span>;
-  if (!before) return <span className="adm-x-delta up">▲ new today</span>;
+  if (!before) return <span className="adm-x-delta up">new today</span>;
   const pct = Math.round(((now - before) / before) * 100);
   if (pct === 0) return <span className="adm-x-delta flat">same as yesterday</span>;
-  return <span className={`adm-x-delta ${pct > 0 ? 'up' : 'down'}`}>{pct > 0 ? '▲' : '▼'} {Math.abs(pct)}% vs yesterday</span>;
+  return <span className={`adm-x-delta ${pct > 0 ? 'up' : 'down'}`}>{pct > 0 ? '+' : '-'}{Math.abs(pct)}% vs yesterday</span>;
 }
 
 /** Sales line chart drawn at the real width of the box, so it fits a phone too. Tap or move over it to see a day. */

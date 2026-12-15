@@ -1103,3 +1103,51 @@ button.adm-x-tile {
     flex-basis: 100%;
   }
 }
+
+
+/* ---------- product Edit / Add form: no box inside a box, tidy choice buttons ---------- */
+.adm-modal-body .adm-section .adm-form-grid {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.adm-modal-body .adm-sections {
+  gap: 14px;
+}
+.adm-modal-body .adm-section {
+  padding: 16px 18px;
+  background: var(--a-card);
+}
+.adm-modal-body .adm-section-head h4 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--a-muted);
+}
+.adm-modal-body .adm-section-head .adm-hint {
+  display: block;
+  margin-top: 3px;
+}
+.adm-modal-body .adm-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+}
+.adm-modal-body .adm-choice {
+  justify-content: flex-start;
+  padding: 10px 12px;
+  font-size: 0.86rem;
+}
+.adm-modal-body .adm-choice .adm-ico {
+  flex-shrink: 0;
+}
+@media (max-width: 680px) {
+  .adm-modal-body .adm-section {
+    padding: 14px 13px;
+  }
+  .adm-modal-body .adm-choices {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -119,7 +119,9 @@ export default function Ranking() {
               <Icon name="grip" />
             </span>
             <img className="adm-thumb" src={c.image} alt="" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
-            <span className="adm-rank-edit">✎ Edit</span>
+            <span className="adm-rank-edit">
+              <Icon name="edit" size={11} /> Edit
+            </span>
             <b className="adm-rank-title">{c.title}</b>
             <div className="adm-muted small">
               {c.category} · {money(c.price)}

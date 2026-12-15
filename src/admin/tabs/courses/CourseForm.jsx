@@ -1,5 +1,6 @@
 /** Add / edit popup for one product. Fields and the order of the blocks come from fields.js. */
 import React, { useEffect, useState } from 'react';
+import Icon from '../../Icon';
 import { adminPost, openLocalFile, openUploadedPdf } from '../../api';
 import { ImageViewer, Modal, Switch, useUi } from '../../ui';
 import { CATEGORIES, FIELDS, FLAGS, SECTIONS, emptyCourse, normalizeCategory } from './fields';
@@ -133,7 +134,7 @@ export default function CourseForm({ course, options, allCourses = [], onClose, 
         <div className="adm-choices" role="radiogroup" aria-label={f.label}>
           {CATEGORIES.map((c) => (
             <button type="button" key={c.id} role="radio" aria-checked={v.category === c.id} className={`adm-choice${v.category === c.id ? ' on' : ''}`} onClick={() => set('category', c.id)}>
-              <span>{c.icon}</span>
+              <Icon name={c.icon} size={16} />
               {c.label}
             </button>
           ))}
@@ -216,12 +217,12 @@ export default function CourseForm({ course, options, allCourses = [], onClose, 
       <div className="adm-dl">
         <div className="adm-choices" role="radiogroup" aria-label="Download">
           {[
-            ['instant', '⚡', 'Instant'],
-            ['timed', '⏰', 'On time'],
-            ['none', '🚫', 'Not allowed'],
+            ['instant', 'bolt', 'Instant'],
+            ['timed', 'clock', 'On time'],
+            ['none', 'block', 'Not allowed'],
           ].map(([id, icon, label]) => (
             <button type="button" key={id} role="radio" aria-checked={mode === id} className={`adm-choice${mode === id ? ' on' : ''}`} onClick={() => setModeFor(allowKey, atKey, id)}>
-              <span>{icon}</span>
+              <Icon name={icon} size={16} />
               {label}
             </button>
           ))}

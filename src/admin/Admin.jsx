@@ -180,7 +180,7 @@ export default function Admin() {
               onClick={() => setMobileOpen(false)}
               aria-label="Close menu"
             >
-              ✕
+              <Icon name="close" size={16} />
             </button>
           </div>
 
@@ -346,7 +346,7 @@ export default function Admin() {
                   className="adm-x"
                   onClick={() => setCmdOpen(false)}
                 >
-                  ✕
+                  <Icon name="close" size={16} />
                 </button>
               </div>
 

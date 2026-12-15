@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { adminGet, adminPost, openUploadedPdf } from '../api';
 import Icon from '../Icon';
 import { Empty, ErrorBox, ImageViewer, Loading, Switch, money, useLoad, useUi } from '../ui';
+import '../admin-pro.css';
 import CourseForm from './courses/CourseForm';
 import { CATEGORIES, FLAGS, normalizeCategory } from './courses/fields';
 

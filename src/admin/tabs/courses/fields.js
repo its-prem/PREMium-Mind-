@@ -15,11 +15,11 @@ const isOn = (v, f) => !isOff(v, f);
 // The categories a product can be in (same as the website's store). Add one here to get it in the form.
 // 'report-writing' was an older name of Projects & Reports; the website already treats it as projects.
 export const CATEGORIES = [
-  { id: 'notes', label: 'Notes', icon: '📝' },
-  { id: 'ebooks', label: 'E-Books', icon: '📚' },
-  { id: 'important', label: 'Important Questions', icon: '⭐' },
-  { id: 'projects', label: 'Projects & Reports', icon: '🛠️' },
-  { id: 'resume', label: 'Resume Templates', icon: '📄' },
+  { id: 'notes', label: 'Notes', icon: 'sheet' },
+  { id: 'ebooks', label: 'E-Books', icon: 'book' },
+  { id: 'important', label: 'Important Questions', icon: 'flag' },
+  { id: 'projects', label: 'Projects & Reports', icon: 'tools' },
+  { id: 'resume', label: 'Resume Templates', icon: 'box' },
 ];
 export const normalizeCategory = (c) => {
   const v = String(c || '').trim().toLowerCase();
@@ -33,8 +33,8 @@ export const FIELDS = [
   { name: 'badge', label: 'Badge (optional)', type: 'text', hint: 'e.g. NEW or Bestseller' },
   { name: 'price', label: 'Selling price (₹)', type: 'number', required: true, hint: 'For a Resume Template this is the amount the student pays when downloading the PDF (customizing is free). Write 0 to make the template FREE.' },
   { name: 'old_price', label: 'Original price (₹, crossed out)', type: 'number' },
-  { name: 'desc1', label: 'Bullet point 1', type: 'text', full: true, hint: 'e.g. 🚧 Exam Oriented Notes' },
-  { name: 'desc2', label: 'Bullet point 2', type: 'text', full: true, hint: 'e.g. 📄 Total Pages: 25' },
+  { name: 'desc1', label: 'Bullet point 1', type: 'text', full: true, hint: 'e.g. Exam Oriented Notes' },
+  { name: 'desc2', label: 'Bullet point 2', type: 'text', full: true, hint: 'e.g. Total Pages: 25' },
   {
     name: 'website_link',
     label: 'Project website link (only for Projects)',
