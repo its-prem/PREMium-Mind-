@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { adminGet } from '../api';
+import { adminPost } from '../api';
 import Icon from '../Icon';
 import { initial, timeAgo } from '../lib';
 import { ErrorBox, Loading, fmtDate, money, useLoad } from '../ui';
@@ -121,10 +121,65 @@ function SalesChart({ chart }) {
   );
 }
 
-export default function Dashboard() {
+// The numbers are locked by a second password that only the server knows (DASHBOARD_PASSWORD in its .env).
+// The password is kept for this browser tab only (sessionStorage) and is checked again by the server on every call.
+const KEY = 'pm_dk';
+const readKey = () => {
+  try {
+    return sessionStorage.getItem(KEY) || '';
+  } catch {
+    return '';
+  }
+};
+
+export default function DashboardGate() {
+  const [key, setKey] = useState(readKey);
+  const [msg, setMsg] = useState('');
+  const lock = (m) => {
+    try {
+      sessionStorage.removeItem(KEY);
+    } catch {
+      /* ignore */
+    }
+    setKey('');
+    setMsg(m || '');
+  };
+  if (!key) return <Lock msg={msg} onOpen={(k) => { try { sessionStorage.setItem(KEY, k); } catch { /* ignore */ } setMsg(''); setKey(k); }} />;
+  return <DashboardInner dashKey={key} onLocked={lock} />;
+}
+
+function Lock({ onOpen, msg }) {
+  const [v, setV] = useState('');
+  return (
+    <form
+      className="adm-x-panel"
+      style={{ maxWidth: 380, margin: '8vh auto 0', textAlign: 'center' }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (v) onOpen(v);
+      }}
+    >
+      <Icon name="lock" size={26} />
+      <h3 style={{ margin: '10px 0 4px' }}>Private</h3>
+      <p className="adm-muted small" style={{ margin: '0 0 12px' }}>Enter the access key to continue.</p>
+      <input className="adm-input" type="password" autoComplete="off" placeholder="Access key" value={v} onChange={(e) => setV(e.target.value)} />
+      {msg && <p className="small" style={{ color: 'var(--a-bad)', margin: '8px 0 0' }}>{msg}</p>}
+      <button className="adm-btn" style={{ marginTop: 12, width: '100%' }} disabled={!v}>
+        Continue
+      </button>
+    </form>
+  );
+}
+
+function DashboardInner({ dashKey, onLocked }) {
   const navigate = useNavigate();
   const [days, setDays] = useState(14);
-  const { data, error, loading, reload } = useLoad(() => adminGet('dashboard.php', { days }), [days]);
+  const { data, error, loading, reload } = useLoad(() => adminPost('dashboard.php', { days, dash_key: dashKey }), [days]);
+
+  useEffect(() => {
+    if (error && (error.code === 'dash_locked' || error.code === 'dash_not_set')) onLocked(error.message);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
 
   const sum = useMemo(() => {
     if (!data) return null;

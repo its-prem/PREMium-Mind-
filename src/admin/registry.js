@@ -9,7 +9,6 @@
 import { lazy } from 'react';
 
 export const TABS = [
-  { id: 'dashboard', desc: 'Sales, students and what happened lately', label: 'Dashboard', icon: 'dashboard', component: lazy(() => import('./tabs/Dashboard.jsx')) },
   { id: 'courses', desc: 'Add, edit and manage everything you sell', label: 'Products', icon: 'box', component: lazy(() => import('./tabs/Courses.jsx')) },
   { id: 'ranking', desc: 'Drag products into the order shown on the home page', label: 'Home order', icon: 'sort', component: lazy(() => import('./tabs/Ranking.jsx')) },
   { id: 'students', desc: 'Search students and give or take away products', label: 'Students', icon: 'users', component: lazy(() => import('./tabs/Students.jsx')) },
@@ -22,4 +21,5 @@ export const TABS = [
   { id: 'sitelook', desc: 'Change the home page photo and switch the ant and butterfly on or off', label: 'Site look', icon: 'sheet', component: lazy(() => import('./tabs/SiteLook.jsx')) },
   { id: 'maintenance', desc: 'Close the website for everyone while you update it', label: 'Maintenance', icon: 'tools', component: lazy(() => import('./tabs/Maintenance.jsx')) },
   { id: 'd2d-pyq', desc: 'Open every D2D PYQ year for a student by Gmail', label: 'D2D PYQ Access', icon: 'lock', component: lazy(() => import('./tabs/D2dAccess.jsx')) },
+  { id: 'guide', desc: 'Notes and help', label: 'Guide', icon: 'book', component: lazy(() => import('./tabs/Dashboard.jsx')) },
 ];

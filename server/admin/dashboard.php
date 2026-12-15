@@ -1,12 +1,25 @@
 <?php
 /**
- * GET admin/dashboard.php
+ * POST admin/dashboard.php {days, dash_key}
+ *   needs the extra password: DASHBOARD_PASSWORD in the server .env (not in any code file). Not set = locked for everybody.
  *   -> stats, last 14 days of sales (from orders) and the latest purchases.
  * Add a new number: add one line to $stats below; the React page shows every key
  * listed in src/admin/tabs/Dashboard.jsx (STAT_CARDS).
  */
 require_once __DIR__ . '/_boot.php';
 pm_admin_require();
+
+// second lock: the numbers only open with the dashboard password
+$dashKey = (string)pm_env('DASHBOARD_PASSWORD');
+if ($dashKey === '') pm_admin_fail('This page is not set up on the server yet.', 403, 'dash_not_set');
+$given = (string)pm_in('dash_key');
+if ($given === '') pm_admin_fail('Enter the access key.', 403, 'dash_locked');
+if (!hash_equals($dashKey, $given)) {
+    if (!pm_rate_limit($conn, 'dash-fail:' . pm_client_ip(), 8, 900)) pm_admin_fail('Too many tries. Please wait a few minutes.', 429, 'dash_locked');
+    usleep(700000);
+    pm_admin_fail('Wrong key.', 403, 'dash_locked');
+}
+
 pm_orders_ensure_tables($conn);
 
 $stats = [

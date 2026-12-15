@@ -553,3 +553,222 @@ button.adm-x-tile {
     height: 38px;
   }
 }
+
+
+/* ---------- payments tabs / table (kept here so a GitHub edit of admin.css cannot remove them) ---------- */
+/* ---------- 11D. PAYMENTS PAGE — EXECUTIVE UPGRADE ---------- */
+/* Status segmented filter bar */
+.adm-pay-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: var(--a-card);
+  border: 1px solid var(--a-line);
+  border-radius: 12px;
+  box-shadow: var(--a-shadow-xs);
+}
+
+.adm-pay-tab {
+  border: 0;
+  background: transparent;
+  color: var(--a-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.16s var(--a-ease);
+}
+
+.adm-pay-tab:hover {
+  color: var(--a-text);
+  background: var(--a-bg-subtle);
+}
+
+.adm-pay-tab.on {
+  background: #09090b;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(9, 9, 11, 0.18);
+}
+
+.adm-pay-tab .adm-pay-cnt {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: var(--a-line-soft);
+  color: var(--a-text-soft);
+}
+
+.adm-pay-tab.on .adm-pay-cnt {
+  background: var(--a-brand);
+  color: #ffffff;
+}
+
+/* Payment KPI strip (Total Collected, Pending Review, Today) */
+.adm-pay-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.adm-pay-kpi {
+  position: relative;
+  background: var(--a-card);
+  border: 1px solid var(--a-line);
+  border-radius: 15px;
+  padding: 15px 18px;
+  box-shadow: var(--a-shadow-xs);
+  overflow: hidden;
+  transition: transform 0.22s var(--a-ease), box-shadow 0.22s var(--a-ease), border-color 0.2s ease;
+}
+
+.adm-pay-kpi:hover {
+  transform: translateY(-2px);
+  border-color: var(--a-line-strong);
+  box-shadow: var(--a-shadow);
+}
+
+.adm-pay-kpi small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--a-muted);
+}
+
+.adm-pay-kpi b {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.48rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-pay-kpi.is-pending {
+  border-left: 4px solid var(--a-warn);
+}
+
+.adm-pay-kpi.is-ok {
+  border-left: 4px solid var(--a-ok);
+}
+
+.adm-pay-kpi.is-brand {
+  border-left: 4px solid var(--a-brand);
+}
+
+/* Payment Amount, UTR & Screenshot Proof */
+.adm-pay-amt {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--a-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.adm-pay-utr {
+  display: inline-block;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--a-bg-subtle);
+  border: 1px solid var(--a-line);
+  color: var(--a-text-soft);
+  letter-spacing: 0.02em;
+  user-select: all;
+}
+
+.adm-pay-table tbody tr {
+  position: relative;
+  transition: background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.adm-pay-table tbody tr.is-pending {
+  background: rgba(254, 243, 199, 0.22);
+}
+
+.adm-pay-table tbody tr.is-pending td:first-child {
+  box-shadow: inset 3.5px 0 0 var(--a-warn);
+}
+
+.adm-pay-table tbody tr.is-approved td:first-child {
+  box-shadow: inset 3.5px 0 0 var(--a-ok);
+}
+
+.adm-pay-table tbody tr.is-rejected td:first-child {
+  box-shadow: inset 3.5px 0 0 var(--a-bad);
+}
+
+/* Payment Action Buttons Polish */
+.adm-pay-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+/* Mobile polish for Students Modal & Payments Table */
+@media (max-width: 680px) {
+  .adm-pay-tabs {
+    width: 100%;
+  }
+  .adm-pay-tab {
+    flex: 1;
+    justify-content: center;
+    padding: 7px 8px;
+    font-size: 0.75rem;
+  }
+}
+
+/* Payments table stacked cards on phones (add className="adm-table adm-pay-table adm-pay-stack") */
+@media (max-width: 860px) {
+  .adm-pay-stack-wrap {
+    max-height: none;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .adm-pay-stack,
+  .adm-pay-stack tbody,
+  .adm-pay-stack tr,
+  .adm-pay-stack td {
+    display: block;
+    width: 100%;
+  }
+  .adm-pay-stack thead {
+    display: none;
+  }
+  .adm-pay-stack tbody tr {
+    margin-bottom: 14px;
+    padding: 16px;
+    background: var(--a-card);
+    border: 1px solid var(--a-line);
+    border-radius: 18px;
+    box-shadow: var(--a-shadow);
+    overflow: hidden;
+  }
+  .adm-pay-stack td {
+    padding: 6px 0;
+    border: 0;
+  }
+  .adm-pay-stack td:last-child {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--a-line);
+  }
+  .adm-pay-stack .adm-pay-actions .adm-btn {
+    flex: 1;
+  }
+}
