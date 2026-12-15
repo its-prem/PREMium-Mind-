@@ -2649,169 +2649,181 @@ button.sya-group-head { width: 100%; padding: 8px 10px; margin: 0 0 8px; border:
   font-weight: 600;
   color: #991b1b;
 }
+/* =====================================================================
+11. ZERO-JSX EXECUTIVE UPGRADE
+    Targets existing .adm-* classes directly — no JSX changes needed.
+   ===================================================================== */
 
-/* ---------- 11D. PAYMENTS PAGE — EXECUTIVE UPGRADE ---------- */
-/* Status segmented filter bar */
-.adm-pay-tabs {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
+/* ---------- 11A. TOOLBAR & LIVE ONLINE BUTTON (STUDENTS / PAYMENTS) ---------- */
+.adm-toolbar {
   background: var(--a-card);
   border: 1px solid var(--a-line);
-  border-radius: 12px;
+  border-radius: var(--a-radius-lg);
+  padding: 12px 14px;
   box-shadow: var(--a-shadow-xs);
+  margin-bottom: 16px;
 }
 
-.adm-pay-tab {
-  border: 0;
-  background: transparent;
-  color: var(--a-muted);
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 7px 14px;
-  border-radius: 9px;
-  cursor: pointer;
+.adm-toolbar .adm-input {
+  background: var(--a-bg-subtle);
+  border-radius: 10px;
+}
+
+.adm-toolbar .adm-input:focus {
+  background: var(--a-card);
+}
+
+/* "● X online now" button (already uses button.adm-chip.ok) */
+button.adm-chip.ok {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  transition: background 0.18s ease, color 0.18s ease, transform 0.16s var(--a-ease);
-}
-
-.adm-pay-tab:hover {
-  color: var(--a-text);
-  background: var(--a-bg-subtle);
-}
-
-.adm-pay-tab.on {
-  background: #09090b;
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(9, 9, 11, 0.18);
-}
-
-.adm-pay-tab .adm-pay-cnt {
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 0.68rem;
+  gap: 6px;
+  padding: 7px 14px !important;
+  font-size: 0.78rem !important;
   font-weight: 800;
-  background: var(--a-line-soft);
-  color: var(--a-text-soft);
+  border: 1px solid #86efac !important;
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  color: #15803d;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.14);
+  transition: transform 0.2s var(--a-ease), box-shadow 0.2s ease, filter 0.2s ease;
 }
 
-.adm-pay-tab.on .adm-pay-cnt {
-  background: var(--a-brand);
-  color: #ffffff;
+button.adm-chip.ok:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(22, 163, 74, 0.24);
+  filter: brightness(0.98);
 }
 
-/* Payment KPI strip (Total Collected, Pending Review, Today) */
-.adm-pay-kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 14px;
-  margin-bottom: 18px;
+button.adm-chip.ok:active {
+  transform: scale(0.97);
 }
 
-.adm-pay-kpi {
-  position: relative;
+/* ---------- 11B. STUDENTS CARDS (EXECUTIVE LOOK) ---------- */
+.adm-cards .adm-card {
+  border-radius: 20px;
+  padding: 20px;
+  gap: 4px;
+  background: linear-gradient(180deg, var(--a-card) 0%, var(--a-bg-subtle) 100%);
+  border: 1px solid var(--a-line);
+  box-shadow: 0 2px 6px rgba(9, 9, 11, 0.03), 0 10px 24px rgba(9, 9, 11, 0.04);
+}
+
+.adm-cards .adm-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(220, 38, 38, 0.42);
+  box-shadow: 0 18px 38px rgba(9, 9, 11, 0.09), 0 4px 12px rgba(220, 38, 38, 0.07);
+}
+
+/* Student Avatar upgrade */
+.adm-cards .adm-avatar.big {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #27272a 0%, #09090b 60%, #dc2626 145%);
+  box-shadow: 0 4px 12px rgba(9, 9, 11, 0.18);
+  transition: transform 0.25s var(--a-ease);
+}
+
+.adm-cards .adm-card:hover .adm-avatar.big {
+  transform: scale(1.07) rotate(-2deg);
+}
+
+/* Card footer row (Owns X products + Manage button) */
+.adm-cards .adm-card > .adm-row.between:last-child {
+  margin-top: 12px !important;
+  padding-top: 12px;
+  border-top: 1px dashed var(--a-line);
+}
+
+.adm-cards .adm-card .adm-btn.small {
+  padding: 7px 14px;
+  border-radius: 9px;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- 11C. STUDENT MANAGE MODAL (PRO POLISH) ---------- */
+.adm-modal {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.adm-modal-head {
+  background: linear-gradient(180deg, var(--a-card) 0%, var(--a-bg-subtle) 100%);
+  padding: 18px 24px;
+}
+
+.adm-modal-body {
+  padding: 18px 22px 22px;
+}
+
+/* Profile fields inside modal */
+.adm-modal-body .adm-form-grid {
   background: var(--a-card);
   border: 1px solid var(--a-line);
-  border-radius: 15px;
-  padding: 15px 18px;
+  border-radius: 14px;
+  padding: 14px;
   box-shadow: var(--a-shadow-xs);
-  overflow: hidden;
-  transition: transform 0.22s var(--a-ease), box-shadow 0.22s var(--a-ease), border-color 0.2s ease;
 }
 
-.adm-pay-kpi:hover {
-  transform: translateY(-2px);
+/* Course & micro toggles inside modal */
+.adm-modal-body .adm-tog {
+  background: var(--a-card);
+  border: 1px solid var(--a-line-soft);
+  border-radius: 12px;
+  margin: 6px 0;
+  padding: 11px 14px;
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.02);
+}
+
+.adm-modal-body .adm-tog:hover {
   border-color: var(--a-line-strong);
-  box-shadow: var(--a-shadow);
+  background: var(--a-card);
+  box-shadow: 0 6px 16px rgba(9, 9, 11, 0.05);
+  padding-left: 16px;
 }
 
-.adm-pay-kpi small {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--a-muted);
+/* Delete button bar at bottom of modal */
+.adm-modal-body > .adm-row.end:last-child {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--a-brand-border);
 }
 
-.adm-pay-kpi b {
-  display: block;
-  margin-top: 4px;
-  font-size: 1.48rem;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  font-variant-numeric: tabular-nums;
-}
-
-.adm-pay-kpi.is-pending {
-  border-left: 4px solid var(--a-warn);
-}
-
-.adm-pay-kpi.is-ok {
-  border-left: 4px solid var(--a-ok);
-}
-
-.adm-pay-kpi.is-brand {
-  border-left: 4px solid var(--a-brand);
-}
-
-/* Payment Amount, UTR & Screenshot Proof */
-.adm-pay-amt {
-  font-size: 1.02rem;
-  font-weight: 800;
-  color: var(--a-text);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-.adm-pay-utr {
-  display: inline-block;
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 7px;
-  background: var(--a-bg-subtle);
+/* ---------- 11D. PAYMENTS & LATEST PURCHASES TABLES ---------- */
+.adm-table-wrap {
+  border-radius: 18px;
   border: 1px solid var(--a-line);
-  color: var(--a-text-soft);
-  letter-spacing: 0.02em;
-  user-select: all;
+  box-shadow: 0 4px 18px rgba(9, 9, 11, 0.045);
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
 }
 
-.adm-pay-table tbody tr {
-  position: relative;
+.adm-table th {
+  padding: 14px 16px;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  background: var(--a-bg-subtle);
+}
+
+.adm-table td {
+  padding: 14px 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-table tbody tr {
   transition: background 0.16s ease, box-shadow 0.16s ease;
 }
 
-.adm-pay-table tbody tr.is-pending {
-  background: rgba(254, 243, 199, 0.22);
+.adm-table tbody tr:hover {
+  background: var(--a-bg-subtle);
+  box-shadow: inset 3px 0 0 var(--a-brand);
 }
 
-.adm-pay-table tbody tr.is-pending td:first-child {
-  box-shadow: inset 3.5px 0 0 var(--a-warn);
-}
-
-.adm-pay-table tbody tr.is-approved td:first-child {
-  box-shadow: inset 3.5px 0 0 var(--a-ok);
-}
-
-.adm-pay-table tbody tr.is-rejected td:first-child {
-  box-shadow: inset 3.5px 0 0 var(--a-bad);
-}
-
-/* Enhanced Screenshot Proof Button (works automatically on existing .adm-picbtn too) */
-.adm-picbtn {
-  position: relative;
-}
-
+/* Screenshot proof thumbnail in Payments */
 .adm-picbtn .adm-thumb {
-  width: 58px;
-  height: 58px;
+  width: 56px;
+  height: 56px;
   border-radius: 12px;
   box-shadow: 0 3px 10px rgba(9, 9, 11, 0.08);
 }
@@ -2822,86 +2834,99 @@ button.sya-group-head { width: 100%; padding: 8px 10px; margin: 0 0 8px; border:
   box-shadow: 0 8px 20px rgba(220, 38, 38, 0.22);
 }
 
-/* Payment Action Buttons Polish */
-.adm-pay-actions {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
+/* Crisp status chips */
+.adm-chip {
+  padding: 4px 10px;
+  font-size: 0.71rem;
+  letter-spacing: 0.01em;
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
 }
 
-/* Mobile polish for Students Modal & Payments Table */
+/* ---------- 11E. DASHBOARD GRAPH — DESKTOP + PHONE PRO ---------- */
+.adm-bars {
+  position: relative;
+  height: 215px;
+  gap: 10px;
+  padding: 18px 10px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--a-line-soft);
+  /* Subtle horizontal chart gridlines */
+  background:
+    repeating-linear-gradient(
+      to top,
+      transparent 0,
+      transparent 41px,
+      rgba(113, 113, 122, 0.1) 41px,
+      rgba(113, 113, 122, 0.1) 42px
+    ),
+    var(--a-bg-subtle);
+}
+
+.adm-bar {
+  position: relative;
+  min-width: 28px;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-bar i {
+  max-width: 36px;
+  border-radius: 9px 9px 4px 4px;
+  background: linear-gradient(180deg, #ef4444 0%, #dc2626 55%, #991b1b 100%);
+  box-shadow: 0 6px 14px rgba(220, 38, 38, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.22s var(--a-ease), filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+.adm-bar:hover i {
+  transform: scaleY(1.06);
+  filter: brightness(1.08);
+  box-shadow: 0 10px 22px rgba(220, 38, 38, 0.34);
+}
+
+/* Mobile Graph Fix: Smooth horizontal swipe, zero squishing */
 @media (max-width: 680px) {
-  .adm-stu-bar {
-    padding: 12px;
+  .adm-bars {
+    height: 195px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 16px 12px 10px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
   }
-  .adm-stu-search {
-    max-width: none;
+
+  .adm-bar {
+    flex: 0 0 40px;
+    scroll-snap-align: start;
+    font-size: 0.7rem;
   }
-  .adm-stu-course {
-    flex-direction: column;
-    align-items: flex-start;
+
+  .adm-bar i {
+    max-width: 32px;
   }
-  .adm-stu-switches {
-    width: 100%;
-    justify-content: flex-end;
-    padding-top: 8px;
-    border-top: 1px dashed var(--a-line);
+
+  .adm-toolbar {
+    padding: 10px 12px;
   }
-  .adm-stu-danger {
-    flex-direction: column;
-    align-items: stretch;
-    text-align: center;
+
+  .adm-modal-body {
+    padding: 14px;
   }
-  .adm-pay-tabs {
-    width: 100%;
-  }
-  .adm-pay-tab {
-    flex: 1;
-    justify-content: center;
-    padding: 7px 8px;
-    font-size: 0.75rem;
+
+  .adm-modal-body .adm-tog {
+    flex-wrap: wrap;
+    gap: 10px;
   }
 }
 
-/* Payments table stacked cards on phones (add className="adm-table adm-pay-table adm-pay-stack") */
-@media (max-width: 860px) {
-  .adm-pay-stack-wrap {
-    max-height: none;
-    overflow: visible;
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-  }
-  .adm-pay-stack,
-  .adm-pay-stack tbody,
-  .adm-pay-stack tr,
-  .adm-pay-stack td {
-    display: block;
-    width: 100%;
-  }
-  .adm-pay-stack thead {
-    display: none;
-  }
-  .adm-pay-stack tbody tr {
-    margin-bottom: 14px;
-    padding: 16px;
-    background: var(--a-card);
-    border: 1px solid var(--a-line);
-    border-radius: 18px;
-    box-shadow: var(--a-shadow);
-    overflow: hidden;
-  }
-  .adm-pay-stack td {
-    padding: 6px 0;
-    border: 0;
-  }
-  .adm-pay-stack td:last-child {
-    margin-top: 8px;
-    padding-top: 12px;
-    border-top: 1px dashed var(--a-line);
-  }
-  .adm-pay-stack .adm-pay-actions .adm-btn {
-    flex: 1;
-  }
+/* ---------- 11F. ORDER / RANKING CARDS CLICKABLE FEEL ---------- */
+.adm-rank.adm-rank-grid li {
+  cursor: pointer;
+  transition: transform 0.22s var(--a-ease), box-shadow 0.22s ease, border-color 0.2s ease;
+}
+
+.adm-rank.adm-rank-grid li:hover {
+  border-color: rgba(220, 38, 38, 0.45);
+  box-shadow: 0 12px 24px rgba(9, 9, 11, 0.09);
 }
