@@ -1,5 +1,4 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { BRANCHES, SEMESTERS, getBranch, getSubject, listTopics, semesterName, subjectsOfSemester } from '../data/syllabus';
 import { goBack } from '../lib/goBack';
@@ -239,46 +238,7 @@ function SubjectCard({ subject, tint, onOpen, note }) {
   );
 }
 
-const PdfViewer = lazy(() => import('../tools/PdfViewer'));
-
-/** A Drive file shown inside the app (Google's preview). The phone's Back button closes it. */
-function DriveViewer({ id, name, onClose }) {
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    let pushed = false;
-    const onPop = () => {
-      pushed = false;
-      closeRef.current();
-    };
-    const timer = setTimeout(() => {
-      window.history.pushState({ ...window.history.state, syDrive: true }, '');
-      pushed = true;
-      window.addEventListener('popstate', onPop);
-    }, 0);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('popstate', onPop);
-      document.body.style.overflow = prev;
-      if (pushed && window.history.state?.syDrive) window.history.back();
-    };
-  }, []);
-
-  return createPortal(
-    <div className="sy-drive" role="dialog" aria-modal="true" aria-label={name}>
-      <div className="sy-drive-top">
-        <button type="button" aria-label="Close" onClick={onClose}>
-          <ion-icon name="close-outline"></ion-icon>
-        </button>
-        <b>{name}</b>
-      </div>
-      <iframe src={`https://drive.google.com/file/d/${id}/preview`} title={name} allow="autoplay" sandbox="allow-scripts allow-same-origin allow-forms" />
-    </div>,
-    document.body
-  );
-}
+const SyllabusViewer = lazy(() => import('./SyllabusViewer'));
 
 /** The official syllabus of every branch for one semester. It opens inside the app (our viewer, or Drive's preview). */
 function BranchPdfs({ sem, branchId }) {
@@ -328,10 +288,9 @@ function BranchPdfs({ sem, branchId }) {
           </button>
         ))}
       </div>
-      {open?.drive && <DriveViewer id={open.drive} name={open.name} onClose={() => setOpen(null)} />}
-      {open?.file && (
+      {open && (
         <Suspense fallback={null}>
-          <PdfViewer file={open.file} name={open.name} onClose={() => setOpen(null)} />
+          <SyllabusViewer name={open.name} file={open.file} driveId={open.drive} onClose={() => setOpen(null)} />
         </Suspense>
       )}
     </section>

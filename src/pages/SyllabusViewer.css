@@ -1,0 +1,28 @@
+/* Syllabus file viewer: the reader's frame (.rd-root) with a Drive preview filling it, and a narrow header on phones */
+.sv-root {
+  z-index: 10000;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+.sv-root .sv-frame {
+  position: absolute;
+  top: calc(var(--rd-header-h) + var(--rd-safe-top));
+  left: 0;
+  width: 100%;
+  height: calc(100% - var(--rd-header-h) - var(--rd-safe-top));
+  border: 0;
+  background: #ffffff;
+}
+@media (max-width: 520px) {
+  .sv-root .rd-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .sv-root .rd-back span:last-child {
+    display: none;
+  }
+  .sv-root .rd-back {
+    padding: 0 6px;
+  }
+  .sv-root .rd-brand {
+    max-width: none;
+  }
+}
