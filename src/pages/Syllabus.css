@@ -995,3 +995,24 @@
   border: 0;
   background: #ffffff;
 }
+
+.sy-pdfs {
+  margin-bottom: 16px;
+}
+.sy-pdfs h3 {
+  margin-top: 0;
+}
+/* one swipeable line, so the subjects stay near the top */
+.sy-pdfs .sy-pdf-list {
+  display: flex;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.sy-pdfs .sy-pdf-list::-webkit-scrollbar {
+  display: none;
+}
+.sy-pdfs .sy-pdf {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

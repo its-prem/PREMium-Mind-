@@ -274,34 +274,39 @@ function DriveViewer({ id, name, onClose }) {
         </button>
         <b>{name}</b>
       </div>
-      <iframe src={`https://drive.google.com/file/d/${id}/preview`} title={name} allow="autoplay" />
+      <iframe src={`https://drive.google.com/file/d/${id}/preview`} title={name} allow="autoplay" sandbox="allow-scripts allow-same-origin allow-forms" />
     </div>,
     document.body
   );
 }
 
-/** The official syllabus PDF of every branch. It opens in our own viewer, inside the app. */
-function BranchPdfs({ branchId }) {
+/** The official syllabus of every branch for one semester. It opens inside the app (our viewer, or Drive's preview). */
+function BranchPdfs({ sem, branchId }) {
   const pdfs = getSyllabusPdfs();
   const drive = getSyllabusDrive();
   const [open, setOpen] = useState(null); // { file, name }
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const list = branchId ? BRANCHES.filter((b) => b.id === branchId) : BRANCHES;
+  // saved per branch and semester as "cse-3"; "all-1" is one file common to every branch
+  const keyOf = (b) => `${b.id}-${sem}`;
+  const has = (b) => !!(pdfs[keyOf(b)] || drive[keyOf(b)]);
+  const common = { id: 'all', title: 'All branches', icon: 'library-outline' };
+  const list = [...(has(common) ? [common] : []), ...(branchId ? BRANCHES.filter((b) => b.id === branchId) : BRANCHES)];
 
   const view = async (b) => {
     if (busy) return;
-    if (drive[b.id]) {
+    const name = `${b.title} · ${semesterName(sem)}`;
+    if (drive[keyOf(b)]) {
       setError('');
-      setOpen({ drive: drive[b.id], name: `${b.title} Syllabus` });
+      setOpen({ drive: drive[keyOf(b)], name });
       return;
     }
     setBusy(b.id);
     setError('');
     try {
-      const res = await fetch(syllabusPdfUrl(b.id), { mode: 'cors', credentials: 'omit' });
+      const res = await fetch(syllabusPdfUrl(keyOf(b)), { mode: 'cors', credentials: 'omit' });
       if (!res.ok) throw new Error('failed');
-      setOpen({ file: await res.blob(), name: `${b.title} Syllabus` });
+      setOpen({ file: await res.blob(), name });
     } catch {
       setError('Could not open the PDF. Check your internet and try again.');
     }
@@ -310,15 +315,15 @@ function BranchPdfs({ branchId }) {
 
   return (
     <section className="sy-pdfs">
-      <h3>Syllabus PDF</h3>
+      <h3>{semesterName(sem)} syllabus PDF</h3>
       {error && <p className="sy-pdf-error">{error}</p>}
       <div className="sy-pdf-list">
         {list.map((b) => (
-          <button key={b.id} type="button" className="sy-pdf" disabled={(!pdfs[b.id] && !drive[b.id]) || !!busy} onClick={() => view(b)}>
+          <button key={b.id} type="button" className="sy-pdf" disabled={!has(b) || !!busy} onClick={() => view(b)}>
             <ion-icon name={b.icon}></ion-icon>
             <span>
               <b>{b.title}</b>
-              <small>{!pdfs[b.id] && !drive[b.id] ? 'Coming soon' : busy === b.id ? 'Opening…' : 'View PDF'}</small>
+              <small>{!has(b) ? 'Coming soon' : busy === b.id ? 'Opening…' : 'View PDF'}</small>
             </span>
           </button>
         ))}
@@ -385,7 +390,6 @@ function SemesterHome({ branchId, onSemester, onSubject }) {
               </div>
             </section>
           ))}
-          <BranchPdfs branchId={branchId} />
         </>
       )}
     </>
@@ -495,6 +499,7 @@ export default function Syllabus() {
         {!missing && isSemPage && (
           <>
             {chips}
+            <BranchPdfs key={semNo} sem={semNo} branchId={branch && branch.id} />
             {subjectsOfSemester(semNo, branch && branch.id).length ? (
               <div className="sy-subs">
                 {subjectsOfSemester(semNo, branch && branch.id).map((s, i) => (

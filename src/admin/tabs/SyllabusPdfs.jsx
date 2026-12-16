@@ -2,16 +2,26 @@
 import React, { useState } from 'react';
 import { adminPost } from '../api';
 import { useUi } from '../ui';
-import { BRANCHES } from '../../data/syllabus';
+import { BRANCHES, SEMESTERS, semesterName } from '../../data/syllabus';
+
+// saved per branch and semester as "cse-3"; "all-1" is one file common to every branch
+const CHOICES = [{ id: 'all', title: 'All branches (common)' }, ...BRANCHES];
+const labelOf = (key) => {
+  const m = /^(.+)-([1-6])$/.exec(key);
+  const b = CHOICES.find((x) => x.id === (m ? m[1] : key));
+  return `${b ? b.title : key}${m ? ` · ${semesterName(Number(m[2]))}` : ''}`;
+};
 
 export default function SyllabusPdfs({ pdfs, onChange }) {
   const { toast, confirm } = useUi();
   const [branch, setBranch] = useState(BRANCHES[0].id);
+  const [sem, setSem] = useState(1);
   const [type, setType] = useState('pdf'); // 'pdf' | 'drive'
   const [file, setFile] = useState(null);
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
-  const added = BRANCHES.filter((b) => pdfs[b.id]);
+  const added = Object.keys(pdfs).sort((a, b) => labelOf(a).localeCompare(labelOf(b)));
+  const key = `${branch}-${sem}`;
 
   const send = async (id, fields, done) => {
     setBusy(true);
@@ -34,29 +44,37 @@ export default function SyllabusPdfs({ pdfs, onChange }) {
     e.preventDefault();
     if (type === 'pdf') {
       if (!file) return toast('Choose a PDF file first.', 'error');
-      return send(branch, { action: 'pdf_upload', pdf_file: file }, 'PDF uploaded');
+      return send(key, { action: 'pdf_upload', pdf_file: file }, 'PDF uploaded');
     }
     if (!url.trim()) return toast('Paste the Drive link first.', 'error');
-    return send(branch, { action: 'link_save', url: url.trim() }, 'Drive link saved');
+    return send(key, { action: 'link_save', url: url.trim() }, 'Drive link saved');
   };
 
-  const remove = async (b) => {
-    const ok = await confirm({ title: `Remove the ${b.title} syllabus?`, text: 'Students will no longer be able to open it.', confirmText: 'Remove', danger: true });
-    if (ok) send(b.id, { action: 'pdf_delete' }, 'Removed');
+  const remove = async (id) => {
+    const ok = await confirm({ title: `Remove ${labelOf(id)}?`, text: 'Students will no longer be able to open it.', confirmText: 'Remove', danger: true });
+    if (ok) send(id, { action: 'pdf_delete' }, 'Removed');
   };
 
   return (
     <div className="adm-card" style={{ marginBottom: 16 }}>
       <div className="adm-section-head">
-        <h4>Syllabus PDF of each branch</h4>
-        <span className="adm-hint">Students see a “View PDF” button on the Syllabus page. Saving again for a branch replaces the old one.</span>
+        <h4>Syllabus PDF of each semester and branch</h4>
+        <span className="adm-hint">Students see a “View PDF” button on that semester’s page. Saving again for the same branch and semester replaces the old one.</span>
       </div>
       <form className="adm-form-grid" onSubmit={save}>
         <div className="adm-field">
           <label htmlFor="sp_branch">Branch</label>
           <select id="sp_branch" className="adm-select" value={branch} onChange={(e) => setBranch(e.target.value)}>
-            {BRANCHES.map((b) => (
+            {CHOICES.map((b) => (
               <option key={b.id} value={b.id}>{b.title}</option>
+            ))}
+          </select>
+        </div>
+        <div className="adm-field">
+          <label htmlFor="sp_sem">Semester</label>
+          <select id="sp_sem" className="adm-select" value={sem} onChange={(e) => setSem(Number(e.target.value))}>
+            {SEMESTERS.map((n) => (
+              <option key={n} value={n}>{semesterName(n)}</option>
             ))}
           </select>
         </div>
@@ -89,13 +107,13 @@ export default function SyllabusPdfs({ pdfs, onChange }) {
       </form>
       <div className="adm-flagrows">
         {!added.length && <span className="adm-hint">Nothing added yet.</span>}
-        {added.map((b) => (
-          <div key={b.id} className="adm-flagrow">
+        {added.map((id) => (
+          <div key={id} className="adm-flagrow">
             <div>
-              <b>{b.title}</b>
-              <span className="adm-hint">{pdfs[b.id].drive ? 'Google Drive link' : 'Uploaded PDF'}</span>
+              <b>{labelOf(id)}</b>
+              <span className="adm-hint">{pdfs[id].drive ? 'Google Drive link' : 'Uploaded PDF'}</span>
             </div>
-            <button type="button" className="adm-btn ghost small" disabled={busy} onClick={() => remove(b)}>Remove</button>
+            <button type="button" className="adm-btn ghost small" disabled={busy} onClick={() => remove(id)}>Remove</button>
           </div>
         ))}
       </div>
