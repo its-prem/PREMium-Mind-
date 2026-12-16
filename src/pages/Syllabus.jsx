@@ -280,9 +280,9 @@ function SemesterHome({ branchId, onSemester, onSubject }) {
                   <button key={n} type="button" className={`sy-block${subjects.length ? '' : ' is-empty'}`} style={{ '--tint': SUBJECT_TINTS[year - 1] }} onClick={() => onSemester(n)}>
                     <span className="sy-block-no" aria-hidden="true">{n}</span>
                     <span className="sy-block-label">Semester {n}</span>
-                    <span className="sy-block-count">{subjects.length || 'Soon'}</span>
+                    <span className="sy-block-count">{subjects.length ? 'Full Syllabus' : 'Soon'}</span>
                     <span className="sy-block-foot">
-                      {subjects.length ? (subjects.length === 1 ? 'subject' : 'subjects') : 'being added'}
+                      {subjects.length ? 'view subjects' : 'being added'}
                       <ion-icon name="arrow-forward-outline"></ion-icon>
                     </span>
                   </button>
