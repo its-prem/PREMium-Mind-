@@ -134,8 +134,28 @@ const TIPS = [
   ['Student reported a problem', 'Reports shows what students sent. Mark it done when fixed.'],
 ];
 
+// The dashboard stays open for a while, so moving to another tab and back does not ask again.
+// Kept only in the page's memory (never saved on the device): a reload or closing the site locks it.
+const KEEP_MS = 30 * 60 * 1000;
+let kept = { key: '', until: 0 };
+const keptKey = () => (Date.now() < kept.until ? kept.key : '');
+const keep = (key) => {
+  kept = key ? { key, until: Date.now() + KEEP_MS } : { key: '', until: 0 };
+};
+
 export default function DashboardGate() {
-  const [key, setKey] = useState('');
+  const [key, setKeyState] = useState(keptKey);
+  const setKey = (v) => {
+    keep(v);
+    setKeyState(v);
+  };
+  useEffect(() => {
+    if (!key) return undefined;
+    keep(key); // the 30 minutes count from the last time the dashboard was open
+    return () => {
+      if (kept.key) keep(kept.key);
+    };
+  }, [key]);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const shown = TIPS.filter(([t, d]) => (t + ' ' + d).toLowerCase().includes(q.trim().toLowerCase()));
@@ -286,6 +306,13 @@ function MicroSplit({ micro, navigate }) {
   );
 }
 
+/** "ago" = seconds since the payment, counted by the server. */
+function paidWhen(ago) {
+  if (ago === null || ago === undefined) return '';
+  const at = new Date(Date.now() - Number(ago) * 1000).toISOString();
+  return timeAgo(at) || fmtDate(at);
+}
+
 function DashboardInner({ dashKey, onLocked }) {
   const navigate = useNavigate();
   const [days, setDays] = useState(14);
@@ -427,6 +454,7 @@ function DashboardInner({ dashKey, onLocked }) {
                 {p.course_image ? <img src={p.course_image} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} /> : <span className="ph" />}
                 <div className="adm-x-lp-main">
                   <button type="button" className="adm-x-link t" style={{ display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={() => p.course_id && navigate(`/admin/courses?edit=${p.course_id}`)}>
+                    {p.kind === 'micro' && <span className="adm-chip" style={{ marginRight: 6 }}>Micro</span>}
                     {p.course_title || `Product #${p.course_id}`}
                   </button>
                   <button type="button" className="adm-x-link s" style={{ display: 'block', maxWidth: '100%', fontWeight: 500, color: 'var(--a-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={() => navigate(`/admin/students?manage=${encodeURIComponent(p.user_email)}`)}>
@@ -437,8 +465,8 @@ function DashboardInner({ dashKey, onLocked }) {
                   </button>
                 </div>
                 <div className="adm-x-lp-side">
-                  <b>{p.course_price ? money(p.course_price) : 'Free'}</b>
-                  <small>{timeAgo(p.purchased_at) || fmtDate(p.purchased_at)}</small>
+                  <b>{money(p.amount)}</b>
+                  <small>{paidWhen(p.ago)}</small>
                 </div>
               </div>
             ))}

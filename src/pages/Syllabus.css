@@ -112,83 +112,69 @@
 /* ---------- Subject page (compact) ---------- */
 .sy-top {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 10px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: linear-gradient(145deg, #09090b 0%, #18181b 60%, #1c1012 100%);
-  color: #ffffff;
-}
-
-.sy-top-icon {
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fb7185;
-  font-size: 21px;
+  gap: 16px;
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border: 1px solid #e4e4e7;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #09090b;
 }
-
+.sy-ring {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: conic-gradient(#16a34a calc(var(--p) * 1%), #ececef 0);
+}
+.sy-ring b {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
 .sy-top-main {
   flex: 1;
   min-width: 0;
+  text-align: left;
 }
-
-.sy-top-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .sy-top h2 {
   margin: 0;
-  color: #ffffff;
-  font-size: 1rem;
-  line-height: 1.25;
+  color: #09090b;
+  font-size: 1.02rem;
+  line-height: 1.3;
   text-align: left;
 }
-
-.sy-top-line b {
-  color: #86efac;
-  font-size: 0.86rem;
-}
-
 .sy-top p {
   margin: 2px 0 8px;
-  color: #a1a1aa;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.35;
+  color: #71717a;
+  font-size: 0.74rem;
+  font-weight: 700;
   text-align: left;
 }
-
-.sy-top small {
-  display: block;
-  margin-top: 5px;
-  color: #d4d4d8;
-  font-size: 0.7rem;
+.sy-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sy-stats span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f4f4f5;
+  color: #52525b;
+  font-size: 0.72rem;
   font-weight: 700;
 }
-
-.sy-bar {
-  height: 5px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.sy-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 99px;
-  background: linear-gradient(90deg, #22c55e, #86efac);
-  transition: width 0.3s ease;
+.sy-stats span.ok {
+  background: #dcfce7;
+  color: #166534;
 }
 
 .sy-listhead {
@@ -470,7 +456,7 @@
   border-radius: 13px;
   background: #09090b;
   color: #ffffff;
-  font-family: 'Sora', 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: 1.15rem;
   font-weight: 800;
 }
@@ -544,99 +530,371 @@
   font-size: 20px;
 }
 
-/* ---------- Subject cards of one semester: big dark cards with a glow in the subject colour ---------- */
-.sy-dks {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* ---------- Subject cards of one semester: light rows with a coloured icon ---------- */
+.sy-subs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
 }
-.sy-dk {
-  position: relative;
+.sy-sub {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  align-items: center;
+  gap: 13px;
   width: 100%;
-  min-height: 150px;
-  padding: 16px 18px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 22px;
-  background:
-    radial-gradient(220px 130px at 100% 0%, color-mix(in srgb, var(--tint) 55%, transparent), transparent 70%),
-    linear-gradient(150deg, #09090b 0%, #18181b 65%, #1c1012 100%);
-  color: #ffffff;
+  padding: 13px 14px;
+  border: 1px solid #e4e4e7;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #09090b;
   font-family: inherit;
   text-align: left;
-  box-shadow: 0 12px 28px rgba(9, 9, 11, 0.22);
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
-.sy-dk:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 18px 34px rgba(9, 9, 11, 0.3);
+.sy-sub:hover {
+  transform: translateY(-2px);
+  border-color: var(--tint);
+  box-shadow: 0 10px 24px rgba(9, 9, 11, 0.08);
 }
-.sy-dk-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-}
-.sy-dk-units {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.sy-dk-units i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--tint);
-  box-shadow: 0 0 10px var(--tint);
-}
-.sy-dk-ltp {
-  padding: 3px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
-  color: #d4d4d8;
-  letter-spacing: 0.04em;
-}
-.sy-dk-title {
-  flex: 1;
-  font-family: 'Sora', 'Plus Jakarta Sans', sans-serif;
-  font-size: 1.45rem;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-}
-.sy-dk-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #a1a1aa;
-  font-size: 0.76rem;
-  font-weight: 700;
-}
-.sy-dk-go {
+.sy-sub-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tint) 12%, #ffffff);
+  color: var(--tint);
+  font-size: 23px;
+}
+.sy-sub-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+.sy-sub-main b {
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+.sy-sub-main small {
+  color: #71717a;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.sy-sub-prog {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.sy-sub-prog > span {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #ececef;
+}
+.sy-sub-prog i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
   background: var(--tint);
-  color: #ffffff;
+}
+.sy-sub-prog em {
+  color: #71717a;
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 800;
+}
+
+/* ---------- Subject page: continue button, search, filter and unit cards ---------- */
+.sy-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 11px 14px;
+  border: 1px solid #fecaca;
+  border-radius: 16px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sy-next-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.sy-next-text small {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.sy-next-text b {
+  overflow: hidden;
+  color: #09090b;
+  font-size: 0.86rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sy-next > ion-icon {
+  flex-shrink: 0;
   font-size: 20px;
-  transition: transform 0.2s ease;
 }
-.sy-dk:hover .sy-dk-go {
-  transform: translateX(3px);
+.sy-finished {
+  margin: 0 0 10px;
+  padding: 11px 14px;
+  border: 1px solid #bbf7d0;
+  border-radius: 16px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: left;
 }
-@media (min-width: 720px) {
-  .sy-dks {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.sy-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid #e4e4e7;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #71717a;
+}
+.sy-find:focus-within {
+  border-color: #09090b;
+}
+.sy-find input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #09090b;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.sy-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0;
+}
+.sy-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #e9e9ec;
+}
+.sy-seg button {
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #52525b;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sy-seg button.on {
+  background: #09090b;
+  color: #ffffff;
+}
+.sy-openall {
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: #dc2626;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sy-units {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 0;
+}
+.sy-unit {
+  border: 1px solid #e4e4e7;
+  border-radius: 16px;
+  background: #ffffff;
+}
+.sy-unit.is-done {
+  border-color: #bbf7d0;
+}
+.sy-unit-main {
+  gap: 11px;
+  padding: 12px;
+}
+.sy-unit-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #09090b;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+.sy-unit.is-done .sy-unit-no {
+  background: #16a34a;
+}
+.sy-unit-name {
+  display: flex;
+  flex-direction: column;
+}
+.sy-unit-name em {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.sy-unit-bar {
+  height: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #ececef;
+}
+.sy-unit-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: #22c55e;
+  transition: width 0.3s ease;
+}
+.sy-unit-body {
+  padding: 2px 12px 12px;
+  border-top: 1px solid #f1f1f3;
+}
+.sy-topic {
+  padding: 8px 4px;
+  border-radius: 10px;
+  transition: background 0.3s ease;
+}
+.sy-topic.is-flash {
+  background: #fef9c3;
+}
+.sy-topic.is-on .sy-topic-text {
+  color: #71717a;
+}
+
+/* ---------- First screen: semester tiles ---------- */
+.sy-resume {
+  margin-top: 10px;
+  margin-bottom: 0;
+}
+.sy-results {
+  margin-top: 10px;
+}
+.sy-year h3 {
+  margin: 16px 2px 8px;
+  color: #71717a;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-align: left;
+  text-transform: uppercase;
+}
+.sy-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sy-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 128px;
+  padding: 14px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(145deg, var(--tint), color-mix(in srgb, var(--tint) 68%, #09090b));
+  color: #ffffff;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.sy-block:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px color-mix(in srgb, var(--tint) 35%, transparent);
+}
+.sy-block-no {
+  position: absolute;
+  top: -18px;
+  right: 4px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 6.4rem;
+  font-weight: 800;
+  line-height: 1;
+  opacity: 0.18;
+}
+.sy-block-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  opacity: 0.9;
+}
+.sy-block-count {
+  margin-top: auto;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.sy-block-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.sy-block-foot ion-icon {
+  font-size: 18px;
+}
+.sy-block.is-empty {
+  background: #e4e4e7;
+  color: #71717a;
+}
+.sy-block.is-empty:hover {
+  box-shadow: none;
+}
+
+/* Syllabus pages use one plain, clean font everywhere (no Sora in the headings) */
+.tl-page.sy-page .tl-top h1,
+.sy-page h2,
+.sy-page h3 {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+.tl-page.sy-page .tl-top h1 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.tl-page.sy-page .tl-top p {
+  font-weight: 500;
 }

@@ -2,7 +2,7 @@
 /**
  * POST admin/dashboard.php {days, dash_key}
  *   needs the extra password; the server .env holds only its scrambled form (DASHBOARD_HASH). Not set = locked for everybody.
- *   -> stats, last 14 days of sales (from orders) and the latest purchases.
+ *   -> stats, last 14 days of sales (from orders) and the latest paid orders.
  * Add a new number: add one line to $stats below; the React page shows every key
  * listed in src/admin/tabs/Dashboard.jsx (STAT_CARDS).
  */
@@ -81,20 +81,18 @@ if ($sq) {
     }
 }
 
-// latest purchases (everything that reached user_courses, paid by gateway or given by hand)
-$hasAt = pm_has_column($conn, 'user_courses', 'purchased_at');
-$hasId = pm_has_column($conn, 'user_courses', 'id');
-$order = [];
-if ($hasAt) { $order[] = 'uc.purchased_at IS NULL ASC'; $order[] = 'uc.purchased_at DESC'; }
-if ($hasId) $order[] = 'uc.id DESC';
-if (!$order) $order[] = 'uc.user_email DESC';
+// latest purchases: real paid orders (products and micro formats), newest first, with the amount actually paid.
+// "ago" is counted on the database clock, so the time is right whatever timezone the server uses.
+$kindCol = pm_has_column($conn, 'orders', 'kind') ? 'o.kind' : "'course'";
 $purchases = pm_rows($conn->query(
-    'SELECT uc.user_email, uc.course_id, ' . ($hasAt ? 'uc.purchased_at' : 'NULL') . ' AS purchased_at,
-            u.name AS user_name, c.title AS course_title, c.price AS course_price, c.image AS course_image
-       FROM user_courses uc
-       LEFT JOIN users u ON CONVERT(u.email USING utf8mb4) COLLATE utf8mb4_general_ci = CONVERT(uc.user_email USING utf8mb4) COLLATE utf8mb4_general_ci
-       LEFT JOIN courses c ON c.id = uc.course_id
-      ORDER BY ' . implode(', ', $order) . ' LIMIT 15'
+    "SELECT o.user_email, o.course_id, o.amount, $kindCol AS kind,
+            TIMESTAMPDIFF(SECOND, COALESCE(o.paid_at, o.created_at), NOW()) AS ago,
+            u.name AS user_name, c.title AS course_title, c.image AS course_image
+       FROM orders o
+       LEFT JOIN users u ON CONVERT(u.email USING utf8mb4) COLLATE utf8mb4_general_ci = CONVERT(o.user_email USING utf8mb4) COLLATE utf8mb4_general_ci
+       LEFT JOIN courses c ON c.id = o.course_id
+      WHERE o.status = 'PAID'
+      ORDER BY COALESCE(o.paid_at, o.created_at) DESC, o.id DESC LIMIT 20"
 ));
 
 // who bought what: students with only courses, with course + micro, with only micro, with nothing
