@@ -11,6 +11,24 @@ let state = 'idle'; // idle | loading | done
 let listeners = [];
 let added = []; // ids merged from the server
 
+const PDF_KEY = 'pm_syllabus_pdfs';
+let pdfs = {}; // { branchId: version } of the official syllabus PDFs
+try {
+  pdfs = JSON.parse(localStorage.getItem(PDF_KEY) || '{}') || {};
+} catch {
+  /* no cache */
+}
+export const getSyllabusPdfs = () => pdfs;
+const DRIVE_KEY = 'pm_syllabus_drive';
+let drive = {}; // { branchId: Google Drive file id } for branches that use a link instead of an upload
+try {
+  drive = JSON.parse(localStorage.getItem(DRIVE_KEY) || '{}') || {};
+} catch {
+  /* no cache */
+}
+export const getSyllabusDrive = () => drive;
+export const syllabusPdfUrl = (branch) => `${SITE_API}/syllabus.php?pdf=${encodeURIComponent(branch)}&v=${pdfs[branch] || 0}`;
+
 const notify = () => listeners.forEach((fn) => fn());
 
 function merge(list) {
@@ -46,7 +64,11 @@ export function loadUploadedSyllabus(force = false) {
     .then((d) => {
       if (d && d.status === 'success') {
         merge(d.subjects);
+        pdfs = d.pdfs || {};
+        drive = d.drive || {};
         try {
+          localStorage.setItem(DRIVE_KEY, JSON.stringify(drive));
+          localStorage.setItem(PDF_KEY, JSON.stringify(pdfs));
           localStorage.setItem(KEY, JSON.stringify(d.subjects || []));
         } catch {
           /* storage full */

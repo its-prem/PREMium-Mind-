@@ -5,6 +5,7 @@ import { Empty, ErrorBox, Loading, useLoad, useUi } from '../ui';
 import { BRANCHES, SEMESTERS, semesterName } from '../../data/syllabus';
 import { loadUploadedSyllabus } from '../../lib/syllabusStore';
 import SyllabusBulk from './SyllabusBulk';
+import SyllabusPdfs from './SyllabusPdfs';
 import { countTopics, findSameSubject, mergeBranches, parseSyllabusText, unitsToText } from '../../lib/syllabusParse';
 
 const ICONS = ['book-outline', 'flask-outline', 'calculator-outline', 'laptop-outline', 'code-slash-outline', 'cog-outline', 'construct-outline', 'flash-outline', 'hardware-chip-outline', 'radio-outline', 'business-outline', 'library-outline', 'school-outline', 'document-text-outline', 'create-outline', 'flame-outline'];
@@ -58,6 +59,7 @@ export default function SyllabusTab() {
   const { toast, confirm } = useUi();
   const { data, error, loading, reload } = useLoad(() => adminGet('syllabus.php'));
   const [form, setForm] = useState(null); // null = list, object = editing
+  const [showPdfs, setShowPdfs] = useState(false); // upload box of the branch PDFs
   const [saving, setSaving] = useState(false);
   const [bulk, setBulk] = useState(false); // the "add many subjects" screen
   const [openSem, setOpenSem] = useState([]); // semesters that are open (all closed at first)
@@ -307,10 +309,13 @@ export default function SyllabusTab() {
           </p>
         </div>
         <div className="sya-actions">
+          <button className="adm-btn ghost" aria-expanded={showPdfs} onClick={() => setShowPdfs((x) => !x)}>Branch PDFs</button>
           <button className="adm-btn" onClick={() => setBulk(true)}>+ Add many</button>
           <button className="adm-btn good" onClick={() => setForm({ ...EMPTY })}>+ Add subject</button>
         </div>
       </div>
+
+      {showPdfs && <SyllabusPdfs pdfs={data.pdfs || {}} onChange={reload} />}
 
       {list.length > 0 && (
         <div className="sya-filter" role="group" aria-label="Branch filter">

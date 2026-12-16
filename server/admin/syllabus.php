@@ -4,6 +4,7 @@
  *   GET  admin/syllabus.php                          -> all uploaded subjects
  *   POST admin/syllabus.php {action:'save', subject:{id?, title, sem, branches, code, ltp, icon, units}}
  *   POST admin/syllabus.php {action:'delete', id}
+ *   POST (form) {action:'pdf_upload', branch, pdf_file}  /  {action:'link_save', branch, url} (Google Drive)  /  {action:'pdf_delete', branch}
  * The website reads them through ../syllabus.php. Stored in pm_settings under the key "syllabus".
  */
 require_once __DIR__ . '/_boot.php';
@@ -56,8 +57,40 @@ function pm_syl_units($in): array {
 
 $map = pm_syl_load($conn);
 
+$pdfs = pm_setting_get($conn, 'syllabus_pdfs');
+$pdfs = is_array($pdfs) ? $pdfs : [];
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string)pm_in('action', 'save');
+
+    if (in_array($action, ['pdf_upload', 'pdf_delete', 'link_save'], true)) {
+        $branch = (string)pm_in('branch', '');
+        if (!preg_match('/^[a-z0-9_-]{2,30}$/', $branch)) pm_admin_fail('Choose a branch.');
+        $dir = __DIR__ . '/../uploads/syllabus/';
+        $old = isset($pdfs[$branch]['file']) ? basename((string)$pdfs[$branch]['file']) : '';
+        if ($action === 'pdf_upload') {
+            $f = $_FILES['pdf_file'] ?? null;
+            if (!$f || $f['error'] !== UPLOAD_ERR_OK) pm_admin_fail('Upload failed. Try a smaller PDF.');
+            if ($f['size'] > 30 * 1048576) pm_admin_fail('File is too big (max 30 MB).');
+            if ((string)@file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') pm_admin_fail('That file is not a real PDF.');
+            if (!is_dir($dir) && !@mkdir($dir, 0755, true)) pm_admin_fail('Could not create the upload folder.', 500);
+            $name = $branch . '_' . time() . '_' . bin2hex(random_bytes(3)) . '.pdf';
+            if (!move_uploaded_file($f['tmp_name'], $dir . $name)) pm_admin_fail('Could not save the file.', 500);
+            $pdfs[$branch] = ['file' => $name, 'at' => time()];
+        } elseif ($action === 'link_save') {
+            // only the file id is kept, taken from a normal Drive share link
+            $url = trim((string)pm_in('url', ''));
+            if (!preg_match('~^https://(?:drive|docs)\.google\.com/(?:file/d/|open\?id=|uc\?(?:export=[a-z]+&)?id=)([A-Za-z0-9_-]{20,80})~', $url, $m)) {
+                pm_admin_fail('Paste the share link of one Drive FILE (not a folder).');
+            }
+            $pdfs[$branch] = ['drive' => $m[1], 'at' => time()];
+        } else {
+            unset($pdfs[$branch]);
+        }
+        if (!pm_setting_set($conn, 'syllabus_pdfs', $pdfs)) pm_admin_fail('Could not save.', 500);
+        if ($old !== '' && is_file($dir . $old)) @unlink($dir . $old);
+        pm_admin_ok(['pdfs' => (object)$pdfs]);
+    }
 
     if ($action === 'delete') {
         $id = (string)pm_in('id', '');
@@ -120,4 +153,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     pm_admin_fail('Unknown action.');
 }
 
-pm_admin_ok(['subjects' => array_values($map)]);
+pm_admin_ok(['subjects' => array_values($map), 'pdfs' => (object)$pdfs]);
