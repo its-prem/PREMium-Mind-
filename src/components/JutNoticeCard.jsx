@@ -20,6 +20,13 @@ export default function JutNoticeCard() {
         </span>
         <ion-icon name="chevron-forward-outline"></ion-icon>
       </button>
+      <button type="button" className="jn-card jn-admit" onClick={() => navigate('/admit-card')}>
+        <span className="jn-card-text">
+          <b>Admit Card</b>
+          <small>Get it with your registration number</small>
+        </span>
+        <ion-icon name="chevron-forward-outline"></ion-icon>
+      </button>
     </div>
   );
 }

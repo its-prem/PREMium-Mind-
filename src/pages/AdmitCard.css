@@ -1,0 +1,230 @@
+.ac-hero {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 22px 18px;
+  border: 1px solid #f0d4d4;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fff1f1, #ffffff 70%);
+  text-align: center;
+}
+.ac-hero img {
+  object-fit: contain;
+  border-radius: 50%;
+}
+.tl-page .ac-hero h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #0f172a;
+}
+.ac-form {
+  display: grid;
+  gap: 13px;
+  margin: 14px 0 18px;
+  padding: 18px 16px;
+  border: 1px solid #e8ebf2;
+  border-radius: 20px;
+  background: #ffffff;
+}
+.ac-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: left;
+}
+.ac-form input,
+.ac-form select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #dfe3ea;
+  border-radius: 12px;
+  background: #f8f9fb;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.ac-error {
+  margin: 0;
+  color: #dc2626;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.ac-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #dc2626;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ac-form small {
+  color: #64748b;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+.ac-news h3 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+}
+.ac-news button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin-bottom: 9px;
+  padding: 12px 14px;
+  border: 1px solid #e8ebf2;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+.ac-news em {
+  color: #dc2626;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 700;
+}
+html[data-theme='dark'] .ac-hero,
+html[data-theme='dark'] .ac-form,
+html[data-theme='dark'] .ac-news button {
+  border-color: #2a2a33;
+  background: #17171c;
+  color: #e5e7eb;
+}
+html[data-theme='dark'] .tl-page .ac-hero h2 {
+  color: #e5e7eb;
+}
+html[data-theme='dark'] .ac-form input,
+html[data-theme='dark'] .ac-form select {
+  border-color: #2a2a33;
+  background: #111115;
+}
+
+.ac-open:disabled {
+  opacity: 0.65;
+}
+.ac-link {
+  justify-self: center;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: #dc2626;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ac-card {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0 18px;
+  padding: 18px 16px;
+  border: 1px solid #e8ebf2;
+  border-radius: 20px;
+  background: #ffffff;
+  text-align: left;
+}
+.ac-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ac-who img {
+  flex: none;
+  width: 72px;
+  height: 84px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.ac-who div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ac-who b {
+  font-size: 1.05rem;
+}
+.ac-who span {
+  color: #dc2626;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.ac-card dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.ac-card dl div {
+  display: grid;
+  gap: 2px;
+}
+.ac-card dt {
+  color: #94a3b8;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.ac-card dd {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tl-page .ac-card h3 {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+}
+.ac-card ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ac-card li {
+  display: grid;
+  gap: 3px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: #f8f9fb;
+}
+.ac-card li b {
+  font-size: 0.84rem;
+}
+.ac-card li small {
+  color: #94a3b8;
+  font-size: 0.72rem;
+}
+.ac-card li span {
+  color: #dc2626;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.ac-card a.ac-open {
+  text-decoration: none;
+}
+.ac-card p {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.74rem;
+  text-align: center;
+}
+html[data-theme='dark'] .ac-card {
+  border-color: #2a2a33;
+  background: #17171c;
+  color: #e5e7eb;
+}
+html[data-theme='dark'] .ac-card li {
+  background: #111115;
+}
