@@ -6,6 +6,14 @@
 const PDFJS_VERSION = '2.16.105';
 const PDFJS_BASE = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}`;
 
+// Many PDFs (JUT's syllabus among them) name Arial / Times New Roman without carrying them. Without these
+// look-alike fonts pdf.js draws such text in whatever it finds, even a typewriter face.
+export const PDF_FONTS = {
+  standardFontDataUrl: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/standard_fonts/`,
+  cMapUrl: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/cmaps/`,
+  cMapPacked: true,
+};
+
 let pdfjsPromise = null;
 
 export function loadPdfJs() {
@@ -202,7 +210,7 @@ export async function renderPdfDocument({
   onFirstPage,
 }) {
   const pdfjs = await loadPdfJs();
-  const pdfDoc = await pdfjs.getDocument({ data }).promise;
+  const pdfDoc = await pdfjs.getDocument({ data, ...PDF_FONTS }).promise;
 
   const isMobile =
     window.innerWidth < 700 || /Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -230,8 +238,9 @@ export async function renderPdfDocument({
   };
   const computeFit = () => Math.min(900, viewerWidth()) / baseViewport.width;
 
-  const pixelRatio = (viewport) => {
-    let pr = Math.max(quality.dpr, native ? 1.5 : 1);
+  const pixelRatio = (viewport, shown, sharp) => {
+    const density = sharp ? Math.min(Math.max(window.devicePixelRatio || 1, 2), 3) : Math.max(quality.dpr, native ? 1.5 : 1);
+    let pr = density * Math.max(1, shown / viewport.width);
     const longEdge = Math.max(viewport.width, viewport.height) * pr;
     if (longEdge > quality.maxEdge) {
       pr = quality.maxEdge / Math.max(viewport.width, viewport.height);
@@ -239,9 +248,18 @@ export async function renderPdfDocument({
     return Math.max(pr, native ? 1.25 : 1);
   };
 
-  const renderEntry = async (entry, renderScale) => {
+  const onScreen = (entry) => {
+    const root = scrollArea.getBoundingClientRect();
+    const r = entry.wrapper.getBoundingClientRect();
+    return r.bottom >= root.top - 60 && r.top <= root.bottom + 60;
+  };
+  // what a page's picture depends on: drawn again only when this changes
+  const drawKey = (entry, renderScale, sharp) => [renderScale.toFixed(2), sharp ? 1 : 0, Math.round(entry.wrapper.clientWidth / 8)].join('|');
+
+  const renderEntry = async (entry, renderScale, sharp = false) => {
+    const key = drawKey(entry, renderScale, sharp);
     const viewport = entry.page.getViewport({ scale: renderScale });
-    const pr = pixelRatio(viewport);
+    const pr = pixelRatio(viewport, entry.wrapper.clientWidth, sharp);
     const canvas = document.createElement('canvas');
     canvas.oncontextmenu = () => false;
     // Transparent canvas: the paper colour comes from the page wrapper, so
@@ -262,6 +280,8 @@ export async function renderPdfDocument({
     if (oldCanvas) oldCanvas.replaceWith(canvas);
     else entry.wrapper.prepend(canvas);
     entry.renderedScale = renderScale;
+    entry.sharp = sharp;
+    entry.key = key;
   };
 
   /**
@@ -333,29 +353,6 @@ export async function renderPdfDocument({
   const total = pdfDoc.numPages;
   container.dataset.total = String(total);
 
-  const mountPage = async (num) => {
-    onProgress?.(num, total);
-    const page = num === 1 ? firstPage : await pdfDoc.getPage(num);
-    const wrapper = document.createElement('div');
-    wrapper.className = 'rd-page rd-text-canvas';
-    // Reserve height so scrolling doesn't jump while later pages load.
-    wrapper.style.minHeight = `${Math.round(baseViewport.height * fitScale)}px`;
-    container.appendChild(wrapper);
-    const entry = { page, wrapper, renderedScale: 0 };
-    entries.push(entry);
-    await renderEntry(entry, fitScale);
-  };
-
-  await mountPage(1);
-  onFirstPage?.();
-  for (let num = 2; num <= total; num += 1) {
-    if (isCancelled?.()) {
-      return { reRenderZoom() {}, destroy: () => pdfDoc.destroy?.() };
-    }
-    // eslint-disable-next-line no-await-in-loop
-    await mountPage(num);
-  }
-
   // Re-render visible pages sharper after zooming, soften the rest.
   let zoomTimer = null;
   let busy = false;
@@ -373,14 +370,11 @@ export async function renderPdfDocument({
         const zoomed = z > 1.05;
         // underneath: at most 2x (the sharp part on top does the rest); at normal size the page is simply drawn sharp
         const target = fitScale * (zoomed ? Math.min(z, 2) : 1);
-        const root = scrollArea.getBoundingClientRect();
         for (const entry of entries) {
-          const r = entry.wrapper.getBoundingClientRect();
-          const visible = r.bottom >= root.top - 60 && r.top <= root.bottom + 60;
-          if (visible) {
-            if (Math.abs(entry.renderedScale - target) > 0.05) {
+          if (onScreen(entry)) {
+            if (entry.key !== drawKey(entry, target, !zoomed)) {
               // eslint-disable-next-line no-await-in-loop
-              await renderEntry(entry, target);
+              await renderEntry(entry, target, !zoomed);
             }
             if (zoomed) {
               // eslint-disable-next-line no-await-in-loop
@@ -389,13 +383,15 @@ export async function renderPdfDocument({
               clearOverlay(entry);
             }
           } else {
-            if (entry.renderedScale > fitScale + 0.05) {
+            if (entry.sharp || entry.renderedScale > fitScale + 0.05) {
               // eslint-disable-next-line no-await-in-loop
               await renderEntry(entry, fitScale);
             }
             clearOverlay(entry);
           }
         }
+      } catch {
+        /* the reader was closed while drawing */
       } finally {
         busy = false;
         if (again) {
@@ -423,19 +419,18 @@ export async function renderPdfDocument({
         }
       } finally {
         busy = false;
+        reRenderZoom();
       }
     }, 280);
   };
 
-  const onScroll = () => {
-    if (zoom.getScale() > 1.05) reRenderZoom();
-  };
+  const onScroll = () => reRenderZoom();
 
   window.addEventListener('resize', reflow, { passive: true });
   window.addEventListener('orientationchange', reflow, { passive: true });
   scrollArea.addEventListener('scroll', onScroll, { passive: true });
 
-  return {
+  const viewer = {
     reRenderZoom,
     destroy() {
       clearTimeout(zoomTimer);
@@ -446,6 +441,31 @@ export async function renderPdfDocument({
       pdfDoc.destroy?.();
     },
   };
+
+  const mountPage = async (num) => {
+    onProgress?.(num, total);
+    const page = num === 1 ? firstPage : await pdfDoc.getPage(num);
+    const wrapper = document.createElement('div');
+    wrapper.className = 'rd-page rd-text-canvas';
+    // Reserve height so scrolling doesn't jump while later pages load.
+    wrapper.style.minHeight = `${Math.round(baseViewport.height * fitScale)}px`;
+    container.appendChild(wrapper);
+    const entry = { page, wrapper, renderedScale: 0 };
+    await renderEntry(entry, fitScale, onScreen(entry));
+    entries.push(entry);
+  };
+
+  await mountPage(1);
+  onFirstPage?.();
+  for (let num = 2; num <= total; num += 1) {
+    if (isCancelled?.()) {
+      return viewer;
+    }
+    // eslint-disable-next-line no-await-in-loop
+    await mountPage(num);
+  }
+  reRenderZoom();
+  return viewer;
 }
 
 /** Locked courses: each page arrives as a pre-watermarked image. */
