@@ -228,3 +228,8 @@ html[data-theme='dark'] .ac-card {
 html[data-theme='dark'] .ac-card li {
   background: #111115;
 }
+.ac-card a.ac-open.ac-ghost {
+  background: transparent;
+  border: 1.5px solid #dc2626;
+  color: #dc2626;
+}

@@ -4,6 +4,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { saveAdmitPdf } from '../lib/admitPdf';
 import { SITE_API } from '../lib/api';
 import { goBack } from '../lib/goBack';
 import { noticeDate, useJutNotices } from '../lib/jutNotices';
@@ -27,6 +28,16 @@ const COURSES = [
 const cardUrl = (reg, sem, course) => `${PORTAL}/AdmitCard/${course === '3' ? 'IndexPhd' : 'Index'}?p=${btoa(`RegNo=${reg}&Sem=${sem}&Cid=${course}`).replace(/=/g, 'JUT')}`;
 
 function CardView({ card, onBack }) {
+  const [pdf, setPdf] = useState(''); // '' | busy | failed
+  const download = async () => {
+    setPdf('busy');
+    try {
+      await saveAdmitPdf(card);
+      setPdf('');
+    } catch {
+      setPdf('failed');
+    }
+  };
   const rows = [
     ['Registration No.', card.reg],
     ["Father's name", card.father],
@@ -64,11 +75,15 @@ function CardView({ card, onBack }) {
           </li>
         ))}
       </ul>
-      <a className="ac-open" href={card.url} target="_blank" rel="noopener noreferrer">
+      <button type="button" className="ac-open" disabled={pdf === 'busy'} onClick={download}>
+        {pdf === 'busy' ? 'Making PDF…' : 'Download PDF'}
+      </button>
+      {pdf === 'failed' && <p className="ac-error" role="alert">The PDF could not be made. Check your internet and try again.</p>}
+      <a className="ac-open ac-ghost" href={card.url} target="_blank" rel="noopener noreferrer">
         Print official copy
         <ion-icon name="open-outline"></ion-icon>
       </a>
-      <p>Take the official copy to the exam centre. This screen is only for reading.</p>
+      <p>The downloaded PDF is for your reference. For the exam centre, print the official copy.</p>
       <button type="button" className="ac-link" onClick={onBack}>
         Check another
       </button>
