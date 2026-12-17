@@ -4,7 +4,6 @@
  */
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { saveAdmitPdf } from '../lib/admitPdf';
 import { SITE_API } from '../lib/api';
 import { goBack } from '../lib/goBack';
 import { noticeDate, useJutNotices } from '../lib/jutNotices';
@@ -28,16 +27,6 @@ const COURSES = [
 const cardUrl = (reg, sem, course) => `${PORTAL}/AdmitCard/${course === '3' ? 'IndexPhd' : 'Index'}?p=${btoa(`RegNo=${reg}&Sem=${sem}&Cid=${course}`).replace(/=/g, 'JUT')}`;
 
 function CardView({ card, onBack }) {
-  const [pdf, setPdf] = useState(''); // '' | busy | failed
-  const download = async () => {
-    setPdf('busy');
-    try {
-      await saveAdmitPdf(card);
-      setPdf('');
-    } catch {
-      setPdf('failed');
-    }
-  };
   const rows = [
     ['Registration No.', card.reg],
     ["Father's name", card.father],
@@ -47,11 +36,6 @@ function CardView({ card, onBack }) {
   ].filter(([, value]) => value);
   return (
     <section className="ac-card">
-      <a className="ac-open" href={card.url} target="_blank" rel="noopener noreferrer">
-        Print admit card
-        <ion-icon name="open-outline"></ion-icon>
-      </a>
-      <p>JUT's official card opens. Tap Print there, then choose your printer or "Save as PDF".</p>
       <div className="ac-who">
         {card.photo && <img src={`data:image/jpeg;base64,${card.photo}`} alt="" />}
         <div>
@@ -80,10 +64,11 @@ function CardView({ card, onBack }) {
           </li>
         ))}
       </ul>
-      <button type="button" className="ac-open ac-ghost" disabled={pdf === 'busy'} onClick={download}>
-        {pdf === 'busy' ? 'Making PDF…' : 'Download details (not the admit card)'}
-      </button>
-      {pdf === 'failed' && <p className="ac-error" role="alert">The PDF could not be made. Check your internet and try again.</p>}
+      <a className="ac-open" href={card.url} target="_blank" rel="noopener noreferrer">
+        Print admit card
+        <ion-icon name="open-outline"></ion-icon>
+      </a>
+      <p>JUT's official card opens. Tap Print there, then choose your printer or "Save as PDF".</p>
       <button type="button" className="ac-link" onClick={onBack}>
         Check another
       </button>
