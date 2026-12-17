@@ -13,10 +13,10 @@ pm_cors_json(['GET'], true);
 include __DIR__ . '/db_connect.php';
 require_once __DIR__ . '/jut_lib.php';
 
-// the folders linked on https://jutranchi.ac.in/?page_id=6473 and ?page_id=6487 => the semesters they are for
+// the folders linked on https://jutranchi.ac.in/?page_id=6473 and ?page_id=6487 => the semesters they are for.
+// 1st semester: only the revised one (2024-25, page 6487); the older 2023-24 folder is left out on purpose.
 const JUT_FOLDERS = [
     '1q-rJA-HulCJ9ZUcMX_dqw__Q7AzJCP6D' => [1],     // revised 1st semester (2024-25), branch wise
-    '1V5Mz-bKBwd9Su3ME_BYXSed2QIw_W2ye' => [1],     // 1st semester (2023-24)
     '1LKKpWb9f2XiqGc5M2SWp1Reo7ghjSTqk' => [2],
     '1-pBVsu13w2JmwGtbYQVCwAUBNq3J26DH' => [3, 4],
     '1hsCUBjOi1qqIKg0vCBzFhyzikE_sLWMi' => [3, 4],  // audit courses, with a folder per semester
@@ -69,13 +69,14 @@ function pm_jut_walk(string $id, array $sems, string $group, int $depth, array &
 }
 
 $data = pm_setting_get($conn, 'jut_syllabus');
-if (empty($data['sems']) || time() - (int)($data['at'] ?? 0) > 86400) {
+$version = md5(json_encode(JUT_FOLDERS)); // a changed folder list is read again at once
+if (empty($data['sems']) || ($data['v'] ?? '') !== $version || time() - (int)($data['at'] ?? 0) > 86400) {
     $sems = [];
     $ok = true;
     foreach (JUT_FOLDERS as $folder => $for) $ok = pm_jut_walk($folder, $for, 'Syllabus', 0, $sems) && $ok;
     // keep the old list when Drive could not be read completely
-    if ($sems && ($ok || empty($data['sems']))) {
-        $data = ['at' => $ok ? time() : time() - 86400 + 300, 'sems' => $sems];
+    if ($sems && ($ok || empty($data['sems']) || ($data['v'] ?? '') !== $version)) {
+        $data = ['at' => $ok ? time() : time() - 86400 + 300, 'sems' => $sems, 'v' => $ok ? $version : ''];
         pm_setting_set($conn, 'jut_syllabus', $data);
     }
 }
