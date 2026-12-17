@@ -47,6 +47,11 @@ function CardView({ card, onBack }) {
   ].filter(([, value]) => value);
   return (
     <section className="ac-card">
+      <a className="ac-open" href={card.url} target="_blank" rel="noopener noreferrer">
+        Print admit card
+        <ion-icon name="open-outline"></ion-icon>
+      </a>
+      <p>JUT's official card opens. Tap Print there, then choose your printer or "Save as PDF".</p>
       <div className="ac-who">
         {card.photo && <img src={`data:image/jpeg;base64,${card.photo}`} alt="" />}
         <div>
@@ -75,15 +80,10 @@ function CardView({ card, onBack }) {
           </li>
         ))}
       </ul>
-      <button type="button" className="ac-open" disabled={pdf === 'busy'} onClick={download}>
-        {pdf === 'busy' ? 'Making PDF…' : 'Download PDF'}
+      <button type="button" className="ac-open ac-ghost" disabled={pdf === 'busy'} onClick={download}>
+        {pdf === 'busy' ? 'Making PDF…' : 'Download details (not the admit card)'}
       </button>
       {pdf === 'failed' && <p className="ac-error" role="alert">The PDF could not be made. Check your internet and try again.</p>}
-      <a className="ac-open ac-ghost" href={card.url} target="_blank" rel="noopener noreferrer">
-        Print official copy
-        <ion-icon name="open-outline"></ion-icon>
-      </a>
-      <p>The downloaded PDF is for your reference. For the exam centre, print the official copy.</p>
       <button type="button" className="ac-link" onClick={onBack}>
         Check another
       </button>
