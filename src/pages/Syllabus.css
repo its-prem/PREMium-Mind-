@@ -982,3 +982,54 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+/* JUT's official files under the branch buttons */
+.sy-jut {
+  margin-top: 14px;
+}
+.sy-jut h4 {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  color: #94a3b8;
+}
+.sy-jut button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 7px;
+  padding: 11px 13px;
+  border: 1px solid #e8ebf2;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.sy-jut button ion-icon {
+  flex: none;
+  font-size: 1.15rem;
+  color: #dc2626;
+}
+.sy-jut button span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sy-jut button small {
+  flex: none;
+  font-weight: 800;
+  color: #dc2626;
+}
+html[data-theme='dark'] .sy-jut button {
+  background: #17171c;
+  border-color: #2a2a33;
+  color: #e5e7eb;
+}

@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { BRANCHES, SEMESTERS, getBranch, getSubject, listTopics, semesterName, subjectsOfSemester } from '../data/syllabus';
 import { goBack } from '../lib/goBack';
 import { getSyllabusDrive, getSyllabusPdfs, syllabusPdfUrl, useUploadedSyllabus } from '../lib/syllabusStore';
+import { jutFileUrl, useJutSyllabus } from '../lib/jutSyllabus';
 import { loadKept, saveKept } from '../lib/keep';
 import { cloudGet, cloudPut, stampGet, stampSet } from '../lib/cloud';
 import './Tools.css';
@@ -242,6 +243,7 @@ const SyllabusViewer = lazy(() => import('./SyllabusViewer'));
 
 /** The official syllabus of every branch for one semester. It opens inside the app (our viewer, or Drive's preview). */
 function BranchPdfs({ sem, branchId }) {
+  const jut = useJutSyllabus(sem); // JUT's own files, shown where the admin has not put one
   const pdfs = getSyllabusPdfs();
   const drive = getSyllabusDrive();
   const [open, setOpen] = useState(null); // { file, name }
@@ -249,7 +251,8 @@ function BranchPdfs({ sem, branchId }) {
   const [error, setError] = useState('');
   // saved per branch and semester as "cse-3"; "all-1" is one file common to every branch
   const keyOf = (b) => `${b.id}-${sem}`;
-  const has = (b) => !!(pdfs[keyOf(b)] || drive[keyOf(b)]);
+  const own = (b) => !!(pdfs[keyOf(b)] || drive[keyOf(b)]);
+  const has = (b) => own(b) || !!jut.branches[b.id];
   const common = { id: 'all', title: 'All branches', icon: 'library-outline' };
   const list = [...(has(common) ? [common] : []), ...(branchId ? BRANCHES.filter((b) => b.id === branchId) : BRANCHES)];
 
@@ -258,9 +261,10 @@ function BranchPdfs({ sem, branchId }) {
     const name = `${b.title} · ${semesterName(sem)}`;
     setBusy(b.id);
     setError('');
-    const driveId = drive[keyOf(b)];
+    const official = own(b) ? null : jut.branches[b.id];
+    const driveId = official ? official.id : drive[keyOf(b)];
     try {
-      const res = await fetch(syllabusPdfUrl(keyOf(b)), { mode: 'cors', credentials: 'omit' });
+      const res = await fetch(official ? jutFileUrl(official.id) : syllabusPdfUrl(keyOf(b)), { mode: 'cors', credentials: 'omit' });
       if (!res.ok) throw new Error('failed');
       setOpen({ file: await res.blob(), name });
     } catch {
@@ -270,6 +274,21 @@ function BranchPdfs({ sem, branchId }) {
     }
     setBusy('');
   };
+
+  const viewFile = async (f) => {
+    if (busy) return;
+    setBusy(f.id);
+    setError('');
+    try {
+      const res = await fetch(jutFileUrl(f.id), { mode: 'cors', credentials: 'omit' });
+      if (!res.ok) throw new Error('failed');
+      setOpen({ file: await res.blob(), name: f.name });
+    } catch {
+      setOpen({ drive: f.id, name: f.name }); // too big for our server: Drive's own preview
+    }
+    setBusy('');
+  };
+  const groups = [...new Set(jut.files.map((f) => f.group))];
 
   return (
     <section className="sy-pdfs">
@@ -286,6 +305,20 @@ function BranchPdfs({ sem, branchId }) {
           </button>
         ))}
       </div>
+      {groups.map((g) => (
+        <div key={g} className="sy-jut">
+          <h4>JUT official · {g}</h4>
+          {jut.files
+            .filter((f) => f.group === g)
+            .map((f) => (
+              <button key={f.id} type="button" disabled={!!busy} onClick={() => viewFile(f)}>
+                <ion-icon name="document-text-outline"></ion-icon>
+                <span>{f.name}</span>
+                <small>{busy === f.id ? 'Opening…' : 'View'}</small>
+              </button>
+            ))}
+        </div>
+      ))}
       {open && (
         <Suspense fallback={null}>
           <SyllabusViewer name={open.name} file={open.file} driveId={open.drive} onClose={() => setOpen(null)} />
@@ -297,6 +330,7 @@ function BranchPdfs({ sem, branchId }) {
 
 /** First screen: search every subject, continue the last one, or pick a semester. */
 function SemesterHome({ branchId, onSemester, onSubject }) {
+  const jut = useJutSyllabus();
   const [find, setFind] = useState('');
   const needle = find.trim().toLowerCase();
   const lists = SEMESTERS.map((n) => ({ n, subjects: subjectsOfSemester(n, branchId) }));
@@ -334,10 +368,10 @@ function SemesterHome({ branchId, onSemester, onSubject }) {
               <h3>{['1st', '2nd', '3rd'][year - 1]} Year</h3>
               <div className="sy-pair">
                 {lists.slice(year * 2 - 2, year * 2).map(({ n, subjects }) => (
-                  <button key={n} type="button" className={`sy-block${subjects.length ? '' : ' is-empty'}`} style={{ '--tint': SUBJECT_TINTS[year - 1] }} onClick={() => onSemester(n)}>
+                  <button key={n} type="button" className={`sy-block${subjects.length || jut.has(n) ? '' : ' is-empty'}`} style={{ '--tint': SUBJECT_TINTS[year - 1] }} onClick={() => onSemester(n)}>
                     <span className="sy-block-no" aria-hidden="true">{n}</span>
                     <span className="sy-block-label">Semester {n}</span>
-                    <span className="sy-block-count">{subjects.length ? 'Full Syllabus' : 'Soon'}</span>
+                    <span className="sy-block-count">{subjects.length ? 'Full Syllabus' : jut.has(n) ? 'Syllabus PDF' : 'Soon'}</span>
                     <span className="sy-block-foot">
                       {subjects.length ? 'view subjects' : 'being added'}
                       <ion-icon name="arrow-forward-outline"></ion-icon>
