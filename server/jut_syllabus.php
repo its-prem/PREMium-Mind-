@@ -4,7 +4,8 @@
  *
  * PUBLIC, read-only. JUT's official diploma syllabus (NEP, w.e.f. 2023-24) lives in public Google Drive
  * folders linked from jutranchi.ac.in. This reads those folders once a day.
- *   GET jut_syllabus.php           -> { sems: { "1": { branches: { cse: {id,name} }, files: [{id,name,group}] } } }
+ *   GET jut_syllabus.php           -> { tree: { "1": [ {id,name,items:[...]} (folder) | {id,name} (file) ] } }
+ *                                      folders and names exactly as JUT keeps them on Drive
  *   GET jut_syllabus.php?file=ID   -> that PDF, so it opens in our own reader (only ids from the list)
  */
 require_once __DIR__ . '/pm_cors.php';
@@ -13,17 +14,14 @@ pm_cors_json(['GET'], true);
 include __DIR__ . '/db_connect.php';
 require_once __DIR__ . '/jut_lib.php';
 
-// the folders linked on https://jutranchi.ac.in/?page_id=6473 and ?page_id=6487 => the semesters they are for.
+// the folders linked on https://jutranchi.ac.in/?page_id=6473 and ?page_id=6487:
+// folder id => [semesters it is for, name of the folder to put its content in ('' = no extra folder)].
 // 1st semester: only the revised one (2024-25, page 6487); the older 2023-24 folder is left out on purpose.
 const JUT_FOLDERS = [
-    '1q-rJA-HulCJ9ZUcMX_dqw__Q7AzJCP6D' => [1],     // revised 1st semester (2024-25), branch wise
-    '1LKKpWb9f2XiqGc5M2SWp1Reo7ghjSTqk' => [2],
-    '1-pBVsu13w2JmwGtbYQVCwAUBNq3J26DH' => [3, 4],
-    '1hsCUBjOi1qqIKg0vCBzFhyzikE_sLWMi' => [3, 4],  // audit courses, with a folder per semester
-];
-const JUT_BRANCH_WORDS = [
-    'cse' => '/\bCSE\b/i', 'civil' => '/\bcivil\b/i', 'mechanical' => '/\bmech/i', 'metallurgy' => '/metallurg/i',
-    'electrical' => '/\bEE\b/i', 'ece' => '/\bECE\b/i', 'automobile' => '/automobile/i', 'mining' => '/\bmining\b/i',
+    '1q-rJA-HulCJ9ZUcMX_dqw__Q7AzJCP6D' => [[1], ''],
+    '1LKKpWb9f2XiqGc5M2SWp1Reo7ghjSTqk' => [[2], ''],
+    '1-pBVsu13w2JmwGtbYQVCwAUBNq3J26DH' => [[3, 4], ''],
+    '1hsCUBjOi1qqIKg0vCBzFhyzikE_sLWMi' => [[3, 4], 'Audit Course'],
 ];
 
 /** What one public folder holds, or null when it cannot be read. */
@@ -39,55 +37,64 @@ function pm_jut_folder(string $id): ?array {
     return $out;
 }
 
-/** Adds the files of a folder (and of its sub folders) to the semesters. False when something could not be read. */
-function pm_jut_walk(string $id, array $sems, string $group, int $depth, array &$out): bool {
+/** The folder's content, sub folders included, or null when something could not be read. */
+function pm_jut_tree(string $id, int $depth): ?array {
     $list = pm_jut_folder($id);
-    if ($list === null) return false;
+    if ($list === null) return null;
+    $out = [];
     foreach ($list as $e) {
         if ($e['folder']) {
-            $only = preg_match('/^([1-6])(st|nd|rd|th) sem/i', $e['name'], $m) ? [(int)$m[1]] : $sems; // "3rd sem"
-            if ($depth < 2 && !pm_jut_walk($e['id'], $only, $e['name'], $depth + 1, $out)) return false;
-            continue;
-        }
-        if (stripos($group, 'content') !== false && stripos($e['name'], 'audit') !== false) continue; // also in the audit folder
-        $name = trim((string)preg_replace('/\.pdf$/i', '', str_replace('_', ' ', $e['name'])));
-        $file = ['id' => $e['id'], 'name' => $name];
-        $branches = [];
-        // a branch's own syllabus goes on the branch button; everything else is listed below
-        if (stripos($group, 'content') !== false && stripos($name, 'syllabus') !== false) {
-            foreach (JUT_BRANCH_WORDS as $b => $re) if (preg_match($re, $name)) $branches[] = $b;
-        }
-        foreach ($sems as $s) {
-            if ($branches) {
-                foreach ($branches as $b) if (!isset($out[$s]['branches'][$b])) $out[$s]['branches'][$b] = $file;
-            } else {
-                $out[$s]['files'][] = $file + ['group' => trim((string)preg_replace('/\s*[1-6](st|nd|rd|th) Sem$/i', '', $group))];
-            }
+            if ($depth >= 3) continue;
+            $items = pm_jut_tree($e['id'], $depth + 1);
+            if ($items === null) return null;
+            $out[] = ['id' => $e['id'], 'name' => $e['name'], 'items' => $items];
+        } else {
+            $out[] = ['id' => $e['id'], 'name' => (string)preg_replace('/\.pdf$/i', '', $e['name'])];
         }
     }
-    return true;
+    return $out;
+}
+
+/** True when the file id is somewhere in the tree. */
+function pm_jut_listed(array $items, string $id): bool {
+    foreach ($items as $e) {
+        if (isset($e['items'])) {
+            if (pm_jut_listed($e['items'], $id)) return true;
+        } elseif ($e['id'] === $id) {
+            return true;
+        }
+    }
+    return false;
 }
 
 $data = pm_setting_get($conn, 'jut_syllabus');
-$version = md5(json_encode(JUT_FOLDERS)); // a changed folder list is read again at once
-if (empty($data['sems']) || ($data['v'] ?? '') !== $version || time() - (int)($data['at'] ?? 0) > 86400) {
-    $sems = [];
+$version = md5('tree' . json_encode(JUT_FOLDERS)); // a changed folder list is read again at once
+if (empty($data['tree']) || ($data['v'] ?? '') !== $version || time() - (int)($data['at'] ?? 0) > 86400) {
+    $tree = [];
     $ok = true;
-    foreach (JUT_FOLDERS as $folder => $for) $ok = pm_jut_walk($folder, $for, 'Syllabus', 0, $sems) && $ok;
+    foreach (JUT_FOLDERS as $folder => [$sems, $wrap]) {
+        $items = pm_jut_tree($folder, 0);
+        if ($items === null) {
+            $ok = false;
+            continue;
+        }
+        foreach ($sems as $s) {
+            if ($wrap !== '') $tree[$s][] = ['id' => $folder, 'name' => $wrap, 'items' => $items];
+            else $tree[$s] = array_merge($tree[$s] ?? [], $items);
+        }
+    }
     // keep the old list when Drive could not be read completely
-    if ($sems && ($ok || empty($data['sems']) || ($data['v'] ?? '') !== $version)) {
-        $data = ['at' => $ok ? time() : time() - 86400 + 300, 'sems' => $sems, 'v' => $ok ? $version : ''];
+    if ($tree && ($ok || empty($data['tree']))) {
+        $data = ['at' => $ok ? time() : time() - 86400 + 300, 'tree' => $tree, 'v' => $ok ? $version : ''];
         pm_setting_set($conn, 'jut_syllabus', $data);
     }
 }
-$sems = isset($data['sems']) && is_array($data['sems']) ? $data['sems'] : [];
+$tree = isset($data['tree']) && is_array($data['tree']) ? $data['tree'] : [];
 
 $want = (string)($_GET['file'] ?? '');
 if ($want !== '') {
     $listed = false;
-    foreach ($sems as $s) {
-        foreach (array_merge(array_values($s['branches'] ?? []), $s['files'] ?? []) as $f) if ($f['id'] === $want) $listed = true;
-    }
+    foreach ($tree as $items) if (pm_jut_listed($items, $want)) $listed = true;
     $path = '';
     if ($listed) {
         $dir = __DIR__ . '/uploads/syllabus/';
@@ -110,4 +117,4 @@ if ($want !== '') {
     exit;
 }
 
-echo json_encode(['status' => 'success', 'sems' => (object)$sems], JSON_UNESCAPED_UNICODE);
+echo json_encode(['status' => 'success', 'tree' => (object)$tree], JSON_UNESCAPED_UNICODE);
