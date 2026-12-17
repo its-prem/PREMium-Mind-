@@ -13,7 +13,30 @@ const saved = () => {
   }
 };
 
-export const noticeFileUrl = (key) => `${SITE_API}/jut_notices.php?file=${encodeURIComponent(key)}`;
+export const noticeFileUrl = (key, page) => `${SITE_API}/jut_notices.php?file=${encodeURIComponent(key)}${page ? `&page=${page}` : ''}`;
+
+/** JUT's older uploads, one page at a time: call loadMore() to go further back. */
+export function useOlderNotices() {
+  const [older, setOlder] = useState({ items: [], page: 0, more: true, busy: false, failed: false });
+
+  const load = (page) => {
+    setOlder((o) => ({ ...o, busy: true, failed: false }));
+    fetch(`${SITE_API}/jut_notices.php?older=${page}`, { mode: 'cors', credentials: 'omit' })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => {
+        if (!Array.isArray(d.items)) throw new Error('failed');
+        const items = d.items.map((n) => ({ ...n, page }));
+        setOlder((o) => ({ items: [...o.items.filter((x) => x.page !== page), ...items], page, more: !!d.more, busy: false, failed: false }));
+      })
+      .catch(() => setOlder((o) => ({ ...o, busy: false, failed: true })));
+  };
+
+  useEffect(() => {
+    load(1);
+  }, []);
+
+  return { ...older, loadMore: () => load(older.page + 1) };
+}
 
 export function useJutNotices() {
   const [data, setData] = useState(saved);

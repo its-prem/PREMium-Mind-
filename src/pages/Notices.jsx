@@ -1,7 +1,7 @@
 /** All JUT notices. PDFs and images open inside the app; forms and other sites open as normal links. */
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { noticeDate, noticeFileUrl, useJutNotices } from '../lib/jutNotices';
+import { noticeDate, noticeFileUrl, useJutNotices, useOlderNotices } from '../lib/jutNotices';
 import { goBackOrHome } from '../lib/goBack';
 import NoticeAlerts from '../components/NoticeAlerts';
 import './Tools.css';
@@ -17,9 +17,16 @@ const KIND = {
 };
 // dated within the last two weeks
 const isNew = (d) => !!d && Date.now() - new Date(`${d}T00:00:00`).getTime() < 14 * 86400000;
+// older notices carry no date, only the month in the address of the file (…/uploads/2026/04/…)
+const uploadedIn = (url) => {
+  const m = url.match(/\/uploads\/(\d{4})\/(\d{2})\//);
+  return m ? { month: new Date(Number(m[1]), Number(m[2]) - 1, 1).toLocaleDateString('en-IN', { month: 'short' }), year: m[1] } : null;
+};
+
 export default function Notices() {
   const navigate = useNavigate();
   const { latest, archive, state } = useJutNotices();
+  const older = useOlderNotices();
   const [tab, setTab] = useState('latest');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(null); // { name, file | drive | image }
@@ -31,7 +38,9 @@ export default function Notices() {
     window.scrollTo(0, 0);
   }, []);
 
-  const list = (tab === 'latest' ? latest : archive).filter((n) => n.title.toLowerCase().includes(query.trim().toLowerCase()));
+  // "Latest" goes on back in time with JUT's earlier uploads, newest first
+  const all = [...latest, ...older.items.filter((a) => !latest.some((n) => n.key === a.key))].sort((a, b) => b.date.localeCompare(a.date));
+  const list = (tab === 'latest' ? all : archive).filter((n) => n.title.toLowerCase().includes(query.trim().toLowerCase()));
 
   const view = async (n) => {
     if (busy) return;
@@ -47,7 +56,7 @@ export default function Notices() {
     setBusy(n.key);
     setError('');
     try {
-      const res = await fetch(noticeFileUrl(n.key), { mode: 'cors', credentials: 'omit' });
+      const res = await fetch(noticeFileUrl(n.key, n.page), { mode: 'cors', credentials: 'omit' });
       if (!res.ok) throw new Error('failed');
       setOpen({ name, file: await res.blob() });
     } catch {
@@ -87,10 +96,10 @@ export default function Notices() {
         </label>
 
         <div className="jn-tabs">
-          {[['latest', 'Latest', latest.length], ['archive', 'Archive', archive.length]].map(([id, label, count]) => (
+          {[['latest', 'Latest', 0], ['archive', 'Archive', archive.length]].map(([id, label, count]) => (
             <button key={id} type="button" className={tab === id ? 'is-on' : ''} onClick={() => setTab(id)}>
               {label}
-              <i>{count}</i>
+              {count > 0 && <i>{count}</i>}
             </button>
           ))}
         </div>
@@ -100,42 +109,56 @@ export default function Notices() {
         <div className="jn-list" key={tab}>
           {list.map((n, index) => {
             const [icon, kind] = KIND[n.type];
+            const when = n.date ? null : uploadedIn(n.url);
             return (
-              <button
-                key={`${n.key}-${n.title}`}
-                type="button"
-                className={`jn-item is-${n.type}`}
-                style={{ '--i': Math.min(index, 8) }}
-                onClick={() => view(n)}
-              >
-                <span className="jn-date">
-                  {n.date ? (
-                    <>
-                      <b>{Number(n.date.slice(8))}</b>
-                      <small>{new Date(`${n.date}T00:00:00`).toLocaleDateString('en-IN', { month: 'short' })}</small>
-                      <em>{n.date.slice(0, 4)}</em>
-                    </>
-                  ) : (
-                    <ion-icon name={icon}></ion-icon>
-                  )}
-                </span>
-                <span className="jn-main">
-                  <span className="jn-title">{n.title}</span>
-                  <span className="jn-foot">
-                    <span className="jn-kind">
+              <React.Fragment key={`${n.key}-${n.title}`}>
+                <button
+                  type="button"
+                  className={`jn-item is-${n.type}`}
+                  style={{ '--i': Math.min(index, 8) }}
+                  onClick={() => view(n)}
+                >
+                  <span className="jn-date">
+                    {n.date ? (
+                      <>
+                        <b>{Number(n.date.slice(8))}</b>
+                        <small>{new Date(`${n.date}T00:00:00`).toLocaleDateString('en-IN', { month: 'short' })}</small>
+                        <em>{n.date.slice(0, 4)}</em>
+                      </>
+                    ) : when ? (
+                      <>
+                        <small>{when.month}</small>
+                        <em>{when.year}</em>
+                      </>
+                    ) : (
                       <ion-icon name={icon}></ion-icon>
-                      {busy === n.key ? 'Opening…' : kind}
-                    </span>
-                    {isNew(n.date) && <span className="jn-new">New</span>}
-                    <span className="jn-arrow">
-                      <ion-icon name="chevron-forward-outline"></ion-icon>
+                    )}
+                  </span>
+                  <span className="jn-main">
+                    <span className="jn-title">{n.title}</span>
+                    <span className="jn-foot">
+                      <span className="jn-kind">
+                        <ion-icon name={icon}></ion-icon>
+                        {busy === n.key ? 'Opening…' : kind}
+                      </span>
+                      {isNew(n.date) && <span className="jn-new">New</span>}
+                      <span className="jn-arrow">
+                        <ion-icon name="chevron-forward-outline"></ion-icon>
+                      </span>
                     </span>
                   </span>
-                </span>
-              </button>
+                </button>
+              </React.Fragment>
             );
           })}
         </div>
+
+        {tab === 'latest' && older.failed && <p className="jn-empty">Could not load older notices.</p>}
+        {tab === 'latest' && (older.more || older.busy) && (
+          <button type="button" className="jn-more" disabled={older.busy} onClick={older.loadMore}>
+            {older.busy ? 'Loading…' : 'Show older notices'}
+          </button>
+        )}
 
         {!list.length && (
           <p className="jn-empty">{state === 'loading' ? 'Loading notices…' : state === 'error' ? 'Could not load the notices.' : 'No notice found.'}</p>

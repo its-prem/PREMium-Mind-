@@ -342,3 +342,32 @@ html[data-theme='dark'] .jn-arrow {
   margin-left: auto;
   object-fit: contain;
 }
+
+/* solid header: the cards no longer show through it while scrolling */
+.jn-page .tl-top {
+  background: #ffffff;
+}
+
+.jn-more {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 13px;
+  border: 1px solid #f3c6c6;
+  border-radius: 14px;
+  background: #fff5f5;
+  color: #c81e1e;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.jn-more:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+html[data-theme='dark'] .jn-more {
+  background: #241516;
+  border-color: #4c2224;
+  color: #fca5a5;
+}

@@ -4,7 +4,8 @@
  *
  * PUBLIC, read-only. Reads the notices from the JUT website and gives them to our website.
  *   GET jut_notices.php            -> { latest: [...], archive: [...] }   (refreshed every 30 minutes)
- *   GET jut_notices.php?file=KEY   -> the PDF of one listed notice, so it opens in our own reader
+ *   GET jut_notices.php?older=1    -> { items, more }: every PDF JUT uploaded, newest first, by page
+ *   GET jut_notices.php?file=KEY   -> the PDF of one listed notice, so it opens in our own reader (&page=N for an older one)
  *
  * ?file= only takes the key of a notice already in the list, never an address from the visitor.
  */
@@ -14,12 +15,22 @@ pm_cors_json(['GET'], true);
 include __DIR__ . '/db_connect.php';
 require_once __DIR__ . '/jut_lib.php';
 
+$older = (int)($_GET['older'] ?? 0);
+if ($older > 0) {
+    $o = pm_jut_older($conn, min($older, 200));
+    echo json_encode($o === null ? ['status' => 'error', 'message' => 'JUT is not answering']
+        : ['status' => 'success', 'items' => $o['items'], 'more' => !empty($o['more'])], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 $data = pm_jut_list($conn);
 
 $key = (string)($_GET['file'] ?? '');
 if ($key !== '') {
     $item = null;
-    foreach (array_merge($data['latest'], $data['archive']) as $n) {
+    $page = (int)($_GET['page'] ?? 0);
+    $known = $page > 0 ? (pm_jut_older($conn, min($page, 200))['items'] ?? []) : array_merge($data['latest'], $data['archive']);
+    foreach ($known as $n) {
         if ($n['key'] === $key) { $item = $n; break; }
     }
     $path = '';

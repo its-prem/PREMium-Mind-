@@ -63,6 +63,7 @@ function pm_jut_get(string $url, int $max, int $timeout): string {
         if ($ca !== '') curl_setopt($ch, CURLOPT_CAINFO, $ca);
     }
     $ok = curl_exec($ch) !== false && (int)curl_getinfo($ch, CURLINFO_HTTP_CODE) === 200;
+    $GLOBALS['pm_jut_http'] = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     if (!$ok) $GLOBALS['pm_jut_why'] = curl_errno($ch) . ': ' . curl_error($ch) . ' (HTTP ' . (int)curl_getinfo($ch, CURLINFO_HTTP_CODE) . ')';
     curl_close($ch);
     return $ok ? $body : '';
@@ -121,6 +122,40 @@ function pm_jut_parse(string $html): array {
     $latest = array_values($latest);
     usort($latest, function ($p, $q) { return strcmp($q['date'], $p['date']); });
     return ['latest' => $latest, 'archive' => array_reverse($archive)];
+}
+
+const JUT_MEDIA = 'https://jutranchi.ac.in/?rest_route=/wp/v2/media&mime_type=application/pdf&per_page=100&_fields=date,title,source_url&page=';
+
+/**
+ * Every PDF JUT ever uploaded, newest first, up to 100 to a page (JUT hides some, so a page is often shorter): how students look further back than the
+ * side boxes. The title is what JUT named the file. Saved per page (page 1 for 30 minutes, older for a day).
+ */
+function pm_jut_older(mysqli $conn, int $page): ?array {
+    $key = 'jut_media_' . $page;
+    $saved = pm_setting_get($conn, $key);
+    if (isset($saved['items']) && time() - (int)$saved['at'] < ($page === 1 ? JUT_KEEP : 86400)) return $saved;
+    $GLOBALS['pm_jut_http'] = 0;
+    $body = pm_jut_get(JUT_MEDIA . $page, 2 * 1048576, 30);
+    $rows = $body === '' ? null : json_decode($body, true);
+    $items = [];
+    $valid = is_array($rows) && (!$rows || isset($rows[0]));
+    if ($valid) {
+        foreach ($rows as $r) {
+            if (empty($r['source_url'])) continue;
+            $title = html_entity_decode((string)($r['title']['rendered'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $title = (string)preg_replace('/[_\-]+/', ' ', $title);
+            $item = pm_jut_item($title !== '' ? $title : 'JUT document', (string)$r['source_url'], (int)strtotime((string)($r['date'] ?? '')));
+            if ($item) $items[] = $item;
+        }
+    }
+    if (!$valid) {
+        if (is_array($saved)) return $saved;
+        // "400" is WordPress saying there is no such page: the end. Anything else is a failure to retry.
+        return $GLOBALS['pm_jut_http'] === 400 ? ['at' => 0, 'items' => [], 'more' => false] : null;
+    }
+    $data = ['at' => time(), 'items' => $items, 'more' => true];
+    pm_setting_set($conn, $key, $data);
+    return $data;
 }
 
 /** The saved list, read again from JUT when it is older than JUT_KEEP (or when $force). */
