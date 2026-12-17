@@ -251,7 +251,8 @@ export async function renderPdfDocument({
   const onScreen = (entry) => {
     const root = scrollArea.getBoundingClientRect();
     const r = entry.wrapper.getBoundingClientRect();
-    return r.bottom >= root.top - 60 && r.top <= root.bottom + 60;
+    // one screen above and below is kept sharp too, so a page is already clear when it scrolls into view
+    return r.bottom >= root.top - root.height && r.top <= root.bottom + root.height;
   };
   // what a page's picture depends on: drawn again only when this changes
   const drawKey = (entry, renderScale, sharp) => [renderScale.toFixed(2), sharp ? 1 : 0, Math.round(entry.wrapper.clientWidth / 8)].join('|');
@@ -399,7 +400,7 @@ export async function renderPdfDocument({
           reRenderZoom();
         }
       }
-    }, 220);
+    }, 90);
   };
 
   let resizeTimer = null;
