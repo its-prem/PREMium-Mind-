@@ -24,6 +24,7 @@ const Profile = lazy(() => import('./pages/Profile.jsx'))
 const Tools = lazy(() => import('./pages/Tools.jsx'))
 const MockTests = lazy(() => import('./pages/MockTests.jsx'))
 const Syllabus = lazy(() => import('./pages/Syllabus.jsx'))
+import SiteSwitch from './components/SiteSwitch.jsx'
 const Notices = lazy(() => import('./pages/Notices.jsx'))
 const AdmitCard = lazy(() => import('./pages/AdmitCard.jsx'))
 const PaymentReturn = lazy(() => import('./pages/PaymentReturn.jsx'))
@@ -92,8 +93,8 @@ createRoot(document.getElementById('root')).render(
             <Route path="/tools" element={<Tools />} />
             <Route path="/mock-tests" element={<MockTests />} />
             <Route path="/payment-return" element={<PaymentReturn />} />
-            <Route path="/notices" element={<Notices />} />
-            <Route path="/admit-card" element={<AdmitCard />} />
+            <Route path="/notices" element={<SiteSwitch flag="noticeBoard"><Notices /></SiteSwitch>} />
+            <Route path="/admit-card" element={<SiteSwitch flag="admitCard"><AdmitCard /></SiteSwitch>} />
             <Route path="/syllabus" element={<Syllabus />} />
             <Route path="/syllabus/:branch" element={<Syllabus />} />
             <Route path="/syllabus/:branch/:subject" element={<Syllabus />} />

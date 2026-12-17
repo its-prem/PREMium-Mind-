@@ -15,7 +15,7 @@ require_once __DIR__ . '/../pm_settings.php';
 pm_admin_require();
 
 function pm_site_defaults(): array {
-    return ['heroImage' => '', 'ant' => true, 'butterfly' => true, 'forceAppUpdate' => false];
+    return ['heroImage' => '', 'ant' => true, 'butterfly' => true, 'forceAppUpdate' => false, 'noticeBoard' => true, 'admitCard' => false];
 }
 function pm_site_load(mysqli $conn): array {
     $cur = pm_setting_get($conn, 'site');
@@ -28,6 +28,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_REQUEST['butterfly']) || pm_in('butterfly', null) !== null) $site['butterfly'] = pm_in_flag('butterfly') === 1;
 
     if (isset($_REQUEST['forceAppUpdate']) || pm_in('forceAppUpdate', null) !== null) $site['forceAppUpdate'] = pm_in_flag('forceAppUpdate') === 1;
+
+    foreach (['noticeBoard', 'admitCard'] as $flag) {
+        if (isset($_REQUEST[$flag]) || pm_in($flag, null) !== null) $site[$flag] = pm_in_flag($flag) === 1;
+    }
 
     $dir = __DIR__ . '/../uploads/thumbnails/';
     $removeOld = function () use (&$site, $dir) {

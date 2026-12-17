@@ -1,7 +1,7 @@
 /** All JUT notices. PDFs and images open inside the app; forms and other sites open as normal links. */
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { noticeDate, noticeFileUrl, useJutNotices, useOlderNotices } from '../lib/jutNotices';
+import { noticeDate, noticeFileUrl, ownFileUrl, useJutNotices, useOlderNotices, useOwnNotices } from '../lib/jutNotices';
 import { goBackOrHome } from '../lib/goBack';
 import NoticeAlerts from '../components/NoticeAlerts';
 import './Tools.css';
@@ -14,6 +14,7 @@ const KIND = {
   drive: ['logo-google', 'Drive file'],
   image: ['image-outline', 'Photo'],
   link: ['open-outline', 'Website'],
+  text: ['notifications-outline', 'Notice'],
 };
 // dated within the last two weeks
 const isNew = (d) => !!d && Date.now() - new Date(`${d}T00:00:00`).getTime() < 14 * 86400000;
@@ -27,6 +28,7 @@ export default function Notices() {
   const navigate = useNavigate();
   const { latest, archive, state } = useJutNotices();
   const older = useOlderNotices();
+  const own = useOwnNotices();
   const [tab, setTab] = useState('latest');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(null); // { name, file | drive | image }
@@ -39,12 +41,18 @@ export default function Notices() {
   }, []);
 
   // "Latest" goes on back in time with JUT's earlier uploads, newest first
-  const all = [...latest, ...older.items.filter((a) => !latest.some((n) => n.key === a.key))].sort((a, b) => b.date.localeCompare(a.date));
+  const all = [...own, ...latest, ...older.items.filter((a) => !latest.some((n) => n.key === a.key))].sort((a, b) => b.date.localeCompare(a.date));
   const list = (tab === 'latest' ? all : archive).filter((n) => n.title.toLowerCase().includes(query.trim().toLowerCase()));
 
   const view = async (n) => {
     if (busy) return;
     const name = n.title;
+    // your own notice with only a message: it opens and closes in the list itself
+    if (n.type === 'text') return;
+    if (n.own && n.type === 'image') {
+      setOpen({ name, image: ownFileUrl(n.key) });
+      return;
+    }
     if (n.type === 'image') {
       setOpen({ name, image: n.url });
       return;
@@ -56,7 +64,7 @@ export default function Notices() {
     setBusy(n.key);
     setError('');
     try {
-      const res = await fetch(noticeFileUrl(n.key, n.page), { mode: 'cors', credentials: 'omit' });
+      const res = await fetch(n.own ? ownFileUrl(n.key) : noticeFileUrl(n.key, n.page), { mode: 'cors', credentials: 'omit' });
       if (!res.ok) throw new Error('failed');
       setOpen({ name, file: await res.blob() });
     } catch {
@@ -74,7 +82,7 @@ export default function Notices() {
         </button>
         <div>
           <h1>Notices</h1>
-          <p>From JUT</p>
+          <p>PREMium Mind and JUT</p>
         </div>
         <img className="jn-brand" src="/small-logo.png" alt="PREMium Mind" />
       </header>
@@ -136,10 +144,12 @@ export default function Notices() {
                   </span>
                   <span className="jn-main">
                     <span className="jn-title">{n.title}</span>
+                    {n.text && <span className="jn-text">{n.text}</span>}
                     <span className="jn-foot">
                       <span className="jn-kind">
                         <ion-icon name={icon}></ion-icon>
                         {busy === n.key ? 'Opening…' : kind}
+                        {n.own && ' | PREMium Mind'}
                       </span>
                       {isNew(n.date) && <span className="jn-new">New</span>}
                       <span className="jn-arrow">

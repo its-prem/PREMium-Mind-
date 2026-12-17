@@ -68,4 +68,25 @@ export function useJutNotices() {
   return { ...data, state };
 }
 
+/** The notices the admin wrote (server/own_notices.php), in the same shape as JUT's. */
+export function useOwnNotices() {
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    let off = false;
+    fetch(`${SITE_API}/own_notices.php`, { mode: 'cors', credentials: 'omit' })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => {
+        if (off || !Array.isArray(d.items)) return;
+        setItems(d.items.map((n) => ({ ...n, key: n.id, own: true, url: n.link, type: n.file || (n.link ? 'link' : 'text') })));
+      })
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, []);
+  return items;
+}
+
+export const ownFileUrl = (id) => `${SITE_API}/own_notices.php?file=${encodeURIComponent(id)}`;
+
 export const noticeDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');

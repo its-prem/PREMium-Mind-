@@ -46,5 +46,7 @@ $site = [
     'ant'       => !isset($siteCfg['ant']) || !empty($siteCfg['ant']),
     'butterfly' => !isset($siteCfg['butterfly']) || !empty($siteCfg['butterfly']),
     'forceAppUpdate' => !empty($siteCfg['forceAppUpdate']),
+    'noticeBoard' => !isset($siteCfg['noticeBoard']) || !empty($siteCfg['noticeBoard']),
+    'admitCard'   => !empty($siteCfg['admitCard']), // off until the admin switches it on
 ];
 echo json_encode(['status' => 'success', 'config' => $cfg, 'blocked' => $blocked, 'site' => $site]);

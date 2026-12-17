@@ -1151,3 +1151,8 @@ button.adm-x-tile {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Notice board tab */
+.adm-nb-card { margin-top: 16px; }
+.adm-nb-card > .adm-btn { margin-top: 14px; }
+.adm-nb-switch { flex-wrap: nowrap; }

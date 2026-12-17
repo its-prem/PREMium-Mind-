@@ -19,6 +19,7 @@ export const TABS = [
   { id: 'syllabus', desc: 'Paste a subject syllabus as text and upload it to the website', label: 'Syllabus', icon: 'book', component: lazy(() => import('./tabs/Syllabus.jsx')) },
   { id: 'ipblock', desc: 'Block a bad IP address from login, payments and PDFs', label: 'IP block', icon: 'lock', component: lazy(() => import('./tabs/IpBlock.jsx')) },
   { id: 'sitelook', desc: 'Change the home page photo and switch the ant and butterfly on or off', label: 'Site look', icon: 'sheet', component: lazy(() => import('./tabs/SiteLook.jsx')) },
+  { id: 'notices', desc: 'Show or hide the notice board and admit card, and add your own notices', label: 'Notice board', icon: 'flag', component: lazy(() => import('./tabs/NoticeBoard.jsx')) },
   { id: 'maintenance', desc: 'Close the website for everyone while you update it', label: 'Maintenance', icon: 'tools', component: lazy(() => import('./tabs/Maintenance.jsx')) },
   { id: 'd2d-pyq', desc: 'Open every D2D PYQ year for a student by Gmail', label: 'D2D PYQ Access', icon: 'lock', component: lazy(() => import('./tabs/D2dAccess.jsx')) },
   { id: 'guide', desc: 'Notes and help', label: 'Guide', icon: 'book', component: lazy(() => import('./tabs/Dashboard.jsx')) },

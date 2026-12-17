@@ -18,6 +18,10 @@ function pm_admit_out(array $data, int $code = 200): void {
     exit;
 }
 
+require_once __DIR__ . '/pm_settings.php';
+$site = pm_setting_get($conn, 'site');
+if (!is_array($site) || empty($site['admitCard'])) pm_admit_out(['status' => 'error', 'message' => 'Admit card is closed right now.'], 403);
+
 $in = json_decode((string)file_get_contents('php://input', false, null, 0, 500), true);
 $reg = (string)($in['reg'] ?? '');
 $sem = (int)($in['sem'] ?? 0);
