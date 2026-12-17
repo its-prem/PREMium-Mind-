@@ -1,0 +1,57 @@
+.jn-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 18px 0 4px;
+  padding: 14px 16px;
+  text-align: left;
+  background: #ffffff;
+  border: 1px solid #f0d4d4;
+  border-left: 5px solid #dc2626;
+  border-radius: 16px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
+  cursor: pointer;
+  font: inherit;
+  color: #0f172a;
+}
+.jn-card img {
+  flex: none;
+  object-fit: contain;
+  border-radius: 50%;
+}
+.jn-card-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.jn-card-text b {
+  font-size: 1.05rem;
+}
+.jn-card-text small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #475569;
+  font-size: 0.82rem;
+}
+.jn-card-text em {
+  font-style: normal;
+  font-size: 0.72rem;
+  color: #dc2626;
+  font-weight: 700;
+}
+.jn-card ion-icon {
+  flex: none;
+  color: #94a3b8;
+}
+html[data-theme='dark'] .jn-card {
+  background: #17171c;
+  border-color: #2a2a33;
+  border-left-color: #dc2626;
+  color: #e5e7eb;
+}
+html[data-theme='dark'] .jn-card-text small {
+  color: #9ca3af;
+}

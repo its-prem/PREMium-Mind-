@@ -17,7 +17,7 @@ const SIZE = 46;
 const CRUISE_SPEED = 70; // px per second
 const FLEE_SPEED = 260;
 const FLEE_RADIUS = 80; // mouse closer than this scares it
-const HIDE_ON = ['/watch', '/resume-editor', '/tools', '/mock-tests', '/syllabus', '/payment-return'];
+const HIDE_ON = ['/watch', '/resume-editor', '/tools', '/mock-tests', '/syllabus', '/notices', '/payment-return'];
 
 const rand = (min, max) => min + Math.random() * (max - min);
 

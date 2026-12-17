@@ -26,3 +26,9 @@
     max-width: none;
   }
 }
+.sv-root .sv-image {
+  display: block;
+  width: min(100%, 900px);
+  height: auto;
+  margin: 0 auto;
+}

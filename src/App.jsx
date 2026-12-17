@@ -13,6 +13,7 @@ import Navbar from './components/Navbar';
 const Sidebar = lazy(() => import('./components/Sidebar'));
 const Footer = lazy(() => import('./components/Footer'));
 import Store from './components/Store';
+import JutNoticeCard from './components/JutNoticeCard';
 import { ResumeScaled, SAMPLE_RESUME } from './components/ResumeDocument';
 import { usePurchases } from './lib/purchases';
 import { useCatalog } from './lib/catalog';
@@ -342,6 +343,8 @@ export default function App() {
           </div>
         </div>
       </section>
+
+      <JutNoticeCard />
 
       {/* ================= STORE SECTION ================= */}
       <section

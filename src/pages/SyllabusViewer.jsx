@@ -14,12 +14,12 @@ const readDark = () => {
   }
 };
 
-/** Props: name, file (Blob of an uploaded PDF) or driveId (Google Drive file), onClose. */
-export default function SyllabusViewer({ name, file, driveId, onClose }) {
+/** Props: name, file (Blob of an uploaded PDF) or driveId (Google Drive file) or image (address), backLabel, onClose. */
+export default function SyllabusViewer({ name, file, driveId, image, backLabel = 'Syllabus', onClose }) {
   const scrollRef = useRef(null);
   const pagesRef = useRef(null);
   const [dark, setDark] = useState(readDark);
-  const [status, setStatus] = useState(driveId ? 'ready' : 'loading');
+  const [status, setStatus] = useState(file ? 'loading' : 'ready');
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -83,11 +83,11 @@ export default function SyllabusViewer({ name, file, driveId, onClose }) {
     <div className={`rd-root sv-root${dark ? ' is-dark' : ''}`} role="dialog" aria-modal="true" aria-label={name} onContextMenu={(e) => e.preventDefault()}>
       <header className="rd-header">
         <div className="rd-header-start">
-          <button type="button" className="rd-back" aria-label="Back to the syllabus" onClick={onClose}>
+          <button type="button" className="rd-back" aria-label={`Back to ${backLabel}`} onClick={onClose}>
             <span className="rd-back-icon" aria-hidden="true">
               <ion-icon name="chevron-back-outline"></ion-icon>
             </span>
-            <span>Syllabus</span>
+            <span>{backLabel}</span>
           </button>
         </div>
         <div className="rd-brand">
@@ -111,6 +111,10 @@ export default function SyllabusViewer({ name, file, driveId, onClose }) {
       {driveId ? (
         // no "allow-popups": Drive cannot open a new window, so the student stays inside the app
         <iframe className="sv-frame" src={`https://drive.google.com/file/d/${driveId}/preview`} title={name} sandbox="allow-scripts allow-same-origin allow-forms" />
+      ) : image ? (
+        <div className="rd-scroll">
+          <img className="sv-image" src={image} alt={name} />
+        </div>
       ) : (
         <div className="rd-scroll" ref={scrollRef}>
           <div className="rd-pages" ref={pagesRef} />

@@ -30,3 +30,24 @@ self.addEventListener('fetch', (e) => {
     );
   }
 });
+
+/* New JUT notice: the push has no text, so ask the server what it is (server/jut_push.php). */
+self.addEventListener('push', (e) => {
+  e.waitUntil(
+    fetch('https://premind.diplomawallah.in/jut_push.php?latest=1', { cache: 'no-store' })
+      .then((r) => r.json())
+      .catch(() => ({}))
+      .then((d) =>
+        self.registration.showNotification(d.count > 1 ? `${d.count} new JUT notices` : 'New JUT notice', {
+          body: d.title || 'Open to read it.',
+          icon: '/jut-logo.png',
+          tag: 'jut-notice',
+          renotify: true,
+        })
+      )
+  );
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.openWindow('/notices'));
+});
