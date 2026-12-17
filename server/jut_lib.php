@@ -9,6 +9,36 @@ const JUT_PAGE = 'https://jutranchi.ac.in/?page_id=1113';
 const JUT_KEEP = 1800;              // seconds before the page is read again
 const JUT_MAX  = 30 * 1048576;      // biggest file we copy
 
+/**
+ * jutranchi.ac.in sends only its own certificate, not the GoDaddy one between it and the trusted root,
+ * so a Linux server refuses it. This adds that missing certificate to a copy of the server's trusted
+ * list (the check stays ON). Returns the path of that list, or '' to use the normal one.
+ */
+function pm_jut_ca(): string {
+    $file = __DIR__ . '/uploads/notices/jut_ca.pem';
+    if (is_file($file) && time() - filemtime($file) < 30 * 86400) return $file;
+    $system = '';
+    $places = [(string)ini_get('curl.cainfo'), openssl_get_cert_locations()['default_cert_file'] ?? '',
+        '/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt'];
+    foreach ($places as $p) {
+        if ($p !== '' && @is_readable($p)) { $system = $p; break; }
+    }
+    if ($system === '') return '';
+    // the address written inside JUT's certificate (plain http, so what comes back is checked below)
+    $ch = curl_init('http://certificates.godaddy.com/repository/gdig2.crt');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 20]);
+    $raw = (string)curl_exec($ch);
+    curl_close($ch);
+    if ($raw === '' || strlen($raw) > 20000) return '';
+    $pem = strpos($raw, '-----BEGIN') !== false ? $raw
+        : "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($raw), 64, "\n") . "-----END CERTIFICATE-----\n";
+    // accept it only if a root the server already trusts has signed it
+    if (openssl_x509_checkpurpose($pem, X509_PURPOSE_ANY, [$system]) !== true) return '';
+    $dir = dirname($file);
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) return '';
+    return @file_put_contents($file, file_get_contents($system) . "\n" . $pem, LOCK_EX) !== false ? $file : '';
+}
+
 /** Downloads an https address into a string. Returns '' when it fails or is too big. */
 function pm_jut_get(string $url, int $max, int $timeout): string {
     if (!function_exists('curl_init')) return '';
@@ -28,7 +58,12 @@ function pm_jut_get(string $url, int $max, int $timeout): string {
             return strlen($chunk);
         },
     ]);
+    if (preg_match('~^https://(?:www\.)?jutranchi\.ac\.in/~i', $url)) {
+        $ca = pm_jut_ca();
+        if ($ca !== '') curl_setopt($ch, CURLOPT_CAINFO, $ca);
+    }
     $ok = curl_exec($ch) !== false && (int)curl_getinfo($ch, CURLINFO_HTTP_CODE) === 200;
+    if (!$ok) $GLOBALS['pm_jut_why'] = curl_errno($ch) . ': ' . curl_error($ch) . ' (HTTP ' . (int)curl_getinfo($ch, CURLINFO_HTTP_CODE) . ')';
     curl_close($ch);
     return $ok ? $body : '';
 }
@@ -92,13 +127,16 @@ function pm_jut_parse(string $html): array {
 function pm_jut_list(mysqli $conn, bool $force = false): array {
     $data = pm_setting_get($conn, 'jut_notices');
     $data = is_array($data) ? $data : ['at' => 0, 'latest' => [], 'archive' => []];
-    if (!$force && time() - (int)$data['at'] <= JUT_KEEP) return $data;
+    $empty = empty($data['latest']) && empty($data['archive']);
+    // an empty list is tried again after a minute, a filled one after JUT_KEEP
+    if (!$force && time() - (int)$data['at'] <= ($empty ? 60 : JUT_KEEP)) return $data;
     $html = pm_jut_get(JUT_PAGE, 3 * 1048576, 20);
     $new = $html !== '' ? pm_jut_parse($html) : ['latest' => [], 'archive' => []];
     if ($new['latest'] || $new['archive']) {
         $data = ['at' => time()] + $new;
     } else {
-        $data['at'] = time() - JUT_KEEP + 300; // JUT is down: keep the old list, try again in 5 minutes
+        $data['at'] = $empty ? time() : time() - JUT_KEEP + 300; // JUT is down: keep the old list, try again soon
+        $data['why'] = (string)($GLOBALS['pm_jut_why'] ?? 'page read, but no notices found in it');
     }
     pm_setting_set($conn, 'jut_notices', $data);
     return $data;

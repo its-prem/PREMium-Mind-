@@ -67,7 +67,7 @@ export default function Notices() {
           <h1>Notices</h1>
           <p>From JUT</p>
         </div>
-        <img className="jn-brand" src="/PM-LOGO-TEXT.png" alt="PREMium Mind" />
+        <img className="jn-brand" src="/small-logo.png" alt="PREMium Mind" />
       </header>
 
       <main className="tl-wrap">

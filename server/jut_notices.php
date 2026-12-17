@@ -48,4 +48,6 @@ if ($key !== '') {
     exit;
 }
 
-echo json_encode(['status' => 'success', 'latest' => $data['latest'], 'archive' => $data['archive']], JSON_UNESCAPED_UNICODE);
+$out = ['status' => 'success', 'latest' => $data['latest'], 'archive' => $data['archive']];
+if (!$data['latest'] && !$data['archive'] && !empty($data['why'])) $out['why'] = $data['why']; // why the list is empty
+echo json_encode($out, JSON_UNESCAPED_UNICODE);

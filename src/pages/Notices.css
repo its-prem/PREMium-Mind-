@@ -330,20 +330,15 @@ html[data-theme='dark'] .jn-arrow {
   color: #e5e7eb;
 }
 
-/* the wide PREMium Mind logo in the header */
+/* the PREMium Mind badge in the header */
 .jn-page .tl-top > div {
   flex: 1;
   min-width: 0;
 }
 .jn-brand {
   flex: none;
-  width: clamp(128px, 36vw, 190px);
-  height: auto;
+  width: auto;
+  height: 58px;
   margin-left: auto;
   object-fit: contain;
-}
-html[data-theme='dark'] .jn-brand {
-  padding: 4px 8px;
-  border-radius: 10px;
-  background: #ffffff;
 }
