@@ -256,19 +256,17 @@ function BranchPdfs({ sem, branchId }) {
   const view = async (b) => {
     if (busy) return;
     const name = `${b.title} · ${semesterName(sem)}`;
-    if (drive[keyOf(b)]) {
-      setError('');
-      setOpen({ drive: drive[keyOf(b)], name });
-      return;
-    }
     setBusy(b.id);
     setError('');
+    const driveId = drive[keyOf(b)];
     try {
       const res = await fetch(syllabusPdfUrl(keyOf(b)), { mode: 'cors', credentials: 'omit' });
       if (!res.ok) throw new Error('failed');
       setOpen({ file: await res.blob(), name });
     } catch {
-      setError('Could not open the PDF. Check your internet and try again.');
+      // a Drive file our server could not copy still opens with Drive's own preview
+      if (driveId) setOpen({ drive: driveId, name });
+      else setError('Could not open the PDF. Check your internet and try again.');
     }
     setBusy('');
   };

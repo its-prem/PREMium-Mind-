@@ -27,7 +27,7 @@ try {
   /* no cache */
 }
 export const getSyllabusDrive = () => drive;
-export const syllabusPdfUrl = (branch) => `${SITE_API}/syllabus.php?pdf=${encodeURIComponent(branch)}&v=${pdfs[branch] || 0}`;
+export const syllabusPdfUrl = (branch) => `${SITE_API}/syllabus.php?pdf=${encodeURIComponent(branch)}&v=${encodeURIComponent(pdfs[branch] || drive[branch] || 0)}`;
 
 const notify = () => listeners.forEach((fn) => fn());
 
