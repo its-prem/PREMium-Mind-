@@ -39,7 +39,7 @@ export default function JutNoticeCard() {
       <button type="button" className="jn-card jn-admit" onClick={() => navigate('/ekalyan-help')}>
         <span className="jn-card-text">
           <b>Scholarship (eKalyan)</b>
-          <small>Login help and how to see your status</small>
+          <small>See your scholarship status with an OTP</small>
         </span>
         <ion-icon name="chevron-forward-outline"></ion-icon>
       </button>

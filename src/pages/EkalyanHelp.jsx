@@ -1,6 +1,6 @@
 /**
- * eKalyan help: a guide for students who have trouble logging in to the scholarship site.
- * This is NOT the official site and never asks for an ID or password; the button opens the real eKalyan login.
+ * eKalyan status: the student asks for the OTP eKalyan sends to their own mobile and sees the application status here.
+ * This is NOT the official site and never asks for a password.
  */
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -8,27 +8,6 @@ import { SITE_API } from '../lib/api';
 import { goBack } from '../lib/goBack';
 import './Tools.css';
 import './EkalyanHelp.css';
-
-const LOGIN_URL = 'https://ekalyan.cgg.gov.in/student.do';
-const NOTE_KEY = 'pm_ekalyan_id';
-
-const STEPS = [
-  { t: 'Open the login page', d: 'Tap the button above. On the page choose "Track" (ट्रैक करें), not "Apply" or "Edit".' },
-  { t: 'Choose how to enter', d: 'Pick "Password" if you remember it. Pick "OTP" if you forgot the password: the OTP goes to the mobile number given in your application.' },
-  { t: 'Type your User ID', d: 'Type it exactly as you saved it. Do not add a space before or after it.' },
-  { t: 'Fill the captcha', d: 'Type the letters or numbers shown. If it is hard to read, tap the refresh icon next to it for a new one.' },
-  { t: 'Tap Submit and look at your status', d: 'After login your application status is shown on the page.' },
-];
-
-const FIXES = [
-  { t: 'I forgot my password', d: 'On the login page choose OTP instead of Password. The OTP comes on the registered mobile number. After login, set a new password from the options on the page.' },
-  { t: 'I forgot my User ID', d: 'Look in the SMS or print-out you got when you applied. If you cannot find it, ask your college office: they can see your application.' },
-  { t: 'OTP is not coming', d: 'Wait 2 minutes and try once more. Check the SMS spam folder, and that the phone has network. The OTP goes to the mobile number in your application, which may be an old number. Your college office can tell you which number it is.' },
-  { t: 'Captcha says wrong', d: 'Tap the refresh icon and type the new captcha. Letters can be capital or small, type them exactly as shown. Do not keep the page open for a long time: the captcha expires.' },
-  { t: 'The site is slow or does not open', d: 'The site is busy in the daytime, near last dates especially. Try early in the morning or late at night. Use the same phone or laptop for the whole login and do not press Submit again and again.' },
-  { t: 'It says wrong ID or password again and again', d: 'Stop after 3 tries so the account is not locked. Then use the OTP option, or ask your college office to check the ID.' },
-  { t: 'My status looks stuck', d: 'Most of the time your college has to verify the application first. Ask your college scholarship office whether they have verified it. Keep your application number with you when you ask.' },
-];
 
 /** mobile -> OTP -> status; the OTP is the one eKalyan sends to the student's own mobile, a password is never asked */
 function StatusCheck() {
@@ -109,7 +88,7 @@ function StatusCheck() {
       }}
       noValidate
     >
-      <h3>See your status here</h3>
+      <h3>See your status</h3>
       <p>Use the mobile number you gave in your scholarship application. eKalyan sends an OTP to it. We never ask for a password, and nothing is saved.</p>
       <input inputMode="numeric" maxLength={10} placeholder="Mobile number" value={mobile} readOnly={!!token} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))} />
       {token && <input inputMode="numeric" maxLength={8} placeholder="OTP" value={otp} autoFocus onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />}
@@ -128,30 +107,11 @@ function StatusCheck() {
 
 export default function EkalyanHelp() {
   const navigate = useNavigate();
-  const [note, setNote] = useState(() => {
-    try {
-      return localStorage.getItem(NOTE_KEY) || '';
-    } catch {
-      return '';
-    }
-  });
-  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    document.title = 'eKalyan Login Help | PREMium Mind';
+    document.title = 'eKalyan Status | PREMium Mind';
     window.scrollTo(0, 0);
   }, []);
-
-  const save = (e) => {
-    e.preventDefault();
-    try {
-      if (note.trim()) localStorage.setItem(NOTE_KEY, note.trim());
-      else localStorage.removeItem(NOTE_KEY);
-      setSaved(true);
-    } catch {
-      /* storage blocked */
-    }
-  };
 
   return (
     <div className="tl-page">
@@ -160,8 +120,8 @@ export default function EkalyanHelp() {
           <ion-icon name="arrow-back-outline"></ion-icon>
         </button>
         <div>
-          <h1>eKalyan Help</h1>
-          <p>Scholarship login and status</p>
+          <h1>eKalyan Status</h1>
+          <p>Scholarship application</p>
         </div>
         <img className="tl-logo" src="/small-logo.png" alt="" />
       </header>
@@ -169,55 +129,9 @@ export default function EkalyanHelp() {
       <main className="tl-wrap">
         <section className="ek-hero">
           <h2>Check your scholarship status</h2>
-          <p>See it here with an OTP, or follow the steps below if it does not work.</p>
-          <a className="ek-open" href={LOGIN_URL} target="_blank" rel="noopener noreferrer">
-            Open eKalyan login
-            <ion-icon name="open-outline"></ion-icon>
-          </a>
-          <small>This is a guide by PREMium Mind, not the official eKalyan site. We never ask for your password.</small>
+          <small>This is a PREMium Mind page, not the official eKalyan site. We never ask for your password.</small>
         </section>
-
         <StatusCheck />
-
-        <section className="ek-block">
-          <h3>Steps to see your status</h3>
-          <ol className="ek-steps">
-            {STEPS.map((s) => (
-              <li key={s.t}>
-                <b>{s.t}</b>
-                <span>{s.d}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="ek-block">
-          <h3>Problems and what to do</h3>
-          {FIXES.map((f) => (
-            <details key={f.t} className="ek-fix">
-              <summary>{f.t}</summary>
-              <p>{f.d}</p>
-            </details>
-          ))}
-        </section>
-
-        <form className="ek-block ek-note" onSubmit={save}>
-          <h3>Remember my User ID</h3>
-          <p>Saved only on this phone. Never write your password here.</p>
-          <input
-            value={note}
-            onChange={(e) => {
-              setNote(e.target.value);
-              setSaved(false);
-            }}
-            placeholder="Your eKalyan User ID"
-            autoComplete="off"
-            maxLength={40}
-          />
-          <button type="submit" className="ek-save">
-            {saved ? 'Saved' : 'Save on this phone'}
-          </button>
-        </form>
       </main>
     </div>
   );
