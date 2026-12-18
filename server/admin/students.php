@@ -98,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $st->execute();
         $act = $st->get_result()->fetch_assoc();
         $st->close();
-        $st = $conn->prepare('SELECT ip, hits, first_seen, last_seen FROM pm_user_ips WHERE email = ? ORDER BY last_seen DESC LIMIT 30');
+        $st = $conn->prepare('SELECT ip, hits, first_seen, last_seen FROM pm_user_ips WHERE email = ? ORDER BY last_seen DESC LIMIT 100');
         $st->bind_param('s', $email);
         $st->execute();
         $ips = pm_rows($st->get_result());
@@ -168,7 +168,7 @@ $sql = 'SELECT u.id, u.name, u.email, u.phone, u.is_active, u.created_at, GROUP_
                  (SELECT TIMESTAMPDIFF(SECOND, a.last_seen, NOW()) FROM pm_user_activity a WHERE a.email COLLATE utf8mb4_general_ci = CONVERT(u.email USING utf8mb4) COLLATE utf8mb4_general_ci LIMIT 1) AS seen_ago,
                  (SELECT a.last_ip FROM pm_user_activity a WHERE a.email COLLATE utf8mb4_general_ci = CONVERT(u.email USING utf8mb4) COLLATE utf8mb4_general_ci LIMIT 1) AS last_ip,
                  (SELECT a.last_ua FROM pm_user_activity a WHERE a.email COLLATE utf8mb4_general_ci = CONVERT(u.email USING utf8mb4) COLLATE utf8mb4_general_ci LIMIT 1) AS last_ua,
-                 (SELECT COUNT(*) FROM pm_user_ips i WHERE i.email COLLATE utf8mb4_general_ci = CONVERT(u.email USING utf8mb4) COLLATE utf8mb4_general_ci AND i.last_seen > DATE_SUB(NOW(), INTERVAL 30 DAY)) AS ip_count,
+                 (SELECT COUNT(DISTINCT IF(INSTR(i.ip, ':') > 0, SUBSTRING_INDEX(i.ip, ':', 3), i.ip)) FROM pm_user_ips i WHERE i.email COLLATE utf8mb4_general_ci = CONVERT(u.email USING utf8mb4) COLLATE utf8mb4_general_ci AND i.last_seen > DATE_SUB(NOW(), INTERVAL 30 DAY)) AS ip_count,
                  (SELECT COUNT(*) FROM pm_blocked_users b WHERE b.email COLLATE utf8mb4_general_ci = CONVERT(u.email USING utf8mb4) COLLATE utf8mb4_general_ci) AS is_blocked,
                  (SELECT b.reason FROM pm_blocked_users b WHERE b.email COLLATE utf8mb4_general_ci = CONVERT(u.email USING utf8mb4) COLLATE utf8mb4_general_ci LIMIT 1) AS block_reason
           FROM users u LEFT JOIN user_courses uc ON uc.user_email = u.email '

@@ -40,6 +40,72 @@ export function SeenLine({ s }) {
   );
 }
 
+/**
+ * A phone on mobile data gets a new random IPv6 address every few hours, so one student can show 30 addresses.
+ * Addresses that share the first 3 parts (the network of the phone company) are one group; an IPv4 address is its own group.
+ */
+export function groupIps(ips) {
+  const map = new Map();
+  ips.forEach((r) => {
+    const ip = String(r.ip || '');
+    const key = ip.includes(':') ? `${ip.split(':').slice(0, 3).join(':')}::/48` : ip;
+    let g = map.get(key);
+    if (!g) {
+      g = { key, v6: ip.includes(':'), rows: [], hits: 0, last_seen: r.last_seen };
+      map.set(key, g);
+    }
+    g.rows.push(r);
+    g.hits += Number(r.hits) || 0;
+    if (String(r.last_seen) > String(g.last_seen)) g.last_seen = r.last_seen;
+  });
+  return [...map.values()].sort((a, b) => String(b.last_seen).localeCompare(String(a.last_seen)));
+}
+
+/** one network: a single address shows as one row, a group opens with a dropdown */
+function IpGroup({ g, onBlock }) {
+  const [open, setOpen] = useState(false);
+  if (g.rows.length === 1) {
+    const r = g.rows[0];
+    return (
+      <div className="adm-tog">
+        <span>
+          <b>{r.ip}</b> <span className="adm-muted small">· {r.hits}× · {fmtDate(r.last_seen)}</span>
+        </span>
+        <button type="button" className="adm-btn ghost small" onClick={() => onBlock(r.ip)}>
+          Block IP
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="adm-ipgrp">
+      <button type="button" className="adm-ipgrp-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span>
+          <b>{g.key}</b>
+          <span className="adm-muted small">
+            {' '}· {g.rows.length} addresses · {g.hits}× · {fmtDate(g.last_seen)}
+          </span>
+        </span>
+        <span className={`adm-ipgrp-arrow${open ? ' open' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="adm-ipgrp-body">
+          {g.rows.map((r) => (
+            <div key={r.ip} className="adm-tog">
+              <span>
+                <b>{r.ip}</b> <span className="adm-muted small">· {r.hits}× · {fmtDate(r.last_seen)}</span>
+              </span>
+              <button type="button" className="adm-btn ghost small" onClick={() => onBlock(r.ip)}>
+                Block IP
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** inside the Manage popup: activity + the block buttons */
 export function ActivityPanel({ student, toast, confirm, onChanged }) {
   const [info, setInfo] = useState(null);
@@ -106,8 +172,8 @@ export function ActivityPanel({ student, toast, confirm, onChanged }) {
 
   const blocked = info ? !!info.blocked : Number(student.is_blocked) === 1;
   const act = info?.activity;
-  const ips = info?.ips || [];
-  const many = ips.length >= 3;
+  const groups = groupIps(info?.ips || []);
+  const many = groups.length >= 3; // one phone makes many IPv6 addresses on one network: count networks, not addresses
 
   return (
     <div className="adm-activity">
@@ -131,20 +197,13 @@ export function ActivityPanel({ student, toast, confirm, onChanged }) {
 
       {many && (
         <div className="adm-chip warn" style={{ margin: '8px 0', whiteSpace: 'normal' }}>
-          {ips.length} different addresses: this account may be shared with other people.
+          {groups.length} different networks: this account may be shared with other people.
         </div>
       )}
-      {ips.length > 0 && (
+      {groups.length > 0 && (
         <div style={{ marginTop: 6 }}>
-          {ips.map((r) => (
-            <div key={r.ip} className="adm-tog">
-              <span>
-                <b>{r.ip}</b> <span className="adm-muted small">· {r.hits}× · {fmtDate(r.last_seen)}</span>
-              </span>
-              <button type="button" className="adm-btn ghost small" onClick={() => blockIp(r.ip)}>
-                Block IP
-              </button>
-            </div>
+          {groups.map((g) => (
+            <IpGroup key={g.key} g={g} onBlock={blockIp} />
           ))}
         </div>
       )}

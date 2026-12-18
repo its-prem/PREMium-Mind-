@@ -1156,3 +1156,34 @@ button.adm-x-tile {
 .adm-nb-card { margin-top: 16px; }
 .adm-nb-card > .adm-btn { margin-top: 14px; }
 .adm-nb-switch { flex-wrap: nowrap; }
+
+/* Student activity: IPv6 addresses of one network grouped in a dropdown */
+.adm-ipgrp { margin: 2px 0; border-bottom: 1px solid var(--a-line-soft); }
+.adm-ipgrp-head {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 2px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--a-text-soft);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.adm-ipgrp-arrow {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+.adm-ipgrp-arrow.open { transform: rotate(-135deg); }
+.adm-ipgrp-body { padding: 0 0 6px 10px; border-left: 2px solid var(--a-line-soft); }
