@@ -27,6 +27,7 @@ const Syllabus = lazy(() => import('./pages/Syllabus.jsx'))
 import SiteSwitch from './components/SiteSwitch.jsx'
 const Notices = lazy(() => import('./pages/Notices.jsx'))
 const AdmitCard = lazy(() => import('./pages/AdmitCard.jsx'))
+const EkalyanHelp = lazy(() => import('./pages/EkalyanHelp.jsx'))
 const PaymentReturn = lazy(() => import('./pages/PaymentReturn.jsx'))
 // Login pulls in the Firebase SDK, so it is loaded only when /login is opened.
 const Login = lazy(() => import('./pages/Login.jsx'))
@@ -94,6 +95,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/mock-tests" element={<MockTests />} />
             <Route path="/payment-return" element={<PaymentReturn />} />
             <Route path="/notices" element={<SiteSwitch flag="noticeBoard"><Notices /></SiteSwitch>} />
+            <Route path="/ekalyan-help" element={<EkalyanHelp />} />
             <Route path="/admit-card" element={<SiteSwitch flag="admitCard"><AdmitCard /></SiteSwitch>} />
             <Route path="/syllabus" element={<Syllabus />} />
             <Route path="/syllabus/:branch" element={<Syllabus />} />
