@@ -9,11 +9,13 @@ import { goBack } from '../lib/goBack';
 import './Tools.css';
 import './EkalyanHelp.css';
 
-/** mobile -> OTP -> status; the OTP is the one eKalyan sends to the student's own mobile, a password is never asked */
+/** mobile -> OTP -> academic year -> status. The OTP is the one eKalyan sends to the student's own mobile; a password is never asked */
 function StatusCheck() {
   const [mobile, setMobile] = useState('');
   const [otp, setOtp] = useState('');
   const [token, setToken] = useState('');
+  const [years, setYears] = useState(null); // set once the OTP is right
+  const [year, setYear] = useState('');
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +38,14 @@ function StatusCheck() {
     try {
       const d = await call(body);
       if (d.status === 'success') done(d);
-      else setError(d.message || 'Something went wrong.');
+      else {
+        setError(d.message || 'Something went wrong.');
+        if (/^(The OTP|Your session)/.test(d.message || '') && years) {
+          setYears(null); // the session is over: start again from the mobile number
+          setToken('');
+          setResult(null);
+        }
+      }
     } catch {
       setError('Could not reach the server. Check your internet and try again.');
     }
@@ -44,64 +53,106 @@ function StatusCheck() {
   };
 
   const reset = () => {
+    if (token) call({ action: 'end', token }).catch(() => {});
     setToken('');
     setOtp('');
+    setYears(null);
+    setYear('');
     setResult(null);
     setError('');
   };
 
-  if (result) {
-    return (
-      <section className="ek-block">
-        <h3>Your status</h3>
-        {result.tables.map((rows, i) => (
-          <div className="ek-table" key={i}>
-            {rows.map((cells, r) => (
-              <div className={r === 0 ? 'ek-row head' : 'ek-row'} key={r}>
-                {cells.map((c, k) => (
-                  <span key={k}>{c}</span>
-                ))}
-              </div>
-            ))}
-          </div>
-        ))}
-        {!result.tables.length && <p className="ek-text">{result.text || 'eKalyan showed no application for this number.'}</p>}
-        <button type="button" className="ek-link" onClick={reset}>
-          Check again
-        </button>
-      </section>
-    );
-  }
+  const submit = (e) => {
+    e.preventDefault();
+    if (!token) {
+      if (!/^[6-9]\d{9}$/.test(mobile)) return setError('Enter your 10 digit mobile number.');
+      return run({ action: 'send', mobile }, (d) => setToken(d.token));
+    }
+    if (!years) {
+      if (!/^\d{4,8}$/.test(otp)) return setError('Enter the OTP you received.');
+      return run({ action: 'verify', token, otp }, (d) => {
+        setYears(d.years?.length ? d.years : []);
+        setYear(d.years?.[0] || '');
+      });
+    }
+    if (!year) return setError('Choose the academic year.');
+    return run({ action: 'status', token, year }, setResult);
+  };
+
+  const step = !token ? 'mobile' : !years ? 'otp' : 'year';
 
   return (
-    <form
-      className="ek-block ek-check"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!token) {
-          if (!/^[6-9]\d{9}$/.test(mobile)) return setError('Enter your 10 digit mobile number.');
-          run({ action: 'send', mobile }, (d) => setToken(d.token));
-        } else {
-          if (!/^\d{4,8}$/.test(otp)) return setError('Enter the OTP you received.');
-          run({ action: 'verify', token, otp }, setResult);
-        }
-      }}
-      noValidate
-    >
-      <h3>See your status</h3>
-      <p>Use the mobile number you gave in your scholarship application. eKalyan sends an OTP to it. We never ask for a password, and nothing is saved.</p>
-      <input inputMode="numeric" maxLength={10} placeholder="Mobile number" value={mobile} readOnly={!!token} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))} />
-      {token && <input inputMode="numeric" maxLength={8} placeholder="OTP" value={otp} autoFocus onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />}
-      {error && <p className="ek-error" role="alert">{error}</p>}
-      <button type="submit" className="ek-save" disabled={busy}>
-        {busy ? 'Please wait…' : token ? 'Show my status' : 'Send OTP'}
-      </button>
-      {token && (
-        <button type="button" className="ek-link" onClick={reset}>
-          Use another number
+    <>
+      <form className="ek-block ek-check" onSubmit={submit} noValidate>
+        <h3>See your status</h3>
+        {step === 'mobile' && <p>Use the mobile number you gave in your scholarship application. eKalyan sends an OTP to it. We never ask for a password, and nothing is saved.</p>}
+        {step !== 'year' && (
+          <input inputMode="numeric" maxLength={10} placeholder="Mobile number" value={mobile} readOnly={step !== 'mobile'} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))} />
+        )}
+        {step === 'otp' && <input inputMode="numeric" maxLength={8} placeholder="OTP" value={otp} autoFocus onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />}
+        {step === 'year' && (
+          <label className="ek-year">
+            Academic year
+            <select value={year} onChange={(e) => setYear(e.target.value)}>
+              <option value="">Select year</option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {error && <p className="ek-error" role="alert">{error}</p>}
+        <button type="submit" className="ek-save" disabled={busy}>
+          {busy ? 'Please wait…' : step === 'mobile' ? 'Send OTP' : step === 'otp' ? 'Verify OTP' : 'Show my status'}
         </button>
+        {step !== 'mobile' && (
+          <button type="button" className="ek-link" onClick={reset}>
+            {step === 'year' ? 'Finish and clear' : 'Use another number'}
+          </button>
+        )}
+      </form>
+
+      {result && (
+        <section className="ek-block">
+          <h3>Status for {result.year}</h3>
+          {result.empty ? (
+            <p className="ek-text">eKalyan has no application for you in {result.year}. Try another year.</p>
+          ) : (
+            <>
+              {result.state.map(([label, value]) => (
+                <div className="ek-state" key={label}>
+                  <small>{label}</small>
+                  <b>{value}</b>
+                </div>
+              ))}
+              <dl className="ek-details">
+                {result.details.map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {result.docs.length > 0 && (
+                <>
+                  <h4>Documents</h4>
+                  <ul className="ek-docs">
+                    {result.docs.map(([name, there]) => (
+                      <li key={name} className={there ? 'yes' : 'no'}>
+                        <span>{name}</span>
+                        <em>{there ? 'Uploaded' : 'Not uploaded'}</em>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+        </section>
       )}
-    </form>
+    </>
   );
 }
 

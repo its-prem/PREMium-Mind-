@@ -5,9 +5,11 @@
  * Shows a student's eKalyan application status on our page. The student logs in with the one-time OTP that eKalyan sends
  * to their own mobile, exactly as on the eKalyan site. A password is NEVER accepted here.
  *   POST {action:'send',   mobile}              -> { status:'success', token, message }
- *   POST {action:'verify', token, otp}          -> { status:'success', tables:[[[cell,...],...]], text } | { status:'error', message }
+ *   POST {action:'verify', token, otp}          -> { status:'success', years:['2025-26',...] } | { status:'error', message }
+ *   POST {action:'status', token, year}         -> { status:'success', details, state, docs } | { status:'success', empty:true }
+ *   POST {action:'end',    token}               -> forgets the session at once
  * Nothing is stored or logged: the mobile number and the OTP are used for this one call only, the eKalyan session
- * lives in a temporary file for at most 10 minutes and is deleted when the status has been read.
+ * lives in a temporary file for at most 10 minutes (it is deleted when the student taps "Check again", or after 15 minutes).
  * The number of tries is limited per address and per mobile, so this cannot be used to send OTP messages to other people.
  */
 require_once __DIR__ . '/pm_cors.php';
@@ -109,6 +111,7 @@ if ($action === 'verify') {
         pm_ek_out(['status' => 'error', 'message' => 'The OTP time is over. Please start again.'], 410);
     }
     $mobile = (string)file_get_contents($jar . '.m');
+    @unlink($jar . '.m'); // the mobile number is not needed any more
     // one OTP try per session: a wrong OTP asks for a new one, so this cannot be used to guess OTPs
     [$http, $body, $ok] = pm_ek_call('student.do', $jar, [
         'mode'              => 'studentServiceForward',
@@ -117,36 +120,101 @@ if ($action === 'verify') {
         'dyna(mobileNo)'    => $mobile,
         'dyna(otp)'         => $otp,
     ]);
-    @unlink($jar);
-    @unlink($jar . '.m');
-    if (!$ok || $http !== 200 || $body === '') pm_ek_out(['status' => 'error', 'message' => 'eKalyan is not answering. Try again in a while.'], 502);
-    // the login form again means the OTP was refused
-    if (strpos($body, 'name="studLoginForm"') !== false) pm_ek_out(['status' => 'error', 'message' => 'The OTP is wrong or has expired. Please start again.'], 401);
+    if (!$ok || $http !== 200 || $body === '') {
+        @unlink($jar);
+        pm_ek_out(['status' => 'error', 'message' => 'eKalyan is not answering. Try again in a while.'], 502);
+    }
+    // after a right OTP the student is taken to the academic year page; ask for it ourselves, so it does not matter how
+    // eKalyan sends the browser there (redirect, script or menu page)
+    if (strpos($body, 'id="acYear"') === false) {
+        [$http2, $body2, $ok2] = pm_ek_call('studApplStatus.htm', $jar);
+        if ($ok2 && $http2 === 200 && strpos($body2, 'id="acYear"') !== false) $body = $body2;
+    }
+    if (strpos($body, 'id="acYear"') === false) {
+        @unlink($jar);
+        // eKalyan's own words for a wrong OTP, when the page has them (a short alert message, no markup)
+        $why = '';
+        if (preg_match('~(?:showAlert\(\s*["\'][a-z]+["\']\s*,\s*|alert\(\s*)["\']([^"\'<>]{4,160})["\']~i', $body, $mm)) $why = trim($mm[1]);
+        if ($why === '' && preg_match('~class="[^"]*(?:error|alert|danger)[^"]*"[^>]*>\s*([^<]{4,160})<~i', $body, $mm)) $why = trim($mm[1]);
+        pm_ek_out(['status' => 'error', 'message' => $why !== '' ? $why . ' (ask for a new OTP)' : 'The OTP is wrong or has expired. Please start again.'], 401);
+    }
+    $years = [];
+    if (preg_match('~<select[^>]*id="acYear".*?</select>~is', $body, $m) && preg_match_all('~<option[^>]*value="(\d{4}-\d{2})"~', $m[0], $o)) $years = $o[1];
+    touch($jar); // the student has 10 more minutes to pick a year
+    pm_ek_out(['status' => 'success', 'years' => $years]);
+}
 
-    // pull the tables and the text out of the page the student is taken to
+if ($action === 'status') {
+    $token = (string)($in['token'] ?? '');
+    $year = (string)($in['year'] ?? '');
+    if (!preg_match('/^[a-f0-9]{32}$/', $token) || !preg_match('/^\d{4}-\d{2}$/', $year)) pm_ek_out(['status' => 'error', 'message' => 'Choose the academic year.'], 400);
+    if (!pm_rate_limit($conn, 'ek-status-ip:' . $ip, 40, 900)) pm_ek_out(['status' => 'error', 'message' => 'Too many tries. Please wait 15 minutes.'], 429);
+    $jar = pm_ek_jar($token);
+    if (!is_file($jar) || filemtime($jar) < time() - 600) {
+        @unlink($jar);
+        pm_ek_out(['status' => 'error', 'message' => 'Your session is over. Please start again.'], 410);
+    }
+    [$http, $body, $ok] = pm_ek_call('getStudentApplDetails.htm', $jar, ['acYear' => $year]);
+    if (!$ok || $http !== 200 || $body === '') pm_ek_out(['status' => 'error', 'message' => 'eKalyan is not answering. Try again in a while.'], 502);
+    if (strpos($body, 'name="studLoginForm"') !== false) {
+        @unlink($jar);
+        pm_ek_out(['status' => 'error', 'message' => 'Your session is over. Please start again.'], 410);
+    }
+    touch($jar);
+
     $body = preg_replace('~<(script|style|noscript)\b.*?</\1>~is', '', $body);
     $dom = new DOMDocument();
     libxml_use_internal_errors(true);
     $dom->loadHTML('<?xml encoding="utf-8"?>' . $body);
     libxml_clear_errors();
     $clean = fn($s) => trim(preg_replace('/\s+/u', ' ', (string)$s));
-    $tables = [];
+    // the tables of the page by their heading: "Applicant Details", "Applicant Status", "Documents Uploaded Status"
+    $byTitle = [];
     foreach ($dom->getElementsByTagName('table') as $t) {
-        if (count($tables) >= 8) break;
-        $rows = [];
-        foreach ($t->getElementsByTagName('tr') as $tr) {
-            $cells = [];
-            foreach ($tr->childNodes as $td) {
-                if ($td->nodeName === 'td' || $td->nodeName === 'th') $cells[] = $clean($td->textContent);
-            }
-            if (array_filter($cells, fn($c) => $c !== '')) $rows[] = array_slice($cells, 0, 10);
-            if (count($rows) >= 40) break;
-        }
-        if ($rows) $tables[] = $rows;
+        $first = $t->getElementsByTagName('tr')->item(0);
+        if ($first) $byTitle[strtolower($clean($first->textContent))] = $t;
     }
-    $main = $dom->getElementsByTagName('body')->item(0);
-    $text = $main ? $clean($main->textContent) : '';
-    pm_ek_out(['status' => 'success', 'tables' => $tables, 'text' => $tables ? '' : mb_substr($text, 0, 1500)]);
+    $cells = fn($tr) => array_values(array_filter(iterator_to_array($tr->childNodes), fn($n) => $n->nodeName === 'td' || $n->nodeName === 'th'));
+    $details = [];   // [label, value]; labels come from the header row, values from the row under it
+    if (isset($byTitle['applicant details'])) {
+        $rows = iterator_to_array($byTitle['applicant details']->getElementsByTagName('tr'));
+        if (isset($rows[1], $rows[2])) {
+            $labels = array_map(fn($c) => $clean($c->textContent), $cells($rows[1]));
+            $values = array_map(fn($c) => $clean($c->textContent), $cells($rows[2]));
+            foreach ($labels as $k => $label) {
+                if ($label !== '' && stripos($label, 'academic year') === false && ($values[$k] ?? '') !== '') $details[] = [$label, $values[$k]];
+            }
+        }
+    }
+    $state = [];     // [label, value]: "Status" and anything else eKalyan puts there (for example a reason)
+    if (isset($byTitle['applicant status'])) {
+        foreach ($byTitle['applicant status']->getElementsByTagName('tr') as $n => $tr) {
+            if ($n === 0) continue;
+            $c = array_map(fn($x) => $clean($x->textContent), $cells($tr));
+            if (count($c) >= 2 && $c[1] !== '') $state[] = [$c[0], $c[1]];
+        }
+    }
+    $docs = [];      // [name, uploaded?]: only whether it is there, never the document itself
+    if (isset($byTitle['documents uploaded status'])) {
+        foreach ($byTitle['documents uploaded status']->getElementsByTagName('tr') as $n => $tr) {
+            if ($n === 0) continue;
+            $c = $cells($tr);
+            if (count($c) < 2) continue;
+            $has = $c[1]->getElementsByTagName('a')->length > 0 || $c[1]->getElementsByTagName('img')->length > 0;
+            $docs[] = [$clean($c[0]->textContent), $has];
+        }
+    }
+    if (!$details && !$state) pm_ek_out(['status' => 'success', 'empty' => true, 'year' => $year]);
+    pm_ek_out(['status' => 'success', 'year' => $year, 'details' => $details, 'state' => $state, 'docs' => $docs]);
+}
+
+if ($action === 'end') {
+    $token = (string)($in['token'] ?? '');
+    if (preg_match('/^[a-f0-9]{32}$/', $token)) {
+        @unlink(pm_ek_jar($token));
+        @unlink(pm_ek_jar($token) . '.m');
+    }
+    pm_ek_out(['status' => 'success']);
 }
 
 pm_ek_out(['status' => 'error', 'message' => 'Unknown request.'], 400);
