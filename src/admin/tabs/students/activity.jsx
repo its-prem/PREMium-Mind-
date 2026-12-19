@@ -42,13 +42,13 @@ export function SeenLine({ s }) {
 
 /**
  * A phone on mobile data gets a new random IPv6 address every few hours, so one student can show 30 addresses.
- * Addresses that share the first 3 parts (the network of the phone company) are one group; an IPv4 address is its own group.
+ * Addresses that share the first 2 parts (the phone company / internet provider) are one group; an IPv4 address is its own group.
  */
 export function groupIps(ips) {
   const map = new Map();
   ips.forEach((r) => {
     const ip = String(r.ip || '');
-    const key = ip.includes(':') ? `${ip.split(':').slice(0, 3).join(':')}::/48` : ip;
+    const key = ip.includes(':') ? `${ip.split(':').slice(0, 2).join(':')}::/32` : ip;
     let g = map.get(key);
     if (!g) {
       g = { key, v6: ip.includes(':'), rows: [], hits: 0, last_seen: r.last_seen };
@@ -59,6 +59,32 @@ export function groupIps(ips) {
     if (String(r.last_seen) > String(g.last_seen)) g.last_seen = r.last_seen;
   });
   return [...map.values()].sort((a, b) => String(b.last_seen).localeCompare(String(a.last_seen)));
+}
+
+/** every address of the student sits inside one dropdown; inside it the addresses are grouped by provider */
+function IpList({ groups, onBlock }) {
+  const [open, setOpen] = useState(false);
+  const total = groups.reduce((n, g) => n + g.rows.length, 0);
+  return (
+    <div className="adm-ipgrp adm-iplist">
+      <button type="button" className="adm-ipgrp-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span>
+          <b>IP addresses</b>
+          <span className="adm-muted small">
+            {' '}· {total} addresses · {groups.length} {groups.length === 1 ? 'provider' : 'providers'}
+          </span>
+        </span>
+        <span className={`adm-ipgrp-arrow${open ? ' open' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="adm-ipgrp-body">
+          {groups.map((g) => (
+            <IpGroup key={g.key} g={g} onBlock={onBlock} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** one network: a single address shows as one row, a group opens with a dropdown */
@@ -173,7 +199,7 @@ export function ActivityPanel({ student, toast, confirm, onChanged }) {
   const blocked = info ? !!info.blocked : Number(student.is_blocked) === 1;
   const act = info?.activity;
   const groups = groupIps(info?.ips || []);
-  const many = groups.length >= 3; // one phone makes many IPv6 addresses on one network: count networks, not addresses
+  const many = groups.length >= 5; // one phone makes many IPv6 addresses on one network: count networks, not addresses
 
   return (
     <div className="adm-activity">
@@ -197,16 +223,10 @@ export function ActivityPanel({ student, toast, confirm, onChanged }) {
 
       {many && (
         <div className="adm-chip warn" style={{ margin: '8px 0', whiteSpace: 'normal' }}>
-          {groups.length} different networks: this account may be shared with other people.
+          {groups.length} different providers: this account may be shared with other people.
         </div>
       )}
-      {groups.length > 0 && (
-        <div style={{ marginTop: 6 }}>
-          {groups.map((g) => (
-            <IpGroup key={g.key} g={g} onBlock={blockIp} />
-          ))}
-        </div>
-      )}
+      {groups.length > 0 && <IpList groups={groups} onBlock={blockIp} />}
 
       <div className="adm-row" style={{ marginTop: 10 }}>
         {blocked ? (

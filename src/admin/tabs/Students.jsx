@@ -187,7 +187,7 @@ export default function Students() {
                 </div>
                 <div className="adm-stu-seen">
                   <SeenLine s={s} />
-                  {Number(s.ip_count) >= 3 && <span className="adm-chip warn">{s.ip_count} networks</span>}
+                  {Number(s.ip_count) >= 5 && <span className="adm-chip warn">{s.ip_count} providers</span>}
                 </div>
                 <div className="adm-x-chips">
                   <span className="adm-chip grey">{s.enrolled.length} product(s)</span>

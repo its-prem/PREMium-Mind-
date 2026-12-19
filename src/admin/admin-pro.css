@@ -1187,3 +1187,6 @@ button.adm-x-tile {
 }
 .adm-ipgrp-arrow.open { transform: rotate(-135deg); }
 .adm-ipgrp-body { padding: 0 0 6px 10px; border-left: 2px solid var(--a-line-soft); }
+.adm-iplist { margin-top: 6px; }
+.adm-iplist > .adm-ipgrp-head { padding: 12px 4px; }
+.adm-iplist .adm-ipgrp-body .adm-ipgrp { border-bottom: 0; }
