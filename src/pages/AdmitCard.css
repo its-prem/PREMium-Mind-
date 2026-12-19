@@ -228,3 +228,15 @@ html[data-theme='dark'] .ac-card {
 html[data-theme='dark'] .ac-card li {
   background: #111115;
 }
+
+/* the student's own saved PDF */
+.ac-mine { display: grid; gap: 10px; margin: 14px 0 18px; padding: 18px 16px; border: 1px solid #e8ebf2; border-radius: 20px; background: #ffffff; text-align: left; }
+.tl-page .ac-mine h3 { margin: 0; font-size: 0.98rem; }
+.ac-mine p { margin: 0; font-size: 0.84rem; line-height: 1.5; }
+.ac-mine .ac-file { font-weight: 800; overflow-wrap: anywhere; }
+.ac-mine small { color: #64748b; font-size: 0.74rem; }
+.ac-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ac-open.ac-dark { background: #0f172a; }
+.ac-add { position: relative; box-sizing: border-box; cursor: pointer; }
+.ac-add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+html[data-theme='dark'] .ac-mine { background: #17171c; border-color: #2a2a33; }

@@ -4,6 +4,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import MyAdmitCard from '../components/MyAdmitCard';
 import { SITE_API } from '../lib/api';
 import { goBack } from '../lib/goBack';
 import { noticeDate, useJutNotices } from '../lib/jutNotices';
@@ -184,6 +185,8 @@ export default function AdmitCard() {
           <small>Comes straight from JUT's server. Nothing you type is saved here.</small>
         </form>
         )}
+
+        <MyAdmitCard />
 
         {notices.length > 0 && (
           <section className="ac-news">
