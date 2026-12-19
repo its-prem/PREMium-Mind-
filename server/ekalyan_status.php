@@ -118,6 +118,7 @@ if ($action === 'verify') {
         'dyna(userType)'    => 't',
         'dyna(loginType)'   => 'otp',
         'dyna(mobileNo)'    => $mobile,
+        'dyna(pwd)'         => '',
         'dyna(otp)'         => $otp,
     ]);
     if (!$ok || $http !== 200 || $body === '') {
@@ -132,11 +133,8 @@ if ($action === 'verify') {
     }
     if (strpos($body, 'id="acYear"') === false) {
         @unlink($jar);
-        // eKalyan's own words for a wrong OTP, when the page has them (a short alert message, no markup)
         $why = '';
-        if (preg_match('~(?:showAlert\(\s*["\'][a-z]+["\']\s*,\s*|alert\(\s*)["\']([^"\'<>]{4,160})["\']~i', $body, $mm)) $why = trim($mm[1]);
-        if ($why === '' && preg_match('~class="[^"]*(?:error|alert|danger)[^"]*"[^>]*>\s*([^<]{4,160})<~i', $body, $mm)) $why = trim($mm[1]);
-        pm_ek_out(['status' => 'error', 'message' => $why !== '' ? $why . ' (ask for a new OTP)' : 'The OTP is wrong or has expired. Please start again.'], 401);
+        pm_ek_out(['status' => 'error', 'message' => 'The OTP is wrong or has expired. Please start again.'], 401);
     }
     $years = [];
     if (preg_match('~<select[^>]*id="acYear".*?</select>~is', $body, $m) && preg_match_all('~<option[^>]*value="(\d{4}-\d{2})"~', $m[0], $o)) $years = $o[1];
