@@ -79,34 +79,20 @@ function CardView({ card, onBack }) {
 export default function AdmitCard() {
   const navigate = useNavigate();
   const { latest, archive } = useJutNotices();
-  // kept for this tab, so pressing Back from JUT's page shows the form filled in
-  const [last] = useState(() => {
-    try {
-      return JSON.parse(sessionStorage.getItem('pm_admit_form')) || {};
-    } catch {
-      return {};
-    }
-  });
-  const [reg, setReg] = useState(last.reg || '');
-  const [sem, setSem] = useState(last.sem || '');
-  const [course, setCourse] = useState(last.course || '1');
+  const [reg, setReg] = useState('');
+  const [sem, setSem] = useState('');
+  const [course, setCourse] = useState('1');
   const [error, setError] = useState('');
   const [card, setCard] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  // open = true: go straight to JUT's own card. false: show the exam dates here first
-  const submit = async (e, open = true) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
     if (reg.length !== 11) return setError('Enter your 11 digit registration number.');
     if (!sem) return setError('Select your semester.');
     setError('');
-    try {
-      sessionStorage.setItem('pm_admit_form', JSON.stringify({ reg, sem, course }));
-    } catch {
-      /* storage blocked */
-    }
-    if (course === '3') return window.location.assign(cardUrl(reg, sem, course)); // Ph.D: JUT's page only
+    if (course === '3') return window.open(cardUrl(reg, sem, course), '_blank', 'noopener,noreferrer'); // Ph.D: JUT's page only
     setBusy(true);
     try {
       const res = await fetch(`${SITE_API}/jut_admit_card.php`, {
@@ -117,8 +103,6 @@ export default function AdmitCard() {
         body: JSON.stringify({ reg, sem, course }),
       });
       const d = await res.json();
-      // same tab: no pop-up blocker, works inside the app too, and Back returns here
-      if (d.status === 'success' && open) return window.location.assign(cardUrl(reg, sem, course));
       if (d.status === 'success') setCard({ ...d.card, url: cardUrl(reg, sem, course) });
       else if (d.status === 'not_found') setError('JUT has no admit card for this. Check the number and semester, or ask your institute whether your exam form is approved.');
       else setError(d.message || 'Could not get the admit card.');
@@ -133,13 +117,6 @@ export default function AdmitCard() {
   useEffect(() => {
     document.title = 'JUT Admit Card | PREMium Mind';
     window.scrollTo(0, 0);
-  }, []);
-
-  // coming back with the Back button can restore the page as it was left, with the button still busy
-  useEffect(() => {
-    const back = () => setBusy(false);
-    window.addEventListener('pageshow', back);
-    return () => window.removeEventListener('pageshow', back);
   }, []);
 
   useEffect(() => {
@@ -202,11 +179,7 @@ export default function AdmitCard() {
             </a>
           )}
           <button type="submit" className="ac-open" disabled={busy}>
-            {busy ? 'Checking with JUT…' : 'View / Download Admit Card'}
-          </button>
-          <small>JUT's official card opens. Tap PRINT there to print it or choose "Save as PDF". Press Back to return.</small>
-          <button type="button" className="ac-link" disabled={busy} onClick={(e) => submit(e, false)}>
-            Only see my exam dates here
+            {busy ? 'Getting…' : 'Get Admit Card'}
           </button>
           <small>Comes straight from JUT's server. Nothing you type is saved here.</small>
         </form>
