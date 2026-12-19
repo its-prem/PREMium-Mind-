@@ -64,11 +64,11 @@ function CardView({ card, onBack }) {
           </li>
         ))}
       </ul>
-      <a className="ac-open" href={card.url} target="_blank" rel="noopener noreferrer">
-        Print admit card
-        <ion-icon name="open-outline"></ion-icon>
+      <a className="ac-open" href={card.url} rel="noopener noreferrer">
+        Download admit card PDF
+        <ion-icon name="download-outline"></ion-icon>
       </a>
-      <p>JUT's official card opens. Tap Print there, then choose your printer or "Save as PDF".</p>
+      <p>JUT's official card opens. Tap Print there and choose "Save as PDF". Press Back to return here.</p>
       <button type="button" className="ac-link" onClick={onBack}>
         Check another
       </button>
