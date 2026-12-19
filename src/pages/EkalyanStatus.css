@@ -1,0 +1,9 @@
+/* the student's own saved status file */
+.ek-own { display: grid; gap: 10px; margin: 18px 0; padding: 18px 16px; border: 1px solid #e8ebf2; border-radius: 20px; background: #ffffff; }
+.tl-page .ek-own h3 { margin: 0; font-size: 0.98rem; }
+.ek-own p { margin: 0; font-size: 0.84rem; line-height: 1.5; }
+.ek-own small { color: #64748b; font-size: 0.74rem; }
+.ek-pick { position: relative; box-sizing: border-box; cursor: pointer; }
+.ek-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+html[data-theme='dark'] .ek-own { background: #17171c; border-color: #2a2a33; }
+.ek-news { margin: 0; padding-left: 18px; font-size: 0.84rem; line-height: 1.6; }

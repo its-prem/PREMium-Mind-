@@ -48,5 +48,6 @@ $site = [
     'forceAppUpdate' => !empty($siteCfg['forceAppUpdate']),
     'noticeBoard' => !isset($siteCfg['noticeBoard']) || !empty($siteCfg['noticeBoard']),
     'admitCard'   => !empty($siteCfg['admitCard']), // off until the admin switches it on
+    'ekalyan'     => !empty($siteCfg['ekalyan']), // eKalyan dashboard, off until official access is there
 ];
 echo json_encode(['status' => 'success', 'config' => $cfg, 'blocked' => $blocked, 'site' => $site]);

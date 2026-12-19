@@ -1,0 +1,20 @@
+/* eKalyan dashboard */
+.ek-card { margin: 0 0 14px; padding: 16px; border: 1px solid #e8ebf2; border-radius: 20px; background: #ffffff; }
+.tl-page .ek-card h3 { margin: 0 0 10px; font-size: 0.98rem; }
+.ek-card dl { margin: 0; display: grid; }
+.ek-card dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid #eef1f6; font-size: 0.84rem; }
+.ek-card dl > div:first-child { border-top: 0; }
+.ek-card dt { color: #64748b; }
+.ek-card dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.ek-card dd a { display: block; font-size: 0.76rem; }
+.ek-card ul { margin: 0; padding-left: 18px; font-size: 0.84rem; line-height: 1.6; }
+.ek-sample { padding: 10px 14px; border-radius: 12px; background: #fef3c7; color: #92400e; font-weight: 800; font-size: 0.8rem; text-align: center; }
+.ek-error { font-size: 0.84rem; color: #dc2626; text-align: center; }
+html[data-theme='dark'] .ek-card { background: #17171c; border-color: #2a2a33; }
+html[data-theme='dark'] .ek-card dl > div { border-color: #2a2a33; }
+
+.ek-form { display: grid; gap: 12px; }
+.ek-form label { display: grid; gap: 6px; font-size: 0.8rem; font-weight: 700; }
+.ek-form input { box-sizing: border-box; width: 100%; padding: 12px 14px; border: 1px solid #d9dee8; border-radius: 12px; font: inherit; font-size: 16px; background: transparent; color: inherit; }
+.ek-note { font-size: 0.86rem; text-align: center; color: #64748b; }
+html[data-theme='dark'] .ek-form input { border-color: #2a2a33; }

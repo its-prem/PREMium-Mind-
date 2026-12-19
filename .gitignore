@@ -32,3 +32,9 @@ dist-ssr
 .claude/
 /hostinger-upload/
 /hostinger-upload.zip
+
+# holds the key JUT gives for admit card PDFs
+jut_pdf_config.php
+
+# holds the secret eKalyan gives
+ekalyan_config.php

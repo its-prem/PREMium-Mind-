@@ -6,6 +6,7 @@ import { Empty, ErrorBox, Loading, Switch, useLoad, useUi } from '../ui';
 const SWITCHES = [
   ['noticeBoard', 'Notice board', 'The JUT Notices card on the home page and the notices page', true],
   ['admitCard', 'Admit card', 'The Admit Card button on the home page and its page', false],
+  ['ekalyan', 'eKalyan dashboard', 'Switch on only after eKalyan approves login through its API (ekalyan_config.php on the server)', false],
 ];
 const BLANK = { title: '', text: '', date: '', link: '' };
 

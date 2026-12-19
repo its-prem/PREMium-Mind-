@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 
-const DEFAULTS = { heroImage: '', ant: true, butterfly: true, noticeBoard: true, admitCard: false };
+const DEFAULTS = { heroImage: '', ant: true, butterfly: true, noticeBoard: true, admitCard: false, ekalyan: false };
 
 export function readSiteConfig() {
   try {
@@ -13,7 +13,7 @@ export function readSiteConfig() {
     const s = c && c.site;
     if (!s || typeof s !== 'object') return DEFAULTS;
     const img = typeof s.heroImage === 'string' && /^https:\/\//.test(s.heroImage) ? s.heroImage : '';
-    return { heroImage: img, ant: s.ant !== false, butterfly: s.butterfly !== false, noticeBoard: s.noticeBoard !== false, admitCard: s.admitCard === true };
+    return { heroImage: img, ant: s.ant !== false, butterfly: s.butterfly !== false, noticeBoard: s.noticeBoard !== false, admitCard: s.admitCard === true, ekalyan: s.ekalyan === true };
   } catch {
     return DEFAULTS;
   }
