@@ -13,6 +13,7 @@ import Navbar from './components/Navbar';
 const Sidebar = lazy(() => import('./components/Sidebar'));
 const Footer = lazy(() => import('./components/Footer'));
 import Store from './components/Store';
+import HomeSearch from './components/HomeSearch';
 import JutNoticeCard from './components/JutNoticeCard';
 import { ResumeScaled, SAMPLE_RESUME } from './components/ResumeDocument';
 import { usePurchases } from './lib/purchases';
@@ -158,6 +159,18 @@ export default function App() {
       /* storage blocked */
     }
     navigate(`/watch?${query.toString()}`);
+  };
+
+  // search result picked: open the product's category, then bring its card into view
+  const showProduct = (product) => {
+    setActiveCategory(product.category);
+    setTimeout(() => {
+      const card = document.getElementById(`pm-product-${product.id}`);
+      if (!card) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('hs-found');
+      setTimeout(() => card.classList.remove('hs-found'), 2500);
+    }, 150);
   };
 
   return (
@@ -361,6 +374,8 @@ export default function App() {
             </h2>
             <p>Exam-Focused Notes, Important Questions &amp; Career Resources</p>
           </div>
+
+          <HomeSearch onShowProduct={showProduct} />
 
           <Store
             activeCategory={activeCategory}

@@ -18,6 +18,7 @@ export default function ProductCard({ course, index, onPreview, onBuy, onOpen, o
 
   return (
     <article
+      id={`pm-product-${course.id}`}
       className="pm-course-card"
       style={{ animationDelay: `${index * 70}ms` }}
     >
