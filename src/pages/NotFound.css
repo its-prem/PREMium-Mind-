@@ -1,0 +1,48 @@
+/* 404 page. Theme variables are used, so night mode needs nothing extra. */
+.nf-page {
+  min-height: 100vh; min-height: 100dvh; display: flex; padding: 24px 16px; box-sizing: border-box;
+  background: var(--bg-page); color: var(--ink-900);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif; text-align: center;
+}
+.nf-box { width: min(440px, 100%); margin: auto; }
+.nf-logo { width: 56px; height: 56px; object-fit: contain; }
+
+.nf-code {
+  display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 4px;
+  font-family: 'Sora', 'Plus Jakarta Sans', sans-serif; font-size: clamp(5rem, 28vw, 8.5rem); font-weight: 800; line-height: 1;
+  color: var(--crimson-600);
+}
+.nf-zero { display: inline-flex; font-size: 0.9em; color: var(--ink-900); animation: nf-turn 5s ease-in-out infinite; }
+@keyframes nf-turn {
+  0%, 100% { transform: rotate(-25deg); }
+  50% { transform: rotate(35deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nf-zero { animation: none; }
+}
+
+.nf-page .nf-box h1 { margin: 8px 0 6px; color: var(--ink-900); -webkit-text-fill-color: currentColor; background: none; font-size: 1.6rem; font-weight: 800; }
+.nf-box p { margin: 0; font-size: 14px; color: var(--ink-500); }
+.nf-path {
+  display: inline-block; max-width: 100%; margin-top: 12px; padding: 5px 12px; border-radius: 999px;
+  background: var(--card-tint); color: var(--ink-500); font-size: 12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.nf-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+.nf-btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px;
+  border: 1.5px solid var(--border-light); border-radius: 999px; background: var(--white); color: var(--ink-900);
+  font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.nf-btn-main { border-color: var(--crimson-600); background: var(--crimson-600); color: #ffffff; }
+html[data-theme="dark"] .nf-btn-main { color: #ffffff; }
+
+.nf-links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 28px; }
+.nf-links a {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px;
+  border: 1px solid var(--border-light); border-radius: 14px; background: var(--white);
+  color: var(--ink-900); font-size: 12px; font-weight: 600; text-decoration: none;
+}
+.nf-links ion-icon { font-size: 22px; color: var(--crimson-600); }
+.nf-btn:hover, .nf-links a:hover { border-color: var(--crimson-600); }

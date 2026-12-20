@@ -2,7 +2,7 @@ import { StrictMode, Suspense, lazy, useEffect, useState } from 'react'
 import { initSiteTheme } from './lib/siteTheme'
 import './styles/site-dark.css' // night mode (generated)
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import './index.css'
 import { installClickSound, installHoverNotes } from './lib/uiSounds'
 import MaintenanceGate from './components/MaintenanceGate.jsx'
@@ -15,6 +15,7 @@ import App from './App.jsx'
 
 // Every other page is a separate download that starts only when the page is opened,
 // so the home page loads fast. (The home page itself stays in the main file.)
+const NotFound = lazy(() => import('./pages/NotFound.jsx'))
 const Lecture = lazy(() => import('./pages/Lecture.jsx'))
 const Watch = lazy(() => import('./pages/Watch.jsx'))
 const Terms = lazy(() => import('./pages/Terms.jsx'))
@@ -108,7 +109,10 @@ createRoot(document.getElementById('root')).render(
             <Route path="/microsheet/:id" element={<MicroSheetPage />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/:tab" element={<Admin />} />
-            <Route path="*" element={<App />} />
+            {/* addresses of the old HTML website (the query of a payment return is kept) */}
+            <Route path="/index.html" element={<App />} />
+            <Route path="/login.html" element={<Navigate to="/login" replace />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </MaintenanceGate>
