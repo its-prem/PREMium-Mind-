@@ -9,6 +9,7 @@ import { SUBJECTS } from '../data/syllabus';
 import { useCatalog } from '../lib/catalog';
 import { useUploadedSyllabus } from '../lib/syllabusStore';
 import { useSiteConfig } from '../lib/siteConfig';
+import { matches } from '../lib/fuzzy';
 import './HomeSearch.css';
 
 const PAGES = [
@@ -22,21 +23,15 @@ const PAGES = [
 
 const MAX_EACH = 6;
 
-// every typed word has to be somewhere in the text, in any order
-const matches = (text, words) => {
-  const t = String(text || '').toLowerCase();
-  return words.every((w) => t.includes(w));
-};
-
-function findSubjects(words) {
+function findSubjects(words, fuzzy, inTopics) {
   const out = [];
   for (const s of Object.values(SUBJECTS)) {
     let hint = s.semester;
-    let found = matches(`${s.title} ${s.code} syllabus`, words);
-    if (!found) {
+    let found = matches(`${s.title} ${s.code} syllabus`, words, fuzzy);
+    if (!found && inTopics) {
       // not in the name: look for a unit or topic of this subject
       const lines = s.units.flatMap((u) => [u.title, ...u.sections.flatMap((x) => [x.heading, ...x.topics])]);
-      const line = lines.find((l) => l && matches(l, words));
+      const line = lines.find((l) => l && matches(l, words, fuzzy));
       if (line) {
         hint = line;
         found = true;
@@ -58,29 +53,37 @@ export default function HomeSearch({ onShowProduct }) {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const active = text.trim().length >= 2;
 
-  // only products that came from the server (the built-in list is demo data)
-  const products = active && source === 'server'
-    ? PRODUCTS.filter((p) => matches(`${p.title} ${p.desc1} ${p.desc2} ${p.badge} ${getCategory(p.category)?.title}`, words))
-      .slice(0, MAX_EACH)
-      .map((p) => ({
-        key: `p-${p.id}`,
-        title: p.title,
-        hint: `${getCategory(p.category)?.title} · ${p.price ? `₹${p.price}` : 'Free'}`,
-        icon: getCategory(p.category)?.icon,
-        product: p,
-      }))
-    : [];
-  const subjects = active ? findSubjects(words) : [];
-  const pages = active
-    ? PAGES.filter((p) => (!p.flag || site[p.flag]) && matches(`${p.title} ${p.words}`, words))
-      .map((p) => ({ ...p, key: p.to }))
-    : [];
+  const search = (fuzzy, inTopics = true) => {
+    // only products that came from the server (the built-in list is demo data)
+    const products = source === 'server'
+      ? PRODUCTS.filter((p) => matches(`${p.title} ${p.desc1} ${p.desc2} ${p.badge} ${getCategory(p.category)?.title}`, words, fuzzy))
+        .slice(0, MAX_EACH)
+        .map((p) => ({
+          key: `p-${p.id}`,
+          title: p.title,
+          hint: `${getCategory(p.category)?.title} · ${p.price ? `₹${p.price}` : 'Free'}`,
+          icon: getCategory(p.category)?.icon,
+          product: p,
+        }))
+      : [];
+    const pages = PAGES.filter((p) => (!p.flag || site[p.flag]) && matches(`${p.title} ${p.words}`, words, fuzzy))
+      .map((p) => ({ ...p, key: p.to }));
+    return [
+      { name: 'Store', items: products },
+      { name: 'Syllabus', items: findSubjects(words, fuzzy, inTopics) },
+      { name: 'Pages', items: pages },
+    ].filter((g) => g.items.length);
+  };
 
-  const groups = [
-    { name: 'Store', items: products },
-    { name: 'Syllabus', items: subjects },
-    { name: 'Pages', items: pages },
-  ].filter((g) => g.items.length);
+  // exact spelling first; only when that finds nothing, look for close words
+  let groups = active ? search(false) : [];
+  let guessed = false;
+  if (active && !groups.length) {
+    // close words: names first; unit and topic lines only when no name is close (they match too much)
+    groups = search(true, false);
+    if (!groups.length) groups = search(true);
+    guessed = groups.length > 0;
+  }
   const loading = active && source !== 'server' && status !== 'error';
 
   const open = (item) => {
@@ -120,6 +123,7 @@ export default function HomeSearch({ onShowProduct }) {
 
       {active && (
         <div className="hs-results" aria-live="polite">
+          {guessed && <p className="hs-note">No exact match. Showing close results.</p>}
           {groups.map((g) => (
             <div key={g.name} className="hs-group">
               <h4>{g.name}</h4>
