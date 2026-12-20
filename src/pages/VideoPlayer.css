@@ -1,0 +1,66 @@
+/* Video player page (VideoPlayer.jsx); the page frame comes from Tools.css */
+.vp-wrap { --vp-crop: 80px; max-width: 860px; margin: 0 auto; padding: 16px 16px 48px; text-align: left; }
+.vp-form { display: flex; gap: 8px; }
+.vp-form input { flex: 1; min-width: 0; padding: 12px 14px; border: 1.5px solid #e4e4e7; border-radius: 12px; background: #ffffff; color: #09090b; font: inherit; font-size: 14px; }
+.vp-form button { padding: 12px 22px; border: 0; border-radius: 12px; background: #c81e32; color: #ffffff; font: inherit; font-weight: 700; cursor: pointer; }
+.vp-msg { margin: 12px 0 0; font-size: 14px; color: #52525b; }
+
+.vp-stage { margin-top: 16px; overflow: hidden; border-radius: 16px; background: #09090b; }
+.vp-screen { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #000000; }
+/* The player is made taller than the picture and moved up, so the title bar (top) and the logo / link icons (bottom) that
+   YouTube draws on its own edges fall outside the visible box and are cut off. The picture itself keeps its size. */
+.vp-frame { position: absolute; left: 0; right: 0; top: calc(var(--vp-crop) * -1); bottom: calc(var(--vp-crop) * -1); }
+.vp-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vp-wait { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; color: #d4d4d8; font-size: 14px; text-align: center; }
+.vp-error { background: rgba(0, 0, 0, 0.85); color: #fecaca; }
+.vp-stage:fullscreen { --vp-crop: 80px; display: flex; flex-direction: column; justify-content: center; border-radius: 0; }
+/* full screen: the picture keeps 16:9 (so the cut edges stay outside) and the buttons stay below it */
+.vp-stage:fullscreen .vp-screen { flex: none; width: min(100%, calc((100vh - 190px) * 16 / 9)); margin: 0 auto; }
+.vp-stage:fullscreen .vp-bar { width: min(100%, calc((100vh - 190px) * 16 / 9)); margin: 0 auto; }
+
+.vp-bar { position: relative; padding: 10px 14px 14px; background: #18181b; color: #f4f4f5; }
+.vp-seek { width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.vp-seek::-webkit-slider-runnable-track { height: 5px; border-radius: 5px; background: linear-gradient(90deg, #c81e32 var(--vp-done, 0%), #52525b var(--vp-done, 0%)); }
+.vp-seek::-moz-range-track { height: 5px; border-radius: 5px; background: #52525b; }
+.vp-seek::-moz-range-progress { height: 5px; border-radius: 5px; background: #c81e32; }
+.vp-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5.5px; border: 0; border-radius: 50%; background: #ffffff; }
+.vp-seek::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #ffffff; }
+
+.vp-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.vp-grow { flex: 1; }
+.vp-time { margin-left: 8px; white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; color: #d4d4d8; }
+.vp-icon, .vp-play { display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #f4f4f5; cursor: pointer; }
+.vp-icon { width: 40px; height: 40px; font-size: 21px; }
+.vp-play { width: 48px; height: 48px; background: #c81e32; font-size: 24px; }
+.vp-icon:hover { background: rgba(255, 255, 255, 0.12); }
+.vp-bar button:disabled, .vp-seek:disabled { opacity: 0.45; cursor: default; }
+
+
+/* our own cover before the first play (so YouTube's own start button and title are not shown) */
+.vp-cover { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 0; border: 0; background: #000000; cursor: pointer; }
+.vp-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vp-cover-play { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #c81e32; color: #ffffff; font-size: 30px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); }
+.vp-cover:disabled { cursor: default; }
+.vp-cover:disabled .vp-cover-play { opacity: 0.6; }
+.vp-hit { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
+.vp-wait { z-index: 3; pointer-events: none; }
+.vp-error { pointer-events: auto; }
+
+/* Quality and Speed: one small button each, the choices open in a list above the bar */
+.vp-chip { min-width: 52px; height: 34px; padding: 0 12px; border: 1px solid #3f3f46; border-radius: 999px; background: transparent; color: #f4f4f5; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.vp-chip[aria-expanded="true"] { border-color: #c81e32; background: #c81e32; }
+.vp-menu { position: absolute; right: 10px; bottom: calc(100% - 8px); z-index: 5; min-width: 150px; max-height: 260px; overflow-y: auto; padding: 6px; border: 1px solid #3f3f46; border-radius: 14px; background: #18181b; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+.vp-menu p { margin: 4px 10px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #a1a1aa; }
+.vp-menu button { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: #f4f4f5; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.vp-menu button:hover { background: rgba(255, 255, 255, 0.08); }
+.vp-menu button.is-on { background: #c81e32; color: #ffffff; font-weight: 700; }
+
+/* the "+10 sec" / "-10 sec" hint after a double tap */
+.vp-flash { position: absolute; top: 0; bottom: 0; z-index: 2; display: grid; place-items: center; width: 35%; background: rgba(255, 255, 255, 0.18); color: #ffffff; font-size: 15px; font-weight: 700; pointer-events: none; animation: vp-flash 0.65s ease-out forwards; }
+.vp-flash.is-left { left: 0; border-radius: 0 60% 60% 0; }
+.vp-flash.is-right { right: 0; border-radius: 60% 0 0 60%; }
+@keyframes vp-flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+
+/* a file played by our own video element: the picture fills the box (no cropping needed) */
+.vp-frame.is-own { top: 0; bottom: 0; }
+.vp-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000000; }

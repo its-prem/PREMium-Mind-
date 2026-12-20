@@ -14,13 +14,13 @@ import { defineConfig } from 'vite'
  */
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://sdk.cashfree.com https://cdnjs.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://sdk.cashfree.com https://cdnjs.cloudflare.com https://www.youtube.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
   "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "connect-src 'self' blob: https://premind.diplomawallah.in https://*.googleapis.com https://www.gstatic.com https://*.cashfree.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
-  "frame-src https://*.firebaseapp.com https://accounts.google.com https://*.cashfree.com https://drive.google.com",
+  "frame-src https://*.firebaseapp.com https://accounts.google.com https://*.cashfree.com https://drive.google.com https://www.youtube-nocookie.com https://www.youtube.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
