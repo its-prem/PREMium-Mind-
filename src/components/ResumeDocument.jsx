@@ -270,24 +270,47 @@ function ResumePage({ template = 'modern', data, accent = '#09090b', editable = 
   );
 }
 
-/** The page plus the photos / texts the student added and placed on it (data.items). */
+export const ITEM_FONTS = {
+  sans: { label: 'Simple', family: "'Plus Jakarta Sans', system-ui, sans-serif" },
+  serif: { label: 'Classic', family: "Georgia, 'Times New Roman', serif" },
+  mono: { label: 'Typewriter', family: "Consolas, 'Courier New', monospace" },
+};
+
+function ItemBody({ it }) {
+  if (it.type === 'image') return <img className={it.shape === 'round' ? 'is-round' : ''} src={it.src} alt="" draggable="false" />;
+  if (it.type === 'rect') return <div style={{ height: it.h, background: it.color }} />;
+  if (it.type === 'circle') return <div className="rs-add-circle" style={{ background: it.color }} />;
+  if (it.type === 'line') return <div style={{ height: it.size, background: it.color }} />;
+  const style = {
+    fontSize: it.size,
+    color: it.color,
+    fontFamily: (ITEM_FONTS[it.font] || ITEM_FONTS.sans).family,
+    fontWeight: it.bold ? 800 : 400,
+    fontStyle: it.italic ? 'italic' : 'normal',
+    textAlign: it.align || 'left',
+  };
+  return (
+    <div className="rs-add-text" style={style}>
+      {it.text}
+    </div>
+  );
+}
+
+/** The page plus the things the student added and placed on it (data.items). `selected` is set only in the editor. */
 export default function ResumeDocument({ selected, ...props }) {
   const items = props.data?.items || [];
   if (!items.length) return <ResumePage {...props} />;
+  const chosen = items.find((it) => it.id === selected);
   return (
     <div className="rs-page">
       <ResumePage {...props} />
       {items.map((it) => (
         <div key={it.id} data-item={it.id} className={`rs-add${selected === it.id ? ' is-selected' : ''}`} style={{ left: it.x, top: it.y, width: it.w }}>
-          {it.type === 'image' ? (
-            <img className={it.shape === 'round' ? 'is-round' : ''} src={it.src} alt="" draggable="false" />
-          ) : (
-            <div className="rs-add-text" style={{ fontSize: it.size }}>
-              {it.text}
-            </div>
-          )}
+          <ItemBody it={it} />
+          {selected === it.id && <span className="rs-handle" />}
         </div>
       ))}
+      {chosen && Math.abs(chosen.x + chosen.w / 2 - 397) <= 1 && <span className="rs-guide" />}
     </div>
   );
 }

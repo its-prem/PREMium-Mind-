@@ -10,7 +10,7 @@ import { PRODUCTS, getProduct } from '../data/storeData';
 import { refreshPurchases, usePurchases } from '../lib/purchases';
 import { isCustomTemplate } from '../lib/resumeTemplates';
 import CheckoutModal from '../components/CheckoutModal';
-import ResumeTools, { useItemDrag } from './ResumeTools';
+import ResumeTools, { useHistory, useItemDrag } from './ResumeTools';
 import { useCatalog } from '../lib/catalog';
 import { cloudGet, cloudPut, stampGet, stampSet } from '../lib/cloud';
 import { getPdfSession, getStoredEmail } from '../lib/session';
@@ -103,7 +103,11 @@ export default function ResumeEditor() {
   const [open, setOpen] = useState(''); // the form is closed at first: the page itself is edited by clicking on it
   const [tab, setTab] = useState('preview'); // phone: edit | preview
   const [selected, setSelected] = useState(''); // the added photo / text being changed
-  const { handlers: dragHandlers, wasOnItem } = useItemDrag(setData, setSelected);
+  const { handlers: dragHandlers, wasOnItem } = useItemDrag(data, setData, setSelected);
+  const history = useHistory(data, (old) => {
+    setData(old);
+    setSkillsText((old.skills || []).join(', '));
+  });
   const [saved, setSaved] = useState('');
   const first = useRef(true);
 
@@ -594,7 +598,7 @@ export default function ResumeEditor() {
 
         {/* ================= LIVE PREVIEW ================= */}
         <div className={`re-preview ${tab === 'preview' ? 'is-active' : ''}`}>
-          <ResumeTools data={data} setData={setData} selected={selected} setSelected={setSelected} />
+          <ResumeTools data={data} setData={setData} selected={selected} setSelected={setSelected} history={history} />
           <div className={`re-sheet${paid ? '' : ' is-locked'}`} {...dragHandlers} onClick={onPreviewClick} onContextMenu={(e) => !paid && e.preventDefault()}>
             <ResumeScaled template={template} data={data} accent={accent} editable selected={selected} />
             {!paid && <div className="re-wm" aria-hidden="true" />}

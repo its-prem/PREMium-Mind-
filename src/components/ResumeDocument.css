@@ -320,10 +320,37 @@
   border-radius: 50%;
 }
 .rs-add-text {
-  color: #18181b;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   line-height: 1.4;
   white-space: pre-wrap;
   overflow-wrap: break-word;
-  text-align: left;
+}
+.rs-add-circle {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.rs-add > div {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+/* the corner dot that resizes, and the middle-of-page guide (both only while editing) */
+.rs-handle {
+  position: absolute;
+  right: -16px;
+  bottom: -16px;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border: 4px solid #ffffff;
+  border-radius: 50%;
+  background: #2563eb;
+  box-shadow: 0 2px 8px rgba(9, 9, 11, 0.4);
+  cursor: nwse-resize;
+}
+.rs-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 396px;
+  border-left: 2px dashed #ec4899;
+  pointer-events: none;
 }

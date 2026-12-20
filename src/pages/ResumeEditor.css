@@ -683,7 +683,7 @@
   gap: 8px;
 }
 .re-tools-hint {
-  flex: 1 1 180px;
+  margin: 6px 0 0;
   color: #52525b;
   font-size: 0.78rem;
 }
@@ -724,4 +724,53 @@
 .re-sheet .rs-add.is-selected {
   outline: 3px dashed #2563eb;
   outline-offset: 3px;
+}
+.re-tools .re-btn {
+  padding: 7px 10px;
+  font-size: 0.8rem;
+}
+.re-tools .re-btn:disabled {
+  opacity: 0.4;
+}
+.re-tools-select {
+  padding: 7px 8px;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  font: inherit;
+}
+.re-tools-colors {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.re-tools-colors input {
+  width: 36px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* like Canva: the tools of the chosen thing stay at the bottom of the screen, so the page does not jump */
+.re-tools .re-tools-item {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  z-index: 60;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: 640px;
+  max-height: 42vh;
+  margin: 0 auto;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(9, 9, 11, 0.25);
+}
+.re-tools .re-tools-colors {
+  justify-content: center;
+}
+/* room to scroll the lower part of the page above that bar */
+.re-preview:has(.re-tools-item) {
+  padding-bottom: 44vh;
 }
