@@ -646,3 +646,27 @@
 @media (max-width: 900px) {
   .re-saved { display: none; } /* keeps room for the title and the Download button on a phone */
 }
+
+/* click-to-edit on a HTML design: the text box laid over the clicked text */
+.re-sheet:has(iframe.rs-html) {
+  cursor: text;
+}
+.re-box {
+  position: absolute;
+  z-index: 8;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 2px solid #2563eb;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #18181b;
+  font: 14px/1.4 system-ui, sans-serif;
+  resize: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+@media print {
+  .re-box {
+    display: none;
+  }
+}

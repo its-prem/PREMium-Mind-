@@ -160,13 +160,13 @@ const Section = ({ title, show = true, children }) =>
  * One A4 resume page (794 x 1123 px). `template` is modern | classic | compact.
  * Used for the live editor and (scaled down) for the store thumbnails.
  */
-export default function ResumeDocument({ template = 'modern', data, accent = '#09090b' }) {
+export default function ResumeDocument({ template = 'modern', data, accent = '#09090b', editable = false }) {
   const d = { ...BLANK_RESUME, ...data };
   const style = { '--accent': accent };
 
   // a HTML + CSS design saved in the admin panel (see lib/htmlResume.js)
   if (isHtmlTemplate(template)) {
-    return <HtmlResume id={template} data={d} accent={accent} fallback={<ResumeDocument template="modern" data={data} accent={accent} />} />;
+    return <HtmlResume id={template} data={d} accent={accent} editable={editable} fallback={<ResumeDocument template="modern" data={data} accent={accent} />} />;
   }
 
   // a template dropped into src/templates/resume/ (loaded only now, see lib/resumeTemplates.js)

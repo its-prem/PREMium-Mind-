@@ -42,32 +42,62 @@ function parse(source) {
   return root.children;
 }
 
-function lookup(scopes, key) {
-  if (key === '.') return scopes[scopes.length - 1];
+// which opened list / block holds this key (-1 = none)
+function scopeOf(scopes, key) {
   for (let i = scopes.length - 1; i >= 0; i -= 1) {
-    const s = scopes[i];
-    if (s && typeof s === 'object' && Object.prototype.hasOwnProperty.call(s, key)) return s[key];
+    const s = scopes[i].value;
+    if (s && typeof s === 'object' && Object.prototype.hasOwnProperty.call(s, key)) return i;
   }
-  return '';
+  return -1;
 }
 
-function draw(nodes, scopes) {
-  return nodes
-    .map((node) => {
-      if (typeof node === 'string') return node;
-      const value = lookup(scopes, node.key);
-      if (!node.children) return Array.isArray(value) || typeof value === 'object' ? '' : escapeHtml(value);
-      const empty = Array.isArray(value) ? value.length === 0 : !value;
-      if (node.inverted) return empty ? draw(node.children, scopes) : '';
-      if (empty) return '';
-      if (Array.isArray(value)) return value.map((item) => draw(node.children, [...scopes, item])).join('');
-      return draw(node.children, scopes);
-    })
-    .join('');
+function lookup(scopes, key) {
+  const top = scopes[scopes.length - 1];
+  if (key === '.') return { value: top.value, path: top.path };
+  const i = scopeOf(scopes, key);
+  if (i < 0) return { value: '', path: '' };
+  const at = scopes[i].path;
+  return { value: scopes[i].value[key], path: at ? `${at}.${key}` : key };
 }
 
-/** The design filled with one student's details. */
-export function renderTemplate(html, data, accent) {
+// true when the next text would be seen on the page (not inside a tag, a <style> or a <title>)
+const inText = (out) =>
+  out.lastIndexOf('<') <= out.lastIndexOf('>') &&
+  out.lastIndexOf('<style') <= out.lastIndexOf('</style') &&
+  out.lastIndexOf('<title') <= out.lastIndexOf('</title');
+
+function draw(nodes, scopes, state) {
+  nodes.forEach((node) => {
+    if (typeof node === 'string') {
+      state.out += node;
+      return;
+    }
+    const { value, path } = lookup(scopes, node.key);
+    if (!node.children) {
+      if (Array.isArray(value) || typeof value === 'object') return;
+      const text = escapeHtml(value);
+      // the editor lets the student click such a text; <pm-e> so that the design's own CSS does not catch it
+      state.out += state.editable && path && path !== 'accent' && text && inText(state.out) ? `<pm-e data-edit="${path}">${text}</pm-e>` : text;
+      return;
+    }
+    const empty = Array.isArray(value) ? value.length === 0 : !value;
+    if (node.inverted) {
+      if (empty) draw(node.children, scopes, state);
+      return;
+    }
+    if (empty) return;
+    if (Array.isArray(value)) {
+      // the points of one job are lines of one text: "experience.0.points#1"
+      const mark = node.key === 'points' ? '#' : '.';
+      value.forEach((item, i) => draw(node.children, [...scopes, { value: item, path: `${path}${mark}${i}` }], state));
+      return;
+    }
+    draw(node.children, scopes, state);
+  });
+}
+
+/** The design filled with one student's details. editable = mark the texts for click-to-edit. */
+export function renderTemplate(html, data, accent, editable = false) {
   const experience = (data.experience || []).map((e) => ({
     ...e,
     points: String(e.points || '')
@@ -75,17 +105,19 @@ export function renderTemplate(html, data, accent) {
       .map((t) => t.trim())
       .filter(Boolean),
   }));
-  return draw(parse(String(html || '')), [{ ...data, experience, accent }]);
+  const state = { out: '', editable };
+  draw(parse(String(html || '')), [{ value: { ...data, experience, accent }, path: '' }], state);
+  return state.out;
 }
 
 /** A whole page for the frame. The policy inside it allows styles, fonts and pictures only. */
-export function buildSrcdoc(html, data, accent) {
+export function buildSrcdoc(html, data, accent, editable = false) {
   const color = /^#[0-9a-f]{3,8}$/i.test(accent || '') ? accent : '#09090b';
   return (
     '<!doctype html><meta charset="utf-8">' +
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src https: data:">' +
     `<style>:root{--accent:${color}}html,body{margin:0;width:794px;height:1123px;overflow:hidden;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>` +
-    renderTemplate(html, data, color)
+    renderTemplate(html, data, color, editable)
   );
 }
 

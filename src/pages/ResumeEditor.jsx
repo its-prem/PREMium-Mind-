@@ -184,7 +184,43 @@ export default function ResumeEditor() {
   };
 
   // Click on a text in the preview: it becomes editable right there; leaving it (or Enter) saves it
+  const [box, setBox] = useState(null); // HTML designs: the text box laid over the clicked text
+
+  // An HTML design is inside a frame: find the text under the finger there and edit it in a box on top of it
+  const editInFrame = (e, frame) => {
+    const rect = frame.getBoundingClientRect();
+    const scale = rect.width / frame.offsetWidth;
+    const hit = frame.contentDocument?.elementFromPoint((e.clientX - rect.left) / scale, (e.clientY - rect.top) / scale);
+    const el = hit?.closest('[data-edit]') || (hit?.children.length === 1 ? hit.querySelector('[data-edit]') : null);
+    if (!el) return;
+    const part = el.getBoundingClientRect();
+    const sheet = e.currentTarget.getBoundingClientRect();
+    const path = el.getAttribute('data-edit');
+    const left = rect.left - sheet.left + part.left * scale;
+    setBox({
+      path,
+      value: el.textContent,
+      multiline: path === 'summary' || path.endsWith('.desc'),
+      style: {
+        left: Math.max(0, Math.min(left, sheet.width - 200)),
+        top: rect.top - sheet.top + part.top * scale,
+        width: Math.min(sheet.width, Math.max(200, part.width * scale + 24)),
+      },
+    });
+  };
+
+  const closeBox = (save) => {
+    if (box && save) setByPath(box.path, box.value.trim());
+    setBox(null);
+  };
+
   const onPreviewClick = (e) => {
+    if (e.target.closest('.re-box')) return;
+    const frame = e.currentTarget.querySelector('iframe.rs-html');
+    if (frame) {
+      editInFrame(e, frame);
+      return;
+    }
     const el = e.target.closest('[data-edit]');
     if (!el || el.isContentEditable) return;
     const path = el.getAttribute('data-edit');
@@ -555,8 +591,27 @@ export default function ResumeEditor() {
         {/* ================= LIVE PREVIEW ================= */}
         <div className={`re-preview ${tab === 'preview' ? 'is-active' : ''}`}>
           <div className={`re-sheet${paid ? '' : ' is-locked'}`} onClick={onPreviewClick} onContextMenu={(e) => !paid && e.preventDefault()}>
-            <ResumeScaled template={template} data={data} accent={accent} />
+            <ResumeScaled template={template} data={data} accent={accent} editable />
             {!paid && <div className="re-wm" aria-hidden="true" />}
+            {box && (
+              <textarea
+                key={box.path}
+                className="re-box"
+                autoFocus
+                rows={box.multiline ? 5 : 1}
+                style={box.style}
+                value={box.value}
+                onChange={(e) => setBox({ ...box, value: e.target.value })}
+                onBlur={() => closeBox(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') closeBox(false);
+                  else if (e.key === 'Enter' && !box.multiline) {
+                    e.preventDefault();
+                    closeBox(true);
+                  }
+                }}
+              />
+            )}
           </div>
         </div>
       </div>
