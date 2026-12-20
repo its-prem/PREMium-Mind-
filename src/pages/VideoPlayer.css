@@ -5,20 +5,25 @@
 .vp-form button { padding: 12px 22px; border: 0; border-radius: 12px; background: #c81e32; color: #ffffff; font: inherit; font-weight: 700; cursor: pointer; }
 .vp-msg { margin: 12px 0 0; font-size: 14px; color: #52525b; }
 
-.vp-stage { margin-top: 16px; overflow: hidden; border-radius: 16px; background: #09090b; }
-.vp-screen { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #000000; }
+/* not overflow:hidden here: the Quality / Speed list rises above the bar and may leave the box; the corners are rounded on the parts */
+.vp-stage { margin-top: 16px; border-radius: 16px; background: #09090b; }
+.vp-screen { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 16px 16px 0 0; background: #000000; }
 /* The player is made taller than the picture and moved up, so the title bar (top) and the logo / link icons (bottom) that
    YouTube draws on its own edges fall outside the visible box and are cut off. The picture itself keeps its size. */
 .vp-frame { position: absolute; left: 0; right: 0; top: calc(var(--vp-crop) * -1); bottom: calc(var(--vp-crop) * -1); }
 .vp-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .vp-wait { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; color: #d4d4d8; font-size: 14px; text-align: center; }
 .vp-error { background: rgba(0, 0, 0, 0.85); color: #fecaca; }
-.vp-stage:fullscreen { --vp-crop: 80px; display: flex; flex-direction: column; justify-content: center; border-radius: 0; }
-/* full screen: the picture keeps 16:9 (so the cut edges stay outside) and the buttons stay below it */
-.vp-stage:fullscreen .vp-screen { flex: none; width: min(100%, calc((100vh - 190px) * 16 / 9)); margin: 0 auto; }
-.vp-stage:fullscreen .vp-bar { width: min(100%, calc((100vh - 190px) * 16 / 9)); margin: 0 auto; }
+/* full screen: the picture is as large as the screen allows at 16:9 (so the cut edges stay outside); the buttons lie on its bottom
+   and fade out after a few seconds */
+.vp-stage:fullscreen { --vp-crop: 80px; display: grid; place-items: center; width: 100vw; height: 100vh; height: 100dvh; margin: 0; border-radius: 0; background: #000000; }
+.vp-stage:fullscreen .vp-screen, .vp-stage:fullscreen .vp-bar { border-radius: 0; }
+.vp-stage:fullscreen .vp-screen { width: min(100vw, calc(100dvh * 16 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); aspect-ratio: auto; }
+.vp-stage:fullscreen .vp-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding-bottom: max(14px, env(safe-area-inset-bottom)); background: linear-gradient(0deg, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0)); transition: opacity 0.25s; }
+.vp-stage.is-idle .vp-bar { opacity: 0; pointer-events: none; }
+.vp-stage.is-idle .vp-hit { cursor: none; }
 
-.vp-bar { position: relative; padding: 10px 14px 14px; background: #18181b; color: #f4f4f5; }
+.vp-bar { position: relative; padding: 10px 14px 14px; border-radius: 0 0 16px 16px; background: #18181b; color: #f4f4f5; }
 .vp-seek { width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .vp-seek::-webkit-slider-runnable-track { height: 5px; border-radius: 5px; background: linear-gradient(90deg, #c81e32 var(--vp-done, 0%), #52525b var(--vp-done, 0%)); }
 .vp-seek::-moz-range-track { height: 5px; border-radius: 5px; background: #52525b; }
@@ -28,7 +33,7 @@
 
 .vp-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .vp-grow { flex: 1; }
-.vp-time { margin-left: 8px; white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; color: #d4d4d8; }
+.vp-time { white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; color: #d4d4d8; }
 .vp-icon, .vp-play { display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #f4f4f5; cursor: pointer; }
 .vp-icon { width: 40px; height: 40px; font-size: 21px; }
 .vp-play { width: 48px; height: 48px; background: #c81e32; font-size: 24px; }
@@ -64,3 +69,37 @@
 /* a file played by our own video element: the picture fills the box (no cropping needed) */
 .vp-frame.is-own { top: 0; bottom: 0; }
 .vp-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000000; }
+
+/* the time lies above the seek bar, so the buttons below have the whole width */
+.vp-timeline { display: flex; justify-content: space-between; padding: 0 2px; }
+.vp-row { flex-wrap: nowrap; }
+
+/* Drive's own player (only when the file cannot be played directly): the top strip with the file name is moved out of view */
+.vp-drive { position: absolute; left: 0; right: 0; top: -56px; width: 100%; height: calc(100% + 56px); border: 0; }
+.vp-note { margin: 0; padding: 10px 14px; background: #18181b; color: #a1a1aa; font-size: 12px; }
+
+/* phones */
+@media (max-width: 520px) {
+  .vp-wrap { padding: 12px 10px 40px; }
+  .vp-form { gap: 6px; }
+  .vp-form input { padding: 11px 12px; font-size: 16px; } /* 16px stops the phone zooming into the box */
+  .vp-form button { padding: 11px 16px; }
+  .vp-stage { margin-top: 12px; border-radius: 12px; }
+  .vp-screen { border-radius: 12px 12px 0 0; }
+  .vp-bar { border-radius: 0 0 12px 12px; }
+  .vp-bar { padding: 8px 10px 10px; }
+  .vp-row { gap: 2px; margin-top: 2px; }
+  .vp-icon { width: 38px; height: 38px; font-size: 20px; }
+  .vp-play { width: 44px; height: 44px; font-size: 22px; }
+  .vp-chip { min-width: 44px; height: 32px; padding: 0 9px; }
+  .vp-time { font-size: 12px; }
+  .vp-seek { height: 28px; } /* a taller touch area */
+  .vp-menu { right: 6px; min-width: 140px; max-height: 220px; }
+  .vp-menu button { padding: 12px; }
+  .vp-cover-play { width: 56px; height: 56px; font-size: 26px; }
+  .vp-flash { font-size: 13px; }
+}
+/* a phone held sideways (not in full screen): the picture must not push the buttons out of sight */
+@media (max-height: 480px) and (orientation: landscape) {
+  .vp-stage:not(:fullscreen) .vp-screen { max-height: 60vh; margin: 0 auto; }
+}

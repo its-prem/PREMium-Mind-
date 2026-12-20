@@ -53,6 +53,9 @@ export default function VideoPlayer() {
   const [menu, setMenu] = useState(''); // '' | 'speed' | 'quality'
   const [levels, setLevels] = useState([]);
   const [quality, setQuality] = useState('auto');
+  const [full, setFull] = useState(false); // our box is in full screen
+  const [idle, setIdle] = useState(false); // in full screen the buttons hide after a few seconds
+  const [fallback, setFallback] = useState(false); // a Drive file that cannot be played directly is shown in Drive's own player
   const [flash, setFlash] = useState(null); // { side, key } the +10 / -10 hint on the picture
   const tap = useRef({ timer: 0, at: 0, lastSeek: 0, jumpedAt: 0, target: 0 });
 
@@ -65,6 +68,7 @@ export default function VideoPlayer() {
     if (!videoId) return undefined;
     let gone = false;
     if (videoId.startsWith('d:')) {
+      setFallback(false);
       setReady(false);
       setError('');
       setNow(0);
@@ -97,7 +101,8 @@ export default function VideoPlayer() {
       });
       v.addEventListener('pause', () => !gone && setPlaying(false));
       v.addEventListener('ended', () => !gone && setPlaying(false));
-      v.addEventListener('error', () => !gone && setError('This video cannot be played. Check that the file is shared as "Anyone with the link".'));
+      // the direct file could not be played: show it in Drive's own player instead of an error
+      v.addEventListener('error', () => !gone && setFallback(true));
       holder.current.replaceChildren(v);
       // the same method names as the YouTube player, so the buttons below work for both
       player.current = {
@@ -141,6 +146,7 @@ export default function VideoPlayer() {
     setLength(0);
     setPlaying(false);
     setStarted(false);
+    setFallback(false);
     setLevels([]);
     setQuality('auto');
     setSpeed(1);
@@ -237,6 +243,7 @@ export default function VideoPlayer() {
   // more quick taps on the same side keep jumping, double tap in the middle = full screen
   const onPicture = (e) => {
     setMenu('');
+    setIdle(false);
     const r = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const side = x < 0.35 ? -1 : x > 0.65 ? 1 : 0;
@@ -275,9 +282,47 @@ export default function VideoPlayer() {
   const fullscreen = () => {
     const el = stage.current;
     if (!el) return;
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (el.requestFullscreen) el.requestFullscreen();
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+      return;
+    }
+    const open = el.requestFullscreen ? el.requestFullscreen() : null;
+    // a phone is turned to the side for a video
+    if (open && open.then && window.screen.orientation && window.screen.orientation.lock) {
+      open.then(() => window.screen.orientation.lock('landscape')).catch(() => {});
+    }
   };
+  useEffect(() => {
+    const on = () => {
+      const f = document.fullscreenElement === stage.current;
+      setFull(f);
+      setIdle(false);
+      if (!f && window.screen.orientation && window.screen.orientation.unlock) {
+        try {
+          window.screen.orientation.unlock();
+        } catch {
+          /* not supported */
+        }
+      }
+    };
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
+  // in full screen the buttons fade out 3 seconds after the last touch while the video plays
+  const [poked, setPoked] = useState(0);
+  const lastPoke = useRef(0);
+  const poke = useCallback(() => {
+    const t = Date.now();
+    if (t - lastPoke.current < 400) return; // pointer moves come very often
+    lastPoke.current = t;
+    setIdle(false);
+    setPoked((n) => n + 1);
+  }, []);
+  useEffect(() => {
+    if (!full || !playing || idle || menu) return undefined;
+    const id = setTimeout(() => setIdle(true), 3000);
+    return () => clearTimeout(id);
+  }, [full, playing, idle, menu, poked]);
 
   const load = (e) => {
     e.preventDefault();
@@ -319,18 +364,27 @@ export default function VideoPlayer() {
         {bad && <p className="vp-msg">That does not look like a valid video link.</p>}
 
         {videoId && (
-          <div className="vp-stage" ref={stage}>
+          <div className={`vp-stage${full ? ' is-full' : ''}${full && idle ? ' is-idle' : ''}`} ref={stage} onPointerMove={poke} onPointerDown={poke}>
             <div className="vp-screen">
               <div className={isDrive ? 'vp-frame is-own' : 'vp-frame'} ref={holder} />
+              {isDrive && fallback && (
+                <iframe
+                  className="vp-drive"
+                  title="Video"
+                  src={`https://drive.google.com/file/d/${videoId.slice(2)}/preview`}
+                  allow="autoplay; fullscreen"
+                  allowFullScreen
+                />
+              )}
               {/* our own layer on the picture: taps and double taps (see onPicture); the host's right-click menu is not offered */}
-              <div className="vp-hit" onClick={onPicture} onContextMenu={(e) => e.preventDefault()} />
+              {!(isDrive && fallback) && <div className="vp-hit" onClick={onPicture} onContextMenu={(e) => e.preventDefault()} />}
               {flash && (
                 <div key={flash.key} className={`vp-flash ${flash.side < 0 ? 'is-left' : 'is-right'}`}>
                   {flash.side < 0 ? '-' : '+'}
                   {SEEK_STEP} sec
                 </div>
               )}
-              {!started && (
+              {!started && !(isDrive && fallback) && (
                 <button type="button" className="vp-cover" onClick={toggle} disabled={!ready} aria-label="Play video">
                   {!isDrive && <img src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`} alt="" />}
                   <span className="vp-cover-play">
@@ -338,11 +392,18 @@ export default function VideoPlayer() {
                   </span>
                 </button>
               )}
-              {!ready && !error && <div className="vp-wait">Loading video...</div>}
+              {!ready && !error && !(isDrive && fallback) && <div className="vp-wait">Loading video...</div>}
               {error && <div className="vp-wait vp-error">{error}</div>}
             </div>
 
+            {isDrive && fallback && <p className="vp-note">This file plays in its own player. If it does not start, the file may not be shared as "Anyone with the link".</p>}
+            {!(isDrive && fallback) && (
             <div className="vp-bar" aria-label="Video controls">
+              <div className="vp-timeline">
+                <span className="vp-time">
+                  {formatTime(shown)} / {formatTime(length)}
+                </span>
+              </div>
               <input
                 className="vp-seek"
                 type="range"
@@ -355,6 +416,10 @@ export default function VideoPlayer() {
                 style={{ '--vp-done': `${length ? (shown / length) * 100 : 0}%` }}
                 onChange={(e) => setSeeking(Number(e.target.value))}
                 onPointerUp={() => {
+                  if (seeking !== null) act((p) => p.seekTo(seeking, true));
+                  setSeeking(null);
+                }}
+                onTouchEnd={() => {
                   if (seeking !== null) act((p) => p.seekTo(seeking, true));
                   setSeeking(null);
                 }}
@@ -373,9 +438,6 @@ export default function VideoPlayer() {
                 <button type="button" className="vp-icon" onClick={() => jump(10)} disabled={!ready} aria-label="Forward 10 seconds">
                   <ion-icon name="play-forward-outline"></ion-icon>
                 </button>
-                <span className="vp-time">
-                  {formatTime(shown)} / {formatTime(length)}
-                </span>
                 <span className="vp-grow" />
                 {!isDrive && (
                 <button type="button" className="vp-chip" onClick={() => setMenu(menu === 'quality' ? '' : 'quality')} disabled={!ready} aria-label="Quality" aria-expanded={menu === 'quality'}>
@@ -409,6 +471,7 @@ export default function VideoPlayer() {
                 </div>
               )}
             </div>
+            )}
           </div>
         )}
         {!videoId && !bad && <p className="vp-msg">Paste the video link above and press Play.</p>}
