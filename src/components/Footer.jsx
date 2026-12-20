@@ -278,6 +278,8 @@ export default function Footer() {
             <Link to="/termcondition">Privacy Policy</Link>
             <span className="pm-rbw-sep">|</span>
             <Link to="/termcondition">Terms &amp; Conditions</Link>
+            <span className="pm-rbw-sep">|</span>
+            <Link to="/help">Help</Link>
             <button
               type="button"
               className="pm-rbw-top-btn"

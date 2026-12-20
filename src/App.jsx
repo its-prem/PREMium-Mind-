@@ -24,6 +24,7 @@ import CheckoutModal from './components/CheckoutModal';
 import { openWatch } from './lib/watchLink';
 import { useSiteConfig } from './lib/siteConfig';
 import { isNativeApp } from './lib/session';
+import HomeSeo from './components/HomeSeo';
 
 const HERO_ROTATING_WORDS = [
   'Handwritten Notes',
@@ -438,6 +439,8 @@ export default function App() {
           </div>
         </div>
       </section>
+
+      <HomeSeo />
 
       {/* ================= FOOTER ================= */}
       {lowerReady && (

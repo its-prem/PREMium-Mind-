@@ -11,6 +11,7 @@ import { installAppSigning } from './lib/appSign'
 import { installCopyGuard } from './lib/copyGuard'
 import './styles/no-copy.css' // the text of the website cannot be selected / copied
 import AppLanding from './components/AppLanding.jsx'
+import Seo from './components/Seo.jsx'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { installErrorReport } from './lib/errorReport'
@@ -25,6 +26,7 @@ const AppDownload = lazy(() => import('./pages/AppDownload.jsx'))
 const ResumeEditor = lazy(() => import('./pages/ResumeEditor.jsx'))
 const Profile = lazy(() => import('./pages/Profile.jsx'))
 const Tools = lazy(() => import('./pages/Tools.jsx'))
+const Help = lazy(() => import('./pages/Help.jsx'))
 const MockTests = lazy(() => import('./pages/MockTests.jsx'))
 const Syllabus = lazy(() => import('./pages/Syllabus.jsx'))
 import SiteSwitch from './components/SiteSwitch.jsx'
@@ -86,6 +88,7 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       {/* Shows a maintenance page on every route while public/maintenance.json has "enabled": true */}
       <MaintenanceGate>
+        <Seo />
         <Pets />
         {/* the first screen of the Android app (shown once) */}
         <AppLanding />
@@ -99,6 +102,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/app-download" element={<AppDownload />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/tools" element={<Tools />} />
+            <Route path="/help" element={<Help />} />
             <Route path="/mock-tests" element={<MockTests />} />
             <Route path="/payment-return" element={<PaymentReturn />} />
             <Route path="/notices" element={<SiteSwitch flag="noticeBoard"><Notices /></SiteSwitch>} />

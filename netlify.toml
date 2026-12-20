@@ -56,6 +56,17 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Pages that must never be listed by Google (the pages also say noindex themselves)
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/watch/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
 # Icons, logos and images rarely change: keep them for a week, refresh in the background after that.
 [[headers]]
   for = "/ionicons/*"

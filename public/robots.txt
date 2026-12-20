@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /watch
+Disallow: /payment-return
+Disallow: /api-proxy/
+
+Sitemap: https://premind.netlify.app/sitemap.xml
