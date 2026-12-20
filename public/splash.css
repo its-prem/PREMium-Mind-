@@ -30,6 +30,9 @@
 .pm-splash p { margin: 14px 0 0; font-size: 14px; font-weight: 600; color: #5c4a4f; }
 .pm-splash button { margin-top: 18px; padding: 12px 28px; border: 0; border-radius: 999px; background: #c81e32; color: #ffffff; font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
 .pm-splash.is-done { opacity: 0; pointer-events: none; }
+/* opening the website: only the plain background; the logo comes in only when it is really slow */
+.pm-splash.is-late > * { opacity: 0; animation: pm-appear 0.4s ease 1.8s forwards; }
+@keyframes pm-appear { to { opacity: 1; } }
 
 html[data-theme="dark"] .pm-splash { color: #f4ecee; background: radial-gradient(circle at 50% 38%, rgba(225, 50, 70, 0.2), transparent 62%), #0e0a0b; }
 html[data-theme="dark"] .pm-splash-mark span { background: #f7f2f3; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); }

@@ -24,6 +24,8 @@ const UpdateRequiredPage = lazy(() => import('./UpdateRequiredPage'));
  *
  * Fail-safe: if the server is unreachable the last answer is kept; a first visit stays OPEN. Keep "enabled": false in
  * public/maintenance.json.
+ * The site never waits behind a loading screen for this answer: it opens with the last known one (open on a first
+ * visit) and changes when the server replies.
  * NOTE: this is a front-end gate (a notice page), not server security.
  *
  * To remove: delete this file, MaintenancePage.jsx, Maintenance.css,
@@ -34,7 +36,6 @@ const CONFIG_URL = '/maintenance.json';
 const POLL_MS = 60 * 1000;
 const FIRST_CHECK_TIMEOUT_MS = 2000;
 const SERVER_TIMEOUT_MS = 12000;
-const FIRST_VISIT_WAIT_MS = 2500; // a first visit never waits longer than this on the dark screen
 const BYPASS_KEY = 'pm_maintenance_bypass';
 const CACHE_KEY = 'pm_maintenance_cache';
 
@@ -106,7 +107,7 @@ const readBypass = () => {
 
 export default function MaintenanceGate({ children }) {
   const location = useLocation();
-  const [config, setConfig] = useState(readCache); // null only on the very first visit, until the first check ends
+  const [config, setConfig] = useState(() => readCache() || { enabled: false }); // the last answer; open on a first visit
   const [checking, setChecking] = useState(true);
   const [bypass, setBypass] = useState(readBypass);
   const bypassTried = useRef(false);
@@ -130,8 +131,7 @@ export default function MaintenanceGate({ children }) {
       setConfig(next);
       return data;
     } catch {
-      // Missing file / offline / slow: never lock people out because of it
-      setConfig((prev) => prev || { enabled: false });
+      // Missing file / offline / slow: never lock people out because of it (the last answer stays)
       return null;
     } finally {
       if (timer) clearTimeout(timer);
@@ -142,18 +142,15 @@ export default function MaintenanceGate({ children }) {
   // First check + one check a minute
   useEffect(() => {
     check(FIRST_CHECK_TIMEOUT_MS);
-    // slow server on a first visit: open the site now, the server's answer is applied when it arrives
-    const open = setTimeout(() => setConfig((prev) => prev || { enabled: false }), FIRST_VISIT_WAIT_MS);
     const id = setInterval(() => check(0), POLL_MS);
     return () => {
-      clearTimeout(open);
       clearInterval(id);
     };
   }, [check]);
 
   // ?bypass=SECRET lets the owner browse during maintenance
   useEffect(() => {
-    if (!config || bypassTried.current) return;
+    if (!config.bypassHash || bypassTried.current) return; // the hash arrives with the first answer
     const params = new URLSearchParams(window.location.search);
     const secret = params.get('bypass');
     if (!secret) return;
@@ -161,7 +158,7 @@ export default function MaintenanceGate({ children }) {
 
     sha256Hex(secret)
       .then((hash) => {
-        if (config.bypassHash && hash === String(config.bypassHash).toLowerCase()) {
+        if (hash === String(config.bypassHash).toLowerCase()) {
           try {
             sessionStorage.setItem(BYPASS_KEY, '1');
           } catch {
@@ -182,9 +179,6 @@ export default function MaintenanceGate({ children }) {
         );
       });
   }, [config]);
-
-  // Waiting for the very first answer: the same loading screen as in index.html, no site flash
-  if (!config) return <Splash />;
 
   // The admin panel stays reachable during maintenance (it needs an admin login anyway).
   const isAdminPage = location.pathname.startsWith('/admin');
