@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.premiummind.app",
+      "sha256_cert_fingerprints": ["93:8D:68:59:68:3E:6E:71:6B:C5:98:92:62:9E:B5:7D:42:3B:71:68:55:F6:4E:33:10:B7:1B:5E:1A:F9:AD:B8"]
+    }
+  }
+]

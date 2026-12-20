@@ -21,7 +21,8 @@ export const SITE_PAGES = [
 /** Is this address inside one of the closed pages? */
 export function isPageClosed(pathname, closedPaths) {
   if (!Array.isArray(closedPaths) || closedPaths.length === 0) return false;
-  const p = String(pathname || '/').replace(/\/+$/, '') || '/';
+  let p = String(pathname || '/').replace(/\/+$/, '') || '/';
+  if (p.startsWith('/p/')) p = '/'; // a shared product card is the home page
   if (p.startsWith('/admin') || p.startsWith('/payment-return')) return false;
   return closedPaths.some((c) => {
     const page = SITE_PAGES.find((x) => x.path === c);

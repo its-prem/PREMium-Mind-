@@ -1,0 +1,7 @@
+.pm-share-btn {
+  position: absolute; right: 10px; bottom: 10px; z-index: 4;
+  display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0 9px;
+  border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.95); color: #18181b;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); font: 700 12px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer;
+}
+.pm-share-btn:hover, .pm-share-btn:focus-visible { background: #c81e32; color: #ffffff; }

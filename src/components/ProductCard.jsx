@@ -3,6 +3,7 @@ import { ResumeScaled, SAMPLE_RESUME } from './ResumeDocument';
 import { isCustomTemplate } from '../lib/resumeTemplates';
 import { isHtmlTemplate } from '../lib/htmlResume';
 import { isNativeApp } from '../lib/session';
+import ShareButton from './ShareButton';
 import './ProductCard.css';
 
 export default function ProductCard({ course, index, onPreview, onBuy, onOpen, owned = false }) {
@@ -70,6 +71,7 @@ export default function ProductCard({ course, index, onPreview, onBuy, onOpen, o
             <span>Quick Preview</span>
           </button>
         )}
+        <ShareButton id={course.id} title={course.title} />
       </div>
 
       {/* Card Content Body */}

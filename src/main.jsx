@@ -115,6 +115,8 @@ createRoot(document.getElementById('root')).render(
             <Route path="/admin/:tab" element={<Admin />} />
             {/* addresses of the old HTML website (the query of a payment return is kept) */}
             <Route path="/index.html" element={<App />} />
+            {/* a shared product card */}
+            <Route path="/p/:id" element={<App />} />
             <Route path="/login.html" element={<Navigate to="/login" replace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

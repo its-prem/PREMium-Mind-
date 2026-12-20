@@ -14,6 +14,7 @@ const Sidebar = lazy(() => import('./components/Sidebar'));
 const Footer = lazy(() => import('./components/Footer'));
 import Store from './components/Store';
 import HomeSearch from './components/HomeSearch';
+import OpenInApp from './components/OpenInApp';
 import JutNoticeCard from './components/JutNoticeCard';
 import { ResumeScaled, SAMPLE_RESUME } from './components/ResumeDocument';
 import { usePurchases } from './lib/purchases';
@@ -49,7 +50,7 @@ export default function App() {
   // null = show the 4 category cards; otherwise the id of the open category
   const [activeCategory, setActiveCategory] = useState(null);
   const { owns } = usePurchases();
-  useCatalog(); // loads the products from the server
+  const catalog = useCatalog(); // loads the products from the server
   const [user, setUser] = useState(() => {
     const email = getStoredEmail();
     return email ? { name: getStoredName() || 'User', email } : null;
@@ -169,9 +170,23 @@ export default function App() {
       if (!card) return;
       card.scrollIntoView({ behavior: 'smooth', block: 'center' });
       card.classList.add('hs-found');
+      setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 900);
       setTimeout(() => card.classList.remove('hs-found'), 2500);
     }, 150);
   };
+
+  // a shared card link: /p/<id> (also ?pm_buy=<id>, which the Android app uses for premiummind://buy)
+  const sharedId = Number(
+    (/^\/p\/(\d+)/.exec(location.pathname) || [])[1] || new URLSearchParams(location.search).get('pm_buy') || 0
+  );
+  const sharedShown = useRef(0);
+  useEffect(() => {
+    if (!sharedId || sharedShown.current === sharedId || catalog.source !== 'server') return;
+    const product = catalog.products.find((p) => p.id === sharedId);
+    if (!product) return;
+    sharedShown.current = sharedId;
+    showProduct(product);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="pm-page-wrapper" id="top">
@@ -203,6 +218,8 @@ export default function App() {
           />
         </Suspense>
       )}
+
+      {sharedId > 0 && <OpenInApp id={sharedId} />}
 
       {/* ================= SEAMLESS HERO ================= */}
       <section className="pm-hero">
