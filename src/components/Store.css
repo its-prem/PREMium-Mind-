@@ -377,3 +377,16 @@
     font-size: 0.76rem;
   }
 }
+
+/* shown while the store is loading */
+.st-skel { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--border-light); border-radius: 18px; background: var(--white); }
+.st-skel i, .st-skel b, .st-skel em, .st-wait {
+  display: block; border-radius: 10px; background: linear-gradient(90deg, var(--card-tint) 30%, var(--border-light) 50%, var(--card-tint) 70%);
+  background-size: 300% 100%; animation: st-shine 1.4s linear infinite;
+}
+.st-skel i { height: 225px; }
+.st-skel b { height: 16px; width: 85%; }
+.st-skel b + b { width: 60%; }
+.st-skel em { height: 44px; margin-top: 8px; }
+.st-wait { display: inline-block; width: 58px; height: 12px; vertical-align: middle; }
+@keyframes st-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }

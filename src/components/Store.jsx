@@ -65,7 +65,7 @@ export default function Store({
                     : !live
                       ? status === 'error'
                         ? 'Tap to retry'
-                        : 'Loading…'
+                        : <span className="st-wait" aria-label="Loading" />
                       : items.length === 0
                       ? 'Coming Soon'
                       : `${items.length} ${items.length === 1 ? 'item' : 'items'}`}
@@ -126,19 +126,27 @@ export default function Store({
       </div>
 
       <div className="pm-cards-grid">
-        {!live ? (
+        {!live && status !== 'error' ? (
+          // grey cards in the shape of the real ones while the store is on its way
+          [1, 2, 3].map((i) => (
+            <div key={i} className="st-skel" aria-hidden="true">
+              <i />
+              <b />
+              <b />
+              <em />
+            </div>
+          ))
+        ) : !live ? (
           <div className="pm-empty-state">
             <div className="pm-empty-icon">
-              <ion-icon name={status === 'error' ? 'cloud-offline-outline' : 'hourglass-outline'}></ion-icon>
+              <ion-icon name="cloud-offline-outline"></ion-icon>
             </div>
-            <h3>{status === 'error' ? 'Could not load the store' : 'Loading…'}</h3>
-            <p>{status === 'error' ? 'Check your internet and try again.' : 'Getting the latest products.'}</p>
-            {status === 'error' && (
-              <button type="button" className="pm-buy-btn pm-empty-btn" onClick={() => loadCatalog(true)}>
-                <ion-icon name="refresh-outline"></ion-icon>
-                <span>Try again</span>
-              </button>
-            )}
+            <h3>Could not load the store</h3>
+            <p>Check your internet and try again.</p>
+            <button type="button" className="pm-buy-btn pm-empty-btn" onClick={() => loadCatalog(true)}>
+              <ion-icon name="refresh-outline"></ion-icon>
+              <span>Try again</span>
+            </button>
           </div>
         ) : products.length === 0 ? (
           <div className="pm-empty-state">

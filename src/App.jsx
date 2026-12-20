@@ -15,10 +15,11 @@ const Footer = lazy(() => import('./components/Footer'));
 import Store from './components/Store';
 import HomeSearch from './components/HomeSearch';
 import OpenInApp from './components/OpenInApp';
+import SharedLink from './components/SharedLink';
 import JutNoticeCard from './components/JutNoticeCard';
 import { ResumeScaled, SAMPLE_RESUME } from './components/ResumeDocument';
 import { usePurchases } from './lib/purchases';
-import { useCatalog } from './lib/catalog';
+import { freshProduct, useCatalog } from './lib/catalog';
 import CheckoutModal from './components/CheckoutModal';
 import { openWatch } from './lib/watchLink';
 import { useSiteConfig } from './lib/siteConfig';
@@ -106,7 +107,12 @@ export default function App() {
   }, []);
 
   // Opens the checkout for a product (the popup itself is components/CheckoutModal.jsx)
-  const openBuyModal = (product) => {
+  const openBuyModal = async (shown) => {
+    const product = await freshProduct(shown); // a saved copy of the store: wait for today's price
+    if (!product) {
+      window.alert('Could not reach the server. Check your internet and try again.');
+      return;
+    }
     setCheckoutItem({
       courseId: product.id,
       kind: 'course',
@@ -123,7 +129,12 @@ export default function App() {
   };
 
   // "Open & Read" / "Edit Template" for something the user owns
-  const openProduct = (product) => {
+  const openProduct = async (shown) => {
+    const product = await freshProduct(shown); // the file of a product is never kept in the browser's copy
+    if (!product) {
+      window.alert('Could not reach the server. Check your internet and try again.');
+      return;
+    }
     setCheckoutItem(null);
     if (product.appOnly && !isNativeApp()) {
       navigate('/app-download?from=gate'); // bought on the website: it opens only in the Android app
@@ -171,7 +182,6 @@ export default function App() {
       if (!card) return;
       card.scrollIntoView({ behavior: 'smooth', block: 'center' });
       card.classList.add('hs-found');
-      setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 900);
       setTimeout(() => card.classList.remove('hs-found'), 2500);
     }, 150);
   };
@@ -180,15 +190,6 @@ export default function App() {
   const sharedId = Number(
     (/^\/p\/(\d+)/.exec(location.pathname) || [])[1] || new URLSearchParams(location.search).get('pm_buy') || 0
   );
-  const sharedShown = useRef(0);
-  useEffect(() => {
-    if (!sharedId || sharedShown.current === sharedId || catalog.source !== 'server') return;
-    const product = catalog.products.find((p) => p.id === sharedId);
-    if (!product) return;
-    sharedShown.current = sharedId;
-    showProduct(product);
-  }); // eslint-disable-line react-hooks/exhaustive-deps
-
   return (
     <div className="pm-page-wrapper" id="top">
       <Navbar
@@ -220,7 +221,12 @@ export default function App() {
         </Suspense>
       )}
 
-      {sharedId > 0 && <OpenInApp id={sharedId} />}
+      {sharedId > 0 && (
+        <>
+          <SharedLink id={sharedId} catalog={catalog} onCategory={setActiveCategory} />
+          <OpenInApp id={sharedId} />
+        </>
+      )}
 
       {/* ================= SEAMLESS HERO ================= */}
       <section className="pm-hero">

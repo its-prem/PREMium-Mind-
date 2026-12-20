@@ -2285,3 +2285,18 @@
     animation: none;
   }
 }
+
+/* ================= LIGHTER ON PHONES =================
+   Blur and an endlessly moving big picture make a phone stutter ("stuck") while the page opens. */
+@keyframes lineRiseLight { from { opacity: 0; transform: translateY(60%); } to { opacity: 1; transform: none; } }
+@keyframes wordSlideLight {
+  0% { opacity: 0; transform: translateY(8px); }
+  15%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  .pm-hero-clear-img { animation: none; }
+  .pm-line-reveal { animation-name: lineRiseLight; will-change: auto; }
+  .pm-line-reveal.pm-highlight-red { animation-name: lineRiseLight, gradientSweepText; }
+  .pm-rotating-word { animation-name: wordSlideLight; }
+}

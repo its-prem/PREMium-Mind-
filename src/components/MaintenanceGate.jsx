@@ -182,8 +182,15 @@ export default function MaintenanceGate({ children }) {
       });
   }, [config]);
 
-  // Waiting for the very first answer: a plain dark screen, no site flash
-  if (!config) return <div className="mt-splash" />;
+  // Waiting for the very first answer: the same loading screen as in index.html, no site flash
+  if (!config) {
+    return (
+      <div className="pm-splash">
+        <img src="/small-logo.png" alt="" />
+        <i aria-hidden="true" />
+      </div>
+    );
+  }
 
   // The admin panel stays reachable during maintenance (it needs an admin login anyway).
   const isAdminPage = location.pathname.startsWith('/admin');

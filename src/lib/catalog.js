@@ -24,6 +24,28 @@ const ACCENTS = { modern: '#2563eb', classic: '#18181b', compact: '#059669' };
 
 const state = { status: 'idle', source: 'local', loadedAt: 0, promise: null };
 
+// The last store list is kept in the browser and drawn at once on the next visit, while the fresh one is on its way.
+// Only what every visitor may see is kept (no file path, no paid link); such a product is marked "stale".
+const CACHE_KEY = 'pm_catalog_cache';
+
+try {
+  const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
+  if (Array.isArray(saved) && saved.length && saved.every((p) => p && p.id && p.category)) {
+    PRODUCTS.splice(0, PRODUCTS.length, ...saved.map((p) => ({ ...p, stale: true })));
+    state.source = 'server';
+  }
+} catch {
+  /* no cache */
+}
+
+function remember(products) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(products.map((p) => ({ ...p, pdfFile: '', openLink: '' }))));
+  } catch {
+    /* storage full or blocked */
+  }
+}
+
 const toAbsoluteImage = (img) => {
   const s = String(img || '').trim();
   if (!s) return '/small-logo.png';
@@ -110,6 +132,7 @@ export function loadCatalog(force = false) {
       if (live.length) {
         PRODUCTS.splice(0, PRODUCTS.length, ...live.map(rowToProduct));
         state.source = 'server';
+        remember(PRODUCTS);
       }
       if (token) setOwned(live.filter((r) => Number(r.is_enrolled) === 1).map((r) => r.id));
       state.status = 'ready';
@@ -126,6 +149,14 @@ export function loadCatalog(force = false) {
 }
 
 export const catalogSource = () => state.source;
+
+/** The product with its fresh details (price, file). A saved copy waits for the server; null when it did not answer. */
+export async function freshProduct(product) {
+  if (!product?.stale) return product;
+  await loadCatalog();
+  const now = PRODUCTS.find((p) => p.id === product.id);
+  return now && !now.stale ? now : null;
+}
 
 /** Re-renders the component when the catalog changes, and starts loading it. */
 export function useCatalog() {
