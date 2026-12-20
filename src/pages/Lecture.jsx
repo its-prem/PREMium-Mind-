@@ -17,6 +17,7 @@ import {
   isAppOnlyCourse,
   isNativeApp,
 } from '../lib/session';
+import { openWatch } from '../lib/watchLink';
 import '../styles/theme.css';
 import './Lecture.css';
 
@@ -251,12 +252,7 @@ export default function Lecture() {
       } catch {
         /* storage blocked */
       }
-      navigate(
-        `/watch?${new URLSearchParams({
-          src: product.demoSrc || '',
-          title: product.title,
-        }).toString()}`
-      );
+      openWatch(navigate, product.id, { src: product.demoSrc || '', title: product.title });
       return;
     }
 
@@ -298,13 +294,12 @@ export default function Lecture() {
         /* storage blocked */
       }
 
-      const query = new URLSearchParams({
+      openWatch(navigate, course.id, {
         file: pdfPath,
         download: canDownload ? '1' : '0',
         dlmsg: dlMsg,
         title: course.title || '',
       });
-      navigate(`/watch?${query.toString()}`);
       return;
     }
 

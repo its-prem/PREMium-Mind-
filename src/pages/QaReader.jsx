@@ -12,6 +12,7 @@ import { downloadState, formatWhen } from '../lib/downloadMode';
 import { parseQuestions, splitLine } from '../lib/qaParse';
 import { getPdfSession } from '../lib/session';
 import { goBack } from '../lib/goBack';
+import { openWatch } from '../lib/watchLink';
 import './Watch.css'; // the header below is the PDF reader's header (same look)
 import './QaReader.css';
 
@@ -179,7 +180,7 @@ export default function QaReader() {
     } catch {
       /* storage blocked */
     }
-    navigate(`/watch?${new URLSearchParams({ file: state.pdf, title }).toString()}`);
+    openWatch(navigate, id, { file: state.pdf, title });
   };
 
   const openMicroCheckout = () =>

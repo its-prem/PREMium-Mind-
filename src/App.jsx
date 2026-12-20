@@ -20,6 +20,7 @@ import { ResumeScaled, SAMPLE_RESUME } from './components/ResumeDocument';
 import { usePurchases } from './lib/purchases';
 import { useCatalog } from './lib/catalog';
 import CheckoutModal from './components/CheckoutModal';
+import { openWatch } from './lib/watchLink';
 import { useSiteConfig } from './lib/siteConfig';
 import { isNativeApp } from './lib/session';
 
@@ -159,7 +160,7 @@ export default function App() {
     } catch {
       /* storage blocked */
     }
-    navigate(`/watch?${query.toString()}`);
+    openWatch(navigate, product.id, Object.fromEntries(query));
   };
 
   // search result picked: open the product's category, then bring its card into view

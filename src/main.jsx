@@ -94,6 +94,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/" element={<App />} />
             <Route path="/lecture" element={<Lecture />} />
             <Route path="/watch" element={<Watch />} />
+            <Route path="/watch/:id" element={<Watch />} />
             <Route path="/termcondition" element={<Terms />} />
             <Route path="/app-download" element={<AppDownload />} />
             <Route path="/profile" element={<Profile />} />

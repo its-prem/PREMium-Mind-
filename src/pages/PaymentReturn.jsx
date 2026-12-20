@@ -4,6 +4,7 @@ import { getProduct } from '../data/storeData';
 import { loadCatalog } from '../lib/catalog';
 import { verifyOrder } from '../lib/payments';
 import { getPdfSession, isNativeApp } from '../lib/session';
+import { openWatch } from '../lib/watchLink';
 import './PaymentReturn.css';
 
 const SUPPORT_WHATSAPP = 'https://wa.me/918709911016';
@@ -74,7 +75,7 @@ export default function PaymentReturn() {
       } catch {
         /* storage blocked */
       }
-      navigate(`/watch?${q.toString()}`, { replace: true });
+      openWatch(navigate, product.id, Object.fromEntries(q), { replace: true });
       return;
     }
     navigate('/lecture', { replace: true });

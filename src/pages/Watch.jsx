@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getIdToken } from '../lib/firebase';
 import {
   fetchPdfBytes,
@@ -14,6 +14,9 @@ import {
   renderPdfDocument,
 } from '../lib/pdfViewer';
 import { goBack } from '../lib/goBack';
+import { loadCatalog } from '../lib/catalog';
+import { PRODUCTS } from '../data/storeData';
+import { openWatch, readWatch } from '../lib/watchLink';
 import { getStoredEmail } from '../lib/session';
 import ReaderFeatures from './reader-features';
 import './Watch.css';
@@ -72,9 +75,46 @@ function backTarget(params) {
   return target && target.startsWith('/') ? target : '/lecture';
 }
 
+/** Finds out what /watch/<id> has to show, then draws the reader. */
 export default function Watch() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const { id } = useParams();
+  const location = useLocation();
+  const [query] = useSearchParams();
+  const old = ['file', 'pdf', 'src'].some((k) => query.get(k)); // an old address with the path in it
+  const details = old ? null : location.state?.watch || readWatch(id);
+  const key = details ? JSON.stringify(details) : '';
+  const params = useMemo(() => (key ? new URLSearchParams(JSON.parse(key)) : null), [key]);
+
+  useEffect(() => {
+    if (old) {
+      // take the path out of the address bar
+      openWatch(navigate, id, Object.fromEntries(query), { replace: true });
+      return undefined;
+    }
+    if (params) return undefined;
+    if (!id) {
+      navigate('/lecture', { replace: true });
+      return undefined;
+    }
+    // opened in a new tab: the server sends the file path only to the owner of the product
+    let gone = false;
+    loadCatalog().then(() => {
+      if (gone) return;
+      const product = PRODUCTS.find((p) => p.id === Number(id));
+      if (product?.pdfFile) openWatch(navigate, id, { file: product.pdfFile, title: product.title }, { replace: true });
+      else navigate('/lecture', { replace: true });
+    });
+    return () => {
+      gone = true;
+    };
+  }, [old, params, id, query, navigate]);
+
+  return params ? <Reader params={params} /> : <div className="rd-root" />;
+}
+
+function Reader({ params }) {
+  const navigate = useNavigate();
 
   const email = useMemo(() => getStoredEmail(), []);
   const file = useMemo(
