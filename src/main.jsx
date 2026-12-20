@@ -12,6 +12,8 @@ import { installCopyGuard } from './lib/copyGuard'
 import './styles/no-copy.css' // the text of the website cannot be selected / copied
 import AppLanding from './components/AppLanding.jsx'
 import App from './App.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
+import { installErrorReport } from './lib/errorReport'
 
 // Every other page is a separate download that starts only when the page is opened,
 // so the home page loads fast. (The home page itself stays in the main file.)
@@ -69,6 +71,7 @@ function Pets() {
 
 installCopyGuard() // no copying of the text (typing fields and the admin panel are free)
 installAppSigning() // the Android app signs its requests to our server (app-only products)
+installErrorReport() // tells the admin when something breaks (after the signing, so it sees every request)
 initSiteTheme() // night mode: set before the first paint
 installClickSound()
 // the web app (Install from Chrome): the service worker only in the real site, never while developing
@@ -79,6 +82,7 @@ installHoverNotes()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
+    <ErrorBoundary>
     <BrowserRouter>
       {/* Shows a maintenance page on every route while public/maintenance.json has "enabled": true */}
       <MaintenanceGate>
@@ -117,5 +121,6 @@ createRoot(document.getElementById('root')).render(
         </Suspense>
       </MaintenanceGate>
     </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
 )

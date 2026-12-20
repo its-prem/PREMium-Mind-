@@ -1,0 +1,12 @@
+.eb-page {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box;
+  background: var(--bg-page, #fbf9fa); color: var(--ink-900, #181012); text-align: center;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+.eb-page h1 { margin: 0 0 8px; font-size: 1.5rem; font-weight: 800; color: inherit; }
+.eb-page p { margin: 0 0 20px; font-size: 14px; }
+.eb-page button {
+  padding: 12px 26px; border: 0; border-radius: 999px; background: #c81e32; color: #ffffff;
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.eb-page a { display: block; margin-top: 16px; color: inherit; font-size: 13px; }
