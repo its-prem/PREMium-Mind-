@@ -1,0 +1,18 @@
+/* The 403 and 500 pages of the server (error_403.html, error_500.html). Same look as the website's own error pages. */
+* { box-sizing: border-box; }
+body { margin: 0; background: #fbf9fa; color: #181012; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.ep { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: 24px 16px; text-align: center; }
+.ep-logo { width: 56px; height: 56px; object-fit: contain; }
+.ep-code { margin: 12px 0 4px; font-size: clamp(5rem, 28vw, 8.5rem); font-weight: 800; line-height: 1; color: #c81e32; }
+.ep h1 { margin: 8px 0 6px; font-size: 1.6rem; font-weight: 800; }
+.ep p { max-width: 440px; margin: 0; font-size: 14px; line-height: 1.6; color: #6b5d61; }
+.ep-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+.ep-btn { display: inline-block; padding: 12px 22px; border: 1.5px solid #e6dde0; border-radius: 999px; background: #ffffff; color: #181012; font-size: 14px; font-weight: 700; text-decoration: none; }
+.ep-btn:hover { border-color: #c81e32; }
+.ep-main { border-color: #c81e32; background: #c81e32; color: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0e0a0b; color: #f4ecee; }
+  .ep p { color: #b9a9ae; }
+  .ep-btn { border-color: #3a2e31; background: #1a1315; color: #f4ecee; }
+  .ep-main { border-color: #c81e32; background: #c81e32; color: #ffffff; }
+}

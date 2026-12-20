@@ -27,6 +27,7 @@ const ResumeEditor = lazy(() => import('./pages/ResumeEditor.jsx'))
 const Profile = lazy(() => import('./pages/Profile.jsx'))
 const Tools = lazy(() => import('./pages/Tools.jsx'))
 const Help = lazy(() => import('./pages/Help.jsx'))
+const ErrorPage = lazy(() => import('./pages/ErrorPage.jsx'))
 const MockTests = lazy(() => import('./pages/MockTests.jsx'))
 const Syllabus = lazy(() => import('./pages/Syllabus.jsx'))
 import SiteSwitch from './components/SiteSwitch.jsx'
@@ -103,6 +104,8 @@ createRoot(document.getElementById('root')).render(
             <Route path="/profile" element={<Profile />} />
             <Route path="/tools" element={<Tools />} />
             <Route path="/help" element={<Help />} />
+            <Route path="/403" element={<ErrorPage code={403} />} />
+            <Route path="/500" element={<ErrorPage code={500} />} />
             <Route path="/mock-tests" element={<MockTests />} />
             <Route path="/payment-return" element={<PaymentReturn />} />
             <Route path="/notices" element={<SiteSwitch flag="noticeBoard"><Notices /></SiteSwitch>} />

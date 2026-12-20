@@ -13,6 +13,8 @@
   color: var(--crimson-600);
 }
 .nf-zero { display: inline-flex; font-size: 0.9em; color: var(--ink-900); animation: nf-turn 5s ease-in-out infinite; }
+.nf-zero.nf-still { animation: none; }
+.nf-btn:disabled { opacity: 0.7; cursor: default; }
 @keyframes nf-turn {
   0%, 100% { transform: rotate(-25deg); }
   50% { transform: rotate(35deg); }

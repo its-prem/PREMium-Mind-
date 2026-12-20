@@ -77,3 +77,10 @@ Options -Indexes
     RewriteCond %{HTTP:Sec-Fetch-Dest} ^document$ [NC]
     RewriteRule ^(admin/[a-z0-9_]+|api|create_order|verify_payment|webhook|get_user|my_courses|update_profile|report_problem|progress|qa_text|get_pdf_session|get_pdf_token|proxy_pdf|secure_pdf|secure_page_image|preview_pdf|login_api|register_api|check_user|verify_otp|maintenance_status|error_report|get_app_version|ekalyan_api|ekalyan_notices|own_notices|jut_admit_card|jut_admit_pdf|jut_notices|jut_push|jut_syllabus|resume_templates|syllabus|d2d_mcq_api|d2d_notes_api|d2d_pyq_access|d2d_pyq_data)\.php(/|$) - [F,L,NC]
 </IfModule>
+
+# ---------------------------------------------------------------------------------------------------------------
+# Friendly 403 and 500 pages (instead of a blank browser page). Pages the server itself refuses or breaks on show
+# these; an answer a PHP file writes itself (the JSON of the website) is not replaced.
+# ---------------------------------------------------------------------------------------------------------------
+ErrorDocument 403 /error_403.html
+ErrorDocument 500 /error_500.html

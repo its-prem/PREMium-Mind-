@@ -1,7 +1,7 @@
 /** If a page crashes, the visitor sees a message (not a white screen) and the admin gets a report. */
 import React from 'react';
 import { reportError } from '../lib/errorReport';
-import './ErrorBoundary.css';
+import ErrorScreen from './ErrorScreen';
 
 // after a new version is uploaded an open page can ask for a file that is gone: one reload fixes that
 const OLD_FILE = /dynamically imported module|Importing a module script failed|Loading chunk|preload CSS/i;
@@ -34,15 +34,6 @@ export default class ErrorBoundary extends React.Component {
 
   render() {
     if (!this.state.failed) return this.props.children;
-    return (
-      <main className="eb-page" role="alert">
-        <div>
-          <h1>Something went wrong</h1>
-          <p>This page could not be shown. Please reload.</p>
-          <button type="button" onClick={() => window.location.reload()}>Reload</button>
-          <a href="/">Go to Home</a>
-        </div>
-      </main>
-    );
+    return <ErrorScreen code={500} retry detail="(page crashed)" />;
   }
 }
