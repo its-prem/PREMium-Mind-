@@ -160,13 +160,13 @@ const Section = ({ title, show = true, children }) =>
  * One A4 resume page (794 x 1123 px). `template` is modern | classic | compact.
  * Used for the live editor and (scaled down) for the store thumbnails.
  */
-export default function ResumeDocument({ template = 'modern', data, accent = '#09090b', editable = false }) {
+function ResumePage({ template = 'modern', data, accent = '#09090b', editable = false }) {
   const d = { ...BLANK_RESUME, ...data };
   const style = { '--accent': accent };
 
   // a HTML + CSS design saved in the admin panel (see lib/htmlResume.js)
   if (isHtmlTemplate(template)) {
-    return <HtmlResume id={template} data={d} accent={accent} editable={editable} fallback={<ResumeDocument template="modern" data={data} accent={accent} />} />;
+    return <HtmlResume id={template} data={d} accent={accent} editable={editable} fallback={<ResumePage template="modern" data={data} accent={accent} />} />;
   }
 
   // a template dropped into src/templates/resume/ (loaded only now, see lib/resumeTemplates.js)
@@ -266,6 +266,28 @@ export default function ResumeDocument({ template = 'modern', data, accent = '#0
           {education}
         </aside>
       </div>
+    </div>
+  );
+}
+
+/** The page plus the photos / texts the student added and placed on it (data.items). */
+export default function ResumeDocument({ selected, ...props }) {
+  const items = props.data?.items || [];
+  if (!items.length) return <ResumePage {...props} />;
+  return (
+    <div className="rs-page">
+      <ResumePage {...props} />
+      {items.map((it) => (
+        <div key={it.id} data-item={it.id} className={`rs-add${selected === it.id ? ' is-selected' : ''}`} style={{ left: it.x, top: it.y, width: it.w }}>
+          {it.type === 'image' ? (
+            <img className={it.shape === 'round' ? 'is-round' : ''} src={it.src} alt="" draggable="false" />
+          ) : (
+            <div className="rs-add-text" style={{ fontSize: it.size }}>
+              {it.text}
+            </div>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

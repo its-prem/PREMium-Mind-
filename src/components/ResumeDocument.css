@@ -299,3 +299,31 @@
   font-size: 11.5px;
   font-weight: 800;
 }
+
+/* photos and texts the student added, placed freely on the page */
+.rs-page {
+  position: relative;
+  width: 794px;
+}
+.rs-add {
+  position: absolute;
+  z-index: 2;
+}
+.rs-add img {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+.rs-add img.is-round {
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.rs-add-text {
+  color: #18181b;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  text-align: left;
+}

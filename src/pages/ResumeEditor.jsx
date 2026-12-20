@@ -10,6 +10,7 @@ import { PRODUCTS, getProduct } from '../data/storeData';
 import { refreshPurchases, usePurchases } from '../lib/purchases';
 import { isCustomTemplate } from '../lib/resumeTemplates';
 import CheckoutModal from '../components/CheckoutModal';
+import ResumeTools, { useItemDrag } from './ResumeTools';
 import { useCatalog } from '../lib/catalog';
 import { cloudGet, cloudPut, stampGet, stampSet } from '../lib/cloud';
 import { getPdfSession, getStoredEmail } from '../lib/session';
@@ -99,8 +100,10 @@ export default function ResumeEditor() {
   const [skillsText, setSkillsText] = useState(() => data.skills.join(', '));
   const [template, setTemplate] = useState(product?.template || 'modern');
   const [accent, setAccent] = useState(product?.accent || ACCENTS[0]);
-  const [open, setOpen] = useState('basic');
-  const [tab, setTab] = useState('edit'); // phone: edit | preview
+  const [open, setOpen] = useState(''); // the form is closed at first: the page itself is edited by clicking on it
+  const [tab, setTab] = useState('preview'); // phone: edit | preview
+  const [selected, setSelected] = useState(''); // the added photo / text being changed
+  const { handlers: dragHandlers, wasOnItem } = useItemDrag(setData, setSelected);
   const [saved, setSaved] = useState('');
   const first = useRef(true);
 
@@ -215,7 +218,8 @@ export default function ResumeEditor() {
   };
 
   const onPreviewClick = (e) => {
-    if (e.target.closest('.re-box')) return;
+    if (e.target.closest('.re-box') || wasOnItem()) return;
+    setSelected('');
     const frame = e.currentTarget.querySelector('iframe.rs-html');
     if (frame) {
       editInFrame(e, frame);
@@ -590,8 +594,9 @@ export default function ResumeEditor() {
 
         {/* ================= LIVE PREVIEW ================= */}
         <div className={`re-preview ${tab === 'preview' ? 'is-active' : ''}`}>
-          <div className={`re-sheet${paid ? '' : ' is-locked'}`} onClick={onPreviewClick} onContextMenu={(e) => !paid && e.preventDefault()}>
-            <ResumeScaled template={template} data={data} accent={accent} editable />
+          <ResumeTools data={data} setData={setData} selected={selected} setSelected={setSelected} />
+          <div className={`re-sheet${paid ? '' : ' is-locked'}`} {...dragHandlers} onClick={onPreviewClick} onContextMenu={(e) => !paid && e.preventDefault()}>
+            <ResumeScaled template={template} data={data} accent={accent} editable selected={selected} />
             {!paid && <div className="re-wm" aria-hidden="true" />}
             {box && (
               <textarea

@@ -670,3 +670,58 @@
     display: none;
   }
 }
+
+/* the toolbar above the preview: add photo / text */
+.re-tools {
+  max-width: 640px;
+  margin: 0 auto 10px;
+}
+.re-tools-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.re-tools-hint {
+  flex: 1 1 180px;
+  color: #52525b;
+  font-size: 0.78rem;
+}
+.re-tools-item {
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  background: #eff6ff;
+}
+.re-tools-text {
+  flex: 1 1 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  font: inherit;
+}
+.re-tools-size {
+  display: flex;
+  flex: 1 1 160px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.re-tools-size input {
+  flex: 1;
+  min-width: 0;
+}
+.re-sheet .rs-add {
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.re-sheet .rs-add:hover,
+.re-sheet .rs-add.is-selected {
+  outline: 3px dashed #2563eb;
+  outline-offset: 3px;
+}
