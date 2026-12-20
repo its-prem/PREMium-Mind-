@@ -1,15 +1,16 @@
 import React from 'react';
 import { ResumeScaled, SAMPLE_RESUME } from './ResumeDocument';
 import { isCustomTemplate } from '../lib/resumeTemplates';
+import { isHtmlTemplate } from '../lib/htmlResume';
 import { isNativeApp } from '../lib/session';
 import './ProductCard.css';
 
 export default function ProductCard({ course, index, onPreview, onBuy, onOpen, owned = false }) {
   const isResume = course.category === 'resume';
   const appOnlyHere = !!course.appOnly && !isNativeApp(); // bought on the website, but it opens only in the Android app
-  // the built-in templates are drawn live; a dropped-in one is shown as a picture so its code is not loaded for visitors
+  // built-in and HTML designs are drawn live; a dropped-in .jsx one is shown as a picture so its code is not loaded for visitors
   const free = isResume && Number(course.price) === 0; // a free template: nothing to pay
-  const liveResume = isResume && !isCustomTemplate(course.template);
+  const liveResume = isResume && (isHtmlTemplate(course.template) || !isCustomTemplate(course.template));
   const discount =
     course.oldPrice && course.oldPrice > course.price
       ? Math.round(((course.oldPrice - course.price) / course.oldPrice) * 100)

@@ -36,6 +36,22 @@ export default function ResumeDesigns() {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(BLANK);
   const [saving, setSaving] = useState(false);
+  const [price, setPrice] = useState('');
+  const products = useLoad(() => adminGet('courses.php'));
+
+  // the store product that shows this design (demo link "template:<id>"), if there is one
+  const productOf = (id) =>
+    id ? (products.data?.courses || []).find((c) => Number(c.is_deleted) !== 1 && (/template:\s*([a-z0-9_-]+)/i.exec(c.demo_link || '') || [])[1] === id) : null;
+  const sold = productOf(form.id);
+
+  const addToStore = async (id) => {
+    const fd = new FormData();
+    const fields = { action: 'save', title: form.name.trim(), category: 'resume', price: price.trim(), demo_link: `template:${id}`, desc1: 'Resume template', btn_text: 'Buy Now', btn_type: 'normal', allow_download: '1', show_preview: '1' };
+    Object.entries(fields).forEach(([k, v]) => fd.append(k, v));
+    await adminPost('courses.php', fd);
+    setPrice('');
+    products.reload();
+  };
 
   useEffect(() => {
     if (list.data?.templates) setItems(list.data.templates);
@@ -45,12 +61,19 @@ export default function ResumeDesigns() {
     e.preventDefault();
     if (!form.name.trim()) return toast('Write a name.', 'error');
     if (!form.html.trim()) return toast('The HTML box is empty.', 'error');
+    if (price.trim() !== '' && !(Number(price) >= 0)) return toast('Write the price as a number.', 'error');
     setSaving(true);
     try {
       const r = await adminPost('resume_templates.php', { action: 'save', ...form });
       setItems(r.templates);
       setForm((f) => ({ ...f, id: r.id }));
-      toast('Design saved');
+      // a price was written and the store does not have this design yet: make the product too
+      if (price.trim() !== '' && !productOf(r.id)) {
+        await addToStore(r.id);
+        toast('Design saved and added to Resume Templates');
+      } else {
+        toast('Design saved');
+      }
     } catch (err) {
       toast(err.message, 'error');
     }
@@ -58,7 +81,7 @@ export default function ResumeDesigns() {
   };
 
   const remove = async (t) => {
-    const text = `${t.name}. A product that uses it will show the Modern design instead.`;
+    const text = productOf(t.id) ? `${t.name}. Its store product will show the Modern design; move that product to Trash in Products.` : t.name;
     if (!(await confirm({ title: 'Delete this design?', text, confirmText: 'Delete', danger: true }))) return;
     try {
       const r = await adminPost('resume_templates.php', { action: 'delete', id: t.id });
@@ -79,8 +102,9 @@ export default function ResumeDesigns() {
     setForm((f) => ({ ...f, html }));
   };
 
-  if (list.loading) return <Loading />;
+  if (list.loading || (products.loading && !products.data)) return <Loading />;
   if (list.error) return <ErrorBox error={list.error} onRetry={list.reload} />;
+  if (products.error) return <ErrorBox error={products.error} onRetry={products.reload} />;
 
   return (
     <>
@@ -94,6 +118,19 @@ export default function ResumeDesigns() {
             <div className="adm-field">
               <label htmlFor="rd_name">Name</label>
               <input id="rd_name" className="adm-input" maxLength={120} value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+            </div>
+            <div className="adm-field">
+              <label htmlFor="rd_price">Price in Resume Templates (₹)</label>
+              {sold ? (
+                <span className="adm-hint">
+                  Already in the store as “{sold.title}” for ₹{Number(sold.price) || 0}. Change the price in Products.
+                </span>
+              ) : (
+                <>
+                  <input id="rd_price" className="adm-input" type="number" min="0" step="any" value={price} onChange={(e) => setPrice(e.target.value)} />
+                  <span className="adm-hint">Write a price and save: students see it in Resume Templates. 0 = free. Empty = only saved here.</span>
+                </>
+              )}
             </div>
             <div className="adm-field">
               <label htmlFor="rd_html">HTML + CSS</label>
@@ -131,7 +168,7 @@ export default function ResumeDesigns() {
       <div className="adm-card adm-nb-card">
         <div className="adm-section-head">
           <h4>Your designs ({items.length})</h4>
-          <span className="adm-hint">To sell one: Products, category Resume Templates, press its name under “Demo link”.</span>
+          <span className="adm-hint">To put an old one in the store: press Change, write a price, save.</span>
         </div>
         {!items.length && <Empty text="No design of yours yet." />}
         <div className="adm-rd-list">
@@ -139,7 +176,7 @@ export default function ResumeDesigns() {
             <div key={t.id} className="adm-rd-item">
               <Preview html={t.html} />
               <b>{t.name}</b>
-              <span className="adm-hint">template:{t.id}</span>
+              <span className="adm-hint">{productOf(t.id) ? 'In the store' : 'Not in the store'}</span>
               <div className="adm-row">
                 <button type="button" className="adm-btn ghost small" onClick={() => setForm({ ...t })}>
                   Change
