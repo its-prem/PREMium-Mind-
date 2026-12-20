@@ -10,7 +10,7 @@ import { PRODUCTS, getProduct } from '../data/storeData';
 import { refreshPurchases, usePurchases } from '../lib/purchases';
 import { isCustomTemplate } from '../lib/resumeTemplates';
 import CheckoutModal from '../components/CheckoutModal';
-import ResumeTools, { useHistory, useItemDrag } from './ResumeTools';
+import ResumeTools, { shrink, useHistory, useItemDrag } from './ResumeTools';
 import { useCatalog } from '../lib/catalog';
 import { cloudGet, cloudPut, stampGet, stampSet } from '../lib/cloud';
 import { getPdfSession, getStoredEmail } from '../lib/session';
@@ -103,7 +103,13 @@ export default function ResumeEditor() {
   const [open, setOpen] = useState(''); // the form is closed at first: the page itself is edited by clicking on it
   const [tab, setTab] = useState('preview'); // phone: edit | preview
   const [selected, setSelected] = useState(''); // the added photo / text being changed
-  const { handlers: dragHandlers, wasOnItem } = useItemDrag(data, setData, setSelected);
+  // a tapped added text is written in directly; the page scrolls if the tool bar would hide it
+  const { handlers: dragHandlers, wasOnItem } = useItemDrag(data, setData, setSelected, (item) => {
+    const text = item.querySelector('.rs-add-text[data-edit]');
+    if (!text) return;
+    if (item.getBoundingClientRect().bottom > window.innerHeight * 0.55) setTimeout(() => item.scrollIntoView({ block: 'center' }), 50);
+    if (!text.isContentEditable) editInPlace(text);
+  });
   const history = useHistory(data, (old) => {
     setData(old);
     setSkillsText((old.skills || []).join(', '));
@@ -191,38 +197,92 @@ export default function ResumeEditor() {
   };
 
   // Click on a text in the preview: it becomes editable right there; leaving it (or Enter) saves it
-  const [box, setBox] = useState(null); // HTML designs: the text box laid over the clicked text
+  const photoInput = useRef(null); // the photo of a design that has a photo spot
+  const pickPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      set({ photo: await shrink(file) });
+    } catch {
+      window.alert('Ye photo nahi khuli. JPG ya PNG chunein.'); // eslint-disable-line no-alert
+    }
+  };
 
-  // An HTML design is inside a frame: find the text under the finger there and edit it in a box on top of it
+  // Makes a text editable right where it is. `frame` = the text is inside an HTML design's frame. No listeners are put
+  // inside the frame (a browser may not run them there): a timer sees when the student has left the text.
+  const editInPlace = (el, frame) => {
+    const doc = el.ownerDocument;
+    const path = el.getAttribute('data-edit');
+    const multiline = el.getAttribute('data-multiline') === '1' || path === 'summary' || path.endsWith('.desc');
+    const before = el.textContent;
+    el.contentEditable = 'plaintext-only';
+    if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
+    el.classList.add('re-editing');
+    if (frame) {
+      el.style.outline = '2px solid #2563eb';
+      frame.style.pointerEvents = 'auto'; // taps now move the cursor inside the page
+      frame.focus();
+    }
+    el.focus();
+    const sel = doc.defaultView.getSelection();
+    const range = doc.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(range);
+
+    const onKey = (ev) => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        finish(false);
+      } else if (ev.key === 'Enter' && !multiline) {
+        ev.preventDefault();
+        finish(true);
+      }
+    };
+    const timer = setInterval(() => {
+      const left = !el.isConnected || doc.activeElement !== el || (frame && document.activeElement !== frame);
+      const entered = !multiline && /\n/.test(el.innerText.trim() + (el.querySelector('br') ? '\n.' : ''));
+      if (left || entered) finish(true);
+    }, 200);
+    let done = false;
+    function finish(save) {
+      if (done) return;
+      done = true;
+      clearInterval(timer);
+      el.removeEventListener('keydown', onKey);
+      const typed = (el.innerText || '').replace(/\u00a0/g, ' ').replace(/\r?\n+/g, multiline ? '\n' : ' ').trim();
+      el.removeAttribute('contenteditable');
+      el.classList.remove('re-editing');
+      el.textContent = before; // put the page back exactly as it was drawn, then let React redraw the new text
+      if (frame) {
+        el.style.outline = '';
+        frame.style.pointerEvents = '';
+        frame.blur();
+      } else {
+        el.blur();
+      }
+      if (save && typed !== before.trim()) setByPath(path, typed);
+    }
+    el.addEventListener('keydown', onKey);
+  };
+
+  // An HTML design is inside a frame: find what is under the finger there
   const editInFrame = (e, frame) => {
     const rect = frame.getBoundingClientRect();
     const scale = rect.width / frame.offsetWidth;
     const hit = frame.contentDocument?.elementFromPoint((e.clientX - rect.left) / scale, (e.clientY - rect.top) / scale);
+    if (hit?.closest('[data-photo]')) {
+      photoInput.current.click();
+      return;
+    }
     const el = hit?.closest('[data-edit]') || (hit?.children.length === 1 ? hit.querySelector('[data-edit]') : null);
-    if (!el) return;
-    const part = el.getBoundingClientRect();
-    const sheet = e.currentTarget.getBoundingClientRect();
-    const path = el.getAttribute('data-edit');
-    const left = rect.left - sheet.left + part.left * scale;
-    setBox({
-      path,
-      value: el.textContent,
-      multiline: path === 'summary' || path.endsWith('.desc'),
-      style: {
-        left: Math.max(0, Math.min(left, sheet.width - 200)),
-        top: rect.top - sheet.top + part.top * scale,
-        width: Math.min(sheet.width, Math.max(200, part.width * scale + 24)),
-      },
-    });
-  };
-
-  const closeBox = (save) => {
-    if (box && save) setByPath(box.path, box.value.trim());
-    setBox(null);
+    if (el && !el.isContentEditable) editInPlace(el, frame);
   };
 
   const onPreviewClick = (e) => {
-    if (e.target.closest('.re-box') || wasOnItem()) return;
+    if (wasOnItem()) return; // handled by the drag code
     setSelected('');
     const frame = e.currentTarget.querySelector('iframe.rs-html');
     if (frame) {
@@ -230,43 +290,7 @@ export default function ResumeEditor() {
       return;
     }
     const el = e.target.closest('[data-edit]');
-    if (!el || el.isContentEditable) return;
-    const path = el.getAttribute('data-edit');
-    const multiline = el.getAttribute('data-multiline') === '1';
-    const before = el.textContent;
-    el.contentEditable = 'plaintext-only';
-    if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
-    el.classList.add('re-editing');
-    el.focus();
-    const sel = window.getSelection();
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    range.collapse(false);
-    sel.removeAllRanges();
-    sel.addRange(range);
-
-    const finish = (save) => {
-      el.removeEventListener('blur', onBlur);
-      el.removeEventListener('keydown', onKey);
-      const typed = (el.innerText || '').replace(/\u00a0/g, ' ').replace(/\r?\n+/g, multiline ? '\n' : ' ').trim();
-      el.contentEditable = 'false';
-      el.removeAttribute('contenteditable');
-      el.classList.remove('re-editing');
-      el.textContent = before; // put the page back exactly as React drew it, then let React redraw the new text
-      if (save && typed !== before.trim()) setByPath(path, typed);
-    };
-    const onBlur = () => finish(true);
-    const onKey = (ev) => {
-      if (ev.key === 'Escape') {
-        ev.preventDefault();
-        finish(false);
-      } else if (ev.key === 'Enter' && !multiline) {
-        ev.preventDefault();
-        el.blur();
-      }
-    };
-    el.addEventListener('blur', onBlur);
-    el.addEventListener('keydown', onKey);
+    if (el && !el.isContentEditable) editInPlace(el);
   };
   const updateItem = (key, id, patch) =>
     setData((prev) => ({
@@ -462,6 +486,11 @@ export default function ResumeEditor() {
           </div>
 
           <Block title="Basic details" icon="person-outline" open={open === 'basic'} onToggle={() => toggle('basic')}>
+            {data.photo && (
+              <button type="button" className="re-remove" onClick={() => set({ photo: '' })}>
+                <ion-icon name="trash-outline"></ion-icon> Remove photo
+              </button>
+            )}
             <Field label="Full name" value={data.name} onChange={(v) => set({ name: v })} placeholder="Your name" />
             <Field label="Job title / Degree" value={data.title} onChange={(v) => set({ title: v })} placeholder="e.g. Diploma in CSE" />
             <div className="re-two">
@@ -602,25 +631,7 @@ export default function ResumeEditor() {
           <div className={`re-sheet${paid ? '' : ' is-locked'}`} {...dragHandlers} onClick={onPreviewClick} onContextMenu={(e) => !paid && e.preventDefault()}>
             <ResumeScaled template={template} data={data} accent={accent} editable selected={selected} />
             {!paid && <div className="re-wm" aria-hidden="true" />}
-            {box && (
-              <textarea
-                key={box.path}
-                className="re-box"
-                autoFocus
-                rows={box.multiline ? 5 : 1}
-                style={box.style}
-                value={box.value}
-                onChange={(e) => setBox({ ...box, value: e.target.value })}
-                onBlur={() => closeBox(true)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') closeBox(false);
-                  else if (e.key === 'Enter' && !box.multiline) {
-                    e.preventDefault();
-                    closeBox(true);
-                  }
-                }}
-              />
-            )}
+            <input ref={photoInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
           </div>
         </div>
       </div>

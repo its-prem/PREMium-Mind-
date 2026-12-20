@@ -276,7 +276,7 @@ export const ITEM_FONTS = {
   mono: { label: 'Typewriter', family: "Consolas, 'Courier New', monospace" },
 };
 
-function ItemBody({ it }) {
+function ItemBody({ it, path }) {
   if (it.type === 'image') return <img className={it.shape === 'round' ? 'is-round' : ''} src={it.src} alt="" draggable="false" />;
   if (it.type === 'rect') return <div style={{ height: it.h, background: it.color }} />;
   if (it.type === 'circle') return <div className="rs-add-circle" style={{ background: it.color }} />;
@@ -290,7 +290,7 @@ function ItemBody({ it }) {
     textAlign: it.align || 'left',
   };
   return (
-    <div className="rs-add-text" style={style}>
+    <div className="rs-add-text" style={style} data-edit={path} data-multiline="1">
       {it.text}
     </div>
   );
@@ -304,9 +304,9 @@ export default function ResumeDocument({ selected, ...props }) {
   return (
     <div className="rs-page">
       <ResumePage {...props} />
-      {items.map((it) => (
+      {items.map((it, i) => (
         <div key={it.id} data-item={it.id} className={`rs-add${selected === it.id ? ' is-selected' : ''}`} style={{ left: it.x, top: it.y, width: it.w }}>
-          <ItemBody it={it} />
+          <ItemBody it={it} path={props.editable ? `items.${i}.text` : undefined} />
           {selected === it.id && <span className="rs-handle" />}
         </div>
       ))}

@@ -16,7 +16,7 @@ const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const typing = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
 /** A picked picture, made small enough to be saved with the resume. */
-function shrink(file) {
+export function shrink(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -48,7 +48,7 @@ const patchItem = (setData, id, patch) =>
  * press started on an added thing (the click that follows it must not count as a click on the page; with pointer
  * capture the browser reports that click on the sheet, not on the thing).
  */
-export function useItemDrag(data, setData, setSelected) {
+export function useItemDrag(data, setData, setSelected, onTap) {
   const drag = useRef(null);
   const onItem = useRef(false);
   const stop = () => {
@@ -59,14 +59,14 @@ export function useItemDrag(data, setData, setSelected) {
     onPointerDown: (e) => {
       const el = e.target.closest('.rs-add');
       onItem.current = !!el;
-      if (!el) return;
+      if (!el || e.target.isContentEditable) return; // writing in it: let the browser place the cursor
       e.preventDefault();
       document.activeElement?.blur?.(); // so the arrow and Delete keys act on the thing, not on a form field
       const id = el.dataset.item;
       const item = (data.items || []).find((it) => it.id === id);
       if (!item) return;
       const scale = el.closest('.rs-scaled').clientWidth / DOC_WIDTH;
-      drag.current = { id, item, resize: !!e.target.closest('.rs-handle'), width: el.offsetWidth, startX: e.clientX, startY: e.clientY, scale };
+      drag.current = { el, moved: false, id, item, resize: !!e.target.closest('.rs-handle'), width: el.offsetWidth, startX: e.clientX, startY: e.clientY, scale };
       e.currentTarget.setPointerCapture?.(e.pointerId);
       setSelected(id);
     },
@@ -75,6 +75,8 @@ export function useItemDrag(data, setData, setSelected) {
       if (!d) return;
       const dx = (e.clientX - d.startX) / d.scale;
       const dy = (e.clientY - d.startY) / d.scale;
+      if (!d.moved && Math.abs(e.clientX - d.startX) + Math.abs(e.clientY - d.startY) < 4) return; // a tap, not a drag
+      d.moved = true;
       if (d.resize) {
         const patch = { w: clamp(Math.round(d.item.w + dx), 20, DOC_WIDTH) };
         if (d.item.type === 'rect') patch.h = clamp(Math.round(d.item.h + dy), 10, DOC_HEIGHT);
@@ -86,7 +88,11 @@ export function useItemDrag(data, setData, setSelected) {
       if (Math.abs(x - middle) < SNAP) x = middle; // sticks to the middle of the page
       patchItem(setData, d.id, { x, y: clamp(Math.round(d.item.y + dy), 0, DOC_HEIGHT - 10) });
     },
-    onPointerUp: stop,
+    onPointerUp: () => {
+      const d = drag.current;
+      stop();
+      if (d && !d.moved && !d.resize) onTap(d.el); // a tap (handled here: the tool bar may cover the spot by now)
+    },
     onPointerCancel: stop,
   };
   return { handlers, wasOnItem: () => onItem.current };
@@ -215,13 +221,12 @@ export default function ResumeTools({ data, setData, selected, setSelected, hist
         {tool('arrow-redo-outline', 'Redo', history.redo, { disabled: !history.canRedo })}
         <input ref={input} type="file" accept="image/*" hidden onChange={pick} />
       </div>
-      <p className="re-tools-hint">{error || 'Text par click karke badlo. Cheez ko pakad kar khiskao, neeche wale neele gole se chhota-bada karo.'}</p>
+      <p className="re-tools-hint">{error || 'Kisi bhi text par click karke wahin likho. Cheez ko pakad kar khiskao, neeche wale neele gole se chhota-bada karo.'}</p>
 
       {item && (
         <div className="re-tools-row re-tools-item">
           {item.type === 'text' && (
             <>
-              <textarea className="re-tools-text" rows={2} value={item.text} onChange={(e) => change({ text: e.target.value })} aria-label="Text" />
               <select className="re-tools-select" value={item.font || 'sans'} onChange={(e) => change({ font: e.target.value })} aria-label="Font">
                 {Object.entries(ITEM_FONTS).map(([key, f]) => (
                   <option key={key} value={key}>
