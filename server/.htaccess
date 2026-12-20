@@ -54,3 +54,26 @@ Options -Indexes
     Header always set Strict-Transport-Security "max-age=31536000"
     Header always unset X-Powered-By
 </IfModule>
+
+# ---------------------------------------------------------------------------------------------------------------
+# PHP files are not for opening by hand
+# ---------------------------------------------------------------------------------------------------------------
+# 1. Helper and settings files: only other PHP files use them, so nobody may request them.
+<FilesMatch "^(db_connect|config|pm_admin_auth|pm_admin_emails|pm_cors|pm_errors|pm_firebase_verify|pm_ip_guard|pm_load_env|pm_load_secrets|pm_orders|pm_pdf_access|pm_rate_limit|pm_secrets|pm_session_token|pm_settings|pm_user_guard|jut_lib|d2d_folders|d2d_pyq_check|ekalyan_config|jut_pdf_config|_boot)\.php$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# 2. Data addresses of the website and app: they keep working for our pages, the app, Cashfree and cron jobs,
+#    but typing or opening one in a browser gives "Forbidden". (Pages meant to be opened are not in the list:
+#    admin_panel.php, the D2D tools and download_apk.php.)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP:Sec-Fetch-Dest} ^document$ [NC]
+    RewriteRule ^(admin/[a-z0-9_]+|api|create_order|verify_payment|webhook|get_user|my_courses|update_profile|report_problem|progress|qa_text|get_pdf_session|get_pdf_token|proxy_pdf|secure_pdf|secure_page_image|preview_pdf|login_api|register_api|check_user|verify_otp|maintenance_status|error_report|get_app_version|ekalyan_api|ekalyan_notices|own_notices|jut_admit_card|jut_admit_pdf|jut_notices|jut_push|jut_syllabus|resume_templates|syllabus|d2d_mcq_api|d2d_notes_api|d2d_pyq_access|d2d_pyq_data)\.php(/|$) - [F,L,NC]
+</IfModule>

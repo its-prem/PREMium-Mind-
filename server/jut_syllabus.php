@@ -2,14 +2,23 @@
 /**
  * Upload to Hostinger premind/ as: jut_syllabus.php   (needs jut_lib.php, pm_cors.php, pm_settings.php, db_connect.php)
  *
- * PUBLIC, read-only. JUT's official diploma syllabus (NEP, w.e.f. 2023-24) lives in public Google Drive
+ * Read-only, answered only to our own website and app (opening the address directly gives "Not allowed").
+ * JUT's official diploma syllabus (NEP, w.e.f. 2023-24) lives in public Google Drive
  * folders linked from jutranchi.ac.in. This reads those folders once a day.
  *   GET jut_syllabus.php           -> { tree: { "1": [ {id,name,items:[...]} (folder) | {id,name} (file) ] } }
  *                                      folders and names exactly as JUT keeps them on Drive
  *   GET jut_syllabus.php?file=ID   -> that PDF, so it opens in our own reader (only ids from the list)
  */
 require_once __DIR__ . '/pm_cors.php';
-pm_cors_json(['GET'], true);
+pm_cors_json(['GET']); // refuses other websites
+
+// A browser names the website on every request our pages make from another address; an address typed or opened
+// directly has no name. (A program can fake the name: this keeps people out, it is not a lock for secrets.)
+if (!pm_origin_ok((string)($_SERVER['HTTP_ORIGIN'] ?? '')) && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') !== 'same-origin') {
+    http_response_code(403);
+    echo json_encode(['status' => 'error', 'message' => 'Not allowed']);
+    exit;
+}
 
 include __DIR__ . '/db_connect.php';
 require_once __DIR__ . '/jut_lib.php';
@@ -112,7 +121,7 @@ if ($want !== '') {
     header('Content-Type: application/pdf');
     header('Content-Length: ' . filesize($path));
     header('Content-Disposition: inline; filename="syllabus.pdf"');
-    header('Cache-Control: public, max-age=86400');
+    header('Cache-Control: private, max-age=86400');
     readfile($path);
     exit;
 }
