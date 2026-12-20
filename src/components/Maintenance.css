@@ -14,12 +14,6 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.mt-splash {
-  position: fixed;
-  inset: 0;
-  background: #09090b;
-}
-
 .mt-page {
   position: fixed;
   inset: 0;

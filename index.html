@@ -8,6 +8,10 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="/splash.css" />
+    <script>
+      // night mode from the first moment, so the loading screen does not flash white
+      try { if (localStorage.getItem('pm_site_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+    </script>
     <meta name="theme-color" content="#ffffff" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -35,7 +39,12 @@
   <body>
     <div id="root">
       <!-- seen until the website's code has arrived (instead of a white page) -->
-      <div class="pm-splash"><img src="/small-logo.png" alt="PREMium Mind" /><i></i></div>
+      <div class="pm-splash">
+        <div class="pm-splash-mark"><span><img src="/small-logo.png" alt="" /></span></div>
+        <strong>PREM<b>ium</b> Mind</strong>
+        <small>Wisdom on Demand</small>
+        <i class="pm-splash-bar"></i>
+      </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

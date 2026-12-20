@@ -4,6 +4,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { loadCatalog } from '../lib/catalog';
+import Splash from './Splash';
 
 const GIVE_UP_MS = 25000;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -62,8 +63,7 @@ export default function SharedLink({ id, catalog, onCategory }) {
 
   if (step === 'gone') return null;
   return (
-    <div className={`pm-splash ${step === 'done' ? 'is-done' : ''}`} role="status">
-      <img src="/small-logo.png" alt="" />
+    <Splash className={step === 'done' ? 'is-done' : ''} busy={step === 'loading' || step === 'done'}>
       {step === 'missing' ? (
         <>
           <p>This product is no longer available.</p>
@@ -83,11 +83,8 @@ export default function SharedLink({ id, catalog, onCategory }) {
           </button>
         </>
       ) : (
-        <>
-          <i aria-hidden="true" />
-          <p>Opening product...</p>
-        </>
+        <p>Opening product...</p>
       )}
-    </div>
+    </Splash>
   );
 }

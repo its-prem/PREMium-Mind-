@@ -1,13 +1,46 @@
-/* The loading screen: in index.html before the website's code arrives, and while a shared product link is opened. */
+/* The loading screen: in index.html before the website's code arrives, and while a shared product link is opened.
+   No fade-in of its own: React draws it a second time over the first one, and that must not blink. */
 .pm-splash {
-  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-  padding: 24px; text-align: center; background: #fbf9fa; color: #3f3336; font: 600 14px 'Plus Jakarta Sans', system-ui, sans-serif;
+  position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px; text-align: center; color: #17090c; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background: radial-gradient(circle at 50% 38%, rgba(200, 30, 50, 0.11), transparent 62%), #fbf9fa;
   transition: opacity 0.4s ease;
 }
-html[data-theme="dark"] .pm-splash { background: #0e0a0b; color: #d9cfd2; }
-.pm-splash img { width: 72px; height: 72px; object-fit: contain; }
-.pm-splash i { width: 30px; height: 30px; border: 3px solid rgba(200, 30, 50, 0.2); border-top-color: #c81e32; border-radius: 50%; animation: pm-spin 0.8s linear infinite; }
-.pm-splash p { margin: 0; }
-.pm-splash button { padding: 11px 24px; border: 0; border-radius: 999px; background: #c81e32; color: #ffffff; font: inherit; cursor: pointer; }
+.pm-splash-mark { position: relative; display: grid; place-items: center; width: 128px; height: 128px; margin-bottom: 22px; }
+.pm-splash-mark::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 25%, rgba(200, 30, 50, 0.25) 55%, #c81e32);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  animation: pm-spin 1.1s linear infinite;
+}
+.pm-splash-mark span {
+  display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: #ffffff;
+  box-shadow: 0 14px 34px rgba(120, 20, 35, 0.16); animation: pm-breathe 2.2s ease-in-out infinite;
+}
+.pm-splash-mark img { width: 68px; height: 68px; object-fit: contain; }
+.pm-splash strong { font: 800 25px/1.2 'Sora', 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: -0.02em; }
+.pm-splash strong b { color: #c81e32; }
+.pm-splash small { margin-top: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.26em; text-transform: uppercase; color: #8a777c; }
+.pm-splash-bar { position: relative; overflow: hidden; width: 150px; height: 4px; margin-top: 30px; border-radius: 4px; background: rgba(200, 30, 50, 0.14); }
+.pm-splash-bar::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; border-radius: 4px; background: #c81e32;
+  animation: pm-slide 1.2s ease-in-out infinite;
+}
+.pm-splash p { margin: 14px 0 0; font-size: 14px; font-weight: 600; color: #5c4a4f; }
+.pm-splash button { margin-top: 18px; padding: 12px 28px; border: 0; border-radius: 999px; background: #c81e32; color: #ffffff; font: 700 14px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
 .pm-splash.is-done { opacity: 0; pointer-events: none; }
+
+html[data-theme="dark"] .pm-splash { color: #f4ecee; background: radial-gradient(circle at 50% 38%, rgba(225, 50, 70, 0.2), transparent 62%), #0e0a0b; }
+html[data-theme="dark"] .pm-splash-mark span { background: #f7f2f3; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); }
+html[data-theme="dark"] .pm-splash strong b { color: #ff5a6c; }
+html[data-theme="dark"] .pm-splash small { color: #a8969b; }
+html[data-theme="dark"] .pm-splash p { color: #d9cfd2; }
+
 @keyframes pm-spin { to { transform: rotate(360deg); } }
+@keyframes pm-breathe { 50% { transform: scale(1.05); } }
+@keyframes pm-slide { from { transform: translateX(-100%); } to { transform: translateX(235%); } }
+@media (prefers-reduced-motion: reduce) {
+  .pm-splash-mark span { animation: none; }
+  .pm-splash-mark::before, .pm-splash-bar::after { animation-duration: 3s; }
+}

@@ -4,6 +4,7 @@ import { SITE_API } from '../lib/api';
 import { getPdfSession, isNativeApp } from '../lib/session';
 import { isPageClosed } from '../lib/sitePages';
 import './Maintenance.css';
+import Splash from './Splash';
 
 // The maintenance page (cat artwork + styles) is only downloaded when maintenance is really on.
 const MaintenancePage = lazy(() => import('./MaintenancePage'));
@@ -183,14 +184,7 @@ export default function MaintenanceGate({ children }) {
   }, [config]);
 
   // Waiting for the very first answer: the same loading screen as in index.html, no site flash
-  if (!config) {
-    return (
-      <div className="pm-splash">
-        <img src="/small-logo.png" alt="" />
-        <i aria-hidden="true" />
-      </div>
-    );
-  }
+  if (!config) return <Splash />;
 
   // The admin panel stays reachable during maintenance (it needs an admin login anyway).
   const isAdminPage = location.pathname.startsWith('/admin');
@@ -198,7 +192,7 @@ export default function MaintenanceGate({ children }) {
   // blocked by the admin: nothing of the site is shown (the server refuses this visitor as well)
   if (config.blocked && !isAdminPage) {
     return (
-      <Suspense fallback={<div className="mt-splash" />}>
+      <Suspense fallback={<Splash />}>
         <BlockedPage why={config.blocked} whatsapp={config.whatsapp} />
       </Suspense>
     );
@@ -207,7 +201,7 @@ export default function MaintenanceGate({ children }) {
   // the admin switched on "Force app update" and this is an old app: only the update page
   if (config.site?.forceAppUpdate && oldApp && !isAdminPage) {
     return (
-      <Suspense fallback={<div className="mt-splash" />}>
+      <Suspense fallback={<Splash />}>
         <UpdateRequiredPage />
       </Suspense>
     );
@@ -218,7 +212,7 @@ export default function MaintenanceGate({ children }) {
   const pageClosed = !siteClosed && isPageClosed(location.pathname, config.pages);
   if ((siteClosed || pageClosed) && !bypass && !isAdminPage) {
     return (
-      <Suspense fallback={<div className="mt-splash" />}>
+      <Suspense fallback={<Splash />}>
         <MaintenancePage
           config={config}
           pageOnly={pageClosed}
