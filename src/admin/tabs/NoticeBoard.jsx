@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { adminGet, adminPost } from '../api';
 import { Empty, ErrorBox, Loading, Switch, useLoad, useUi } from '../ui';
+import '../admin-pro.css';
 
 const SWITCHES = [
   ['noticeBoard', 'Notice board', 'The JUT Notices card on the home page and the notices page', true],

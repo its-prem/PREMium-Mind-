@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { adminGet, adminPost } from '../api';
 import { Empty, ErrorBox, Loading, fmtDate, useLoad, useUi } from '../ui';
 import { SITE_API } from '../../lib/api';
+import '../admin-pro.css';
 
 const CHECKS = [
   ['Server and database', 'maintenance_status.php'],

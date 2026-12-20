@@ -5,6 +5,7 @@ import { Empty, ErrorBox, Loading, useLoad, useUi } from '../ui';
 import { SAMPLE_RESUME, ResumeScaled } from '../../components/ResumeDocument';
 import { HtmlResumeFrame } from '../../components/HtmlResume';
 import { STARTER_TEMPLATE } from '../../lib/htmlResume';
+import '../admin-pro.css';
 
 const BLANK = { id: '', name: '', html: '' };
 const ACCENT = '#2563eb';

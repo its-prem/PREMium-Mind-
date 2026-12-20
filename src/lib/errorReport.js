@@ -12,6 +12,9 @@ const QUEUE_MAX = 20;
 const PER_VISIT_MAX = 25;
 const SLOW_MS = 20000;
 const REPEAT_MS = 5 * 60 * 1000;
+// asked again and again in the background: one miss on a phone network means nothing
+const POLLED = '/maintenance_status.php';
+let polledMisses = 0;
 
 const recent = new Map();
 let count = 0;
@@ -99,12 +102,15 @@ function watchFetch() {
     try {
       const res = await next(input, init);
       const ms = Date.now() - started;
+      if (file.endsWith(POLLED)) polledMisses = 0;
       if (res.status >= 500) reportError('server', `${file} answered ${res.status}`);
       else if (ms > SLOW_MS && !document.hidden) reportError('slow', `${file} is very slow`, `${Math.round(ms / 1000)} seconds`);
       return res;
     } catch (err) {
       // cancelled requests, leaving the page and a phone without internet are not faults of the site
-      if (err?.name !== 'AbortError' && !leaving && navigator.onLine !== false) {
+      // an app or tab in the background is often cut off by the phone itself
+      const real = err?.name !== 'AbortError' && !leaving && !document.hidden && navigator.onLine !== false;
+      if (real && (!file.endsWith(POLLED) || (polledMisses += 1) >= 3)) {
         reportError('network', `${file} could not be reached`, `${err?.message || ''} after ${Math.round((Date.now() - started) / 1000)} seconds`);
       }
       throw err;
@@ -132,7 +138,8 @@ export function installErrorReport() {
       if (el && el !== window) {
         // a script or style file that did not load (pictures are left out)
         const src = el.tagName === 'SCRIPT' ? el.src : el.tagName === 'LINK' && el.rel === 'stylesheet' ? el.href : '';
-        if (src && !leaving) reportError('load', `File did not load: ${src}`);
+        // our site never loads code from "blob:" or "data:": those are put into the page by the browser or an add-on
+        if (src && /^https?:/i.test(src) && !leaving) reportError('load', `File did not load: ${src}`);
         return;
       }
       // errors of browser add-ons and of other websites' scripts are not ours
