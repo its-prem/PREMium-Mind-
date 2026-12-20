@@ -11,6 +11,7 @@
  * visitors who are not logged in never load it.
  */
 import { lazy } from 'react';
+import { isHtmlTemplate } from './htmlResume';
 
 const files = import.meta.glob('../templates/resume/*.jsx'); // lazy: { path: () => import(path) }
 
@@ -33,5 +34,6 @@ export function getCustomTemplate(id) {
   return components[key];
 }
 
-export const isCustomTemplate = (id) => !!loaders[String(id || '').toLowerCase()];
+// "html-..." designs live on the server (Admin -> Resume designs)
+export const isCustomTemplate = (id) => isHtmlTemplate(id) || !!loaders[String(id || '').toLowerCase()];
 export const isKnownTemplate = (id) => BUILT_IN_TEMPLATES.includes(String(id || '').toLowerCase()) || isCustomTemplate(id);

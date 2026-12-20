@@ -385,7 +385,7 @@ export default function ResumeEditor() {
                         setAccent(p.accent);
                       }}
                     >
-                      {TEMPLATE_LABEL[p.template]}
+                      {TEMPLATE_LABEL[p.template] || p.title}
                     </button>
                   ))}
                 </div>

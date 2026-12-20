@@ -1,5 +1,7 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { getCustomTemplate } from '../lib/resumeTemplates';
+import { isHtmlTemplate } from '../lib/htmlResume';
+import HtmlResume from './HtmlResume';
 import './ResumeDocument.css';
 
 /** Realistic sample used for template previews (the buyer replaces it). */
@@ -161,6 +163,11 @@ const Section = ({ title, show = true, children }) =>
 export default function ResumeDocument({ template = 'modern', data, accent = '#09090b' }) {
   const d = { ...BLANK_RESUME, ...data };
   const style = { '--accent': accent };
+
+  // a HTML + CSS design saved in the admin panel (see lib/htmlResume.js)
+  if (isHtmlTemplate(template)) {
+    return <HtmlResume id={template} data={d} accent={accent} fallback={<ResumeDocument template="modern" data={data} accent={accent} />} />;
+  }
 
   // a template dropped into src/templates/resume/ (loaded only now, see lib/resumeTemplates.js)
   const Custom = getCustomTemplate(template);

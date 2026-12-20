@@ -1190,3 +1190,14 @@ button.adm-x-tile {
 .adm-iplist { margin-top: 6px; }
 .adm-iplist > .adm-ipgrp-head { padding: 12px 4px; }
 .adm-iplist .adm-ipgrp-body .adm-ipgrp { border-bottom: 0; }
+
+/* Resume designs tab */
+.adm-rd-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; }
+.adm-rd-code { min-height: 420px; font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; white-space: pre; }
+.adm-rd-preview { position: relative; overflow: hidden; border: 1px solid rgba(127, 127, 127, 0.3); border-radius: 8px; }
+.adm-rd-page { position: absolute; top: 0; left: 0; transform-origin: top left; }
+.adm-rd-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+.adm-rd-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+@media (max-width: 800px) {
+  .adm-rd-grid { grid-template-columns: minmax(0, 1fr); }
+}

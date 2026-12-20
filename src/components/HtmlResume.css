@@ -1,0 +1,9 @@
+/* A HTML resume design: exactly one A4 page. Clicks pass through it to the page around it. */
+.rs-html {
+  display: block;
+  width: 794px;
+  height: 1123px;
+  border: 0;
+  background: #ffffff;
+  pointer-events: none;
+}

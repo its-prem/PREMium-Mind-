@@ -104,6 +104,10 @@ function pm_scalar(mysqli $conn, string $sql): float {
 
 /** The option lists the admin forms use (the React side asks for them, so there is one source). */
 function pm_admin_options(): array {
+    global $conn;
+    require_once __DIR__ . '/../pm_settings.php';
+    // resume designs added from the panel (Admin -> Resume designs)
+    $added = array_column(pm_setting_get($conn, 'resume_templates') ?? [], 'id');
     return [
         'categories' => [
             ['id' => 'notes',     'label' => 'Notes'],
@@ -119,6 +123,6 @@ function pm_admin_options(): array {
             ['id' => 'preview_buy',   'label' => 'Preview (demo) + Buy'],
             ['id' => 'disabled',      'label' => 'Completely disabled'],
         ],
-        'resumeTemplates' => ['modern', 'classic', 'compact'],
+        'resumeTemplates' => array_merge(['modern', 'classic', 'compact'], $added),
     ];
 }
