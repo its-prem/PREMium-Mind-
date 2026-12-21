@@ -384,11 +384,13 @@ export default function Sidebar({
 
             <li className="pm-sb-row" style={{ '--delay': '0.2s' }}>
               <a
-                href="#footer-contact"
+                href="/help"
                 className="pm-sb-nav-btn"
-                onClick={(e) =>
-                  handleSectionScroll(e, 'footer-contact', '/contact')
-                }
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (onClose) onClose();
+                  if (onNavigate) onNavigate('/help');
+                }}
               >
                 <span className="pm-sb-icon-circle">
                   <ion-icon name="chatbubble-ellipses-outline"></ion-icon>

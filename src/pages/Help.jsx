@@ -27,10 +27,22 @@ export default function Help() {
       </header>
 
       <main className="tl-wrap hp-wrap">
-        <p className="hp-intro">
-          PREMium Mind brings notes, previous year question papers, important questions, the JUT syllabus, JUT notices, mock tests
-          and free PDF tools together for Polytechnic and Engineering students of Jharkhand.
-        </p>
+        <section className="hp-intro">
+          <span className="hp-intro-tag">About PREMium Mind</span>
+          <h2>Everything a Diploma and Engineering student needs, in one place.</h2>
+          <p>
+            Notes, previous year question papers, important questions, the JUT syllabus, JUT notices, mock tests and free PDF tools,
+            made for Polytechnic and Engineering students of Jharkhand.
+          </p>
+          <ul className="hp-chips" aria-label="What you get">
+            <li>Notes</li>
+            <li>PYQ</li>
+            <li>JUT Syllabus</li>
+            <li>Notices</li>
+            <li>Mock tests</li>
+            <li>PDF tools</li>
+          </ul>
+        </section>
         <div className="hp-list">
           {FAQ.map(([q, a]) => (
             <details key={q} className="hp-item">
