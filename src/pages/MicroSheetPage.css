@@ -136,3 +136,44 @@
   background: #e8e9ee;
   color: #09090b;
 }
+
+/* the notice shown the first time a student opens the sheet */
+.ms-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(9, 9, 11, 0.6);
+  backdrop-filter: blur(4px);
+}
+.ms-notice-card {
+  width: min(420px, 100%);
+  padding: 24px 22px 20px;
+  border-radius: 18px;
+  background: #fff;
+  color: #09090b;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+.ms-notice-card h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+.ms-notice-card p {
+  margin: 0 0 18px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #52525b;
+}
+.ms-notice-btn {
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #09090b;
+  color: #fff;
+  font: 700 0.95rem/1 inherit;
+  cursor: pointer;
+}

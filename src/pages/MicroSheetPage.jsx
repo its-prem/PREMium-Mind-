@@ -27,6 +27,22 @@ export default function MicroSheetPage() {
   const [state, setState] = useState({ status: 'loading' });
   const [now, setNow] = useState(() => Date.now());
   const clockSkew = useRef(0); // server time minus this phone's time, so a changed phone clock cannot unlock the download early
+  const noticeKey = `pm_ms_notice_${id}`; // the first-open notice is shown once on this device
+  const [notice, setNotice] = useState(() => {
+    try {
+      return localStorage.getItem(`pm_ms_notice_${id}`) !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const closeNotice = () => {
+    setNotice(false);
+    try {
+      localStorage.setItem(noticeKey, '1');
+    } catch {
+      /* storage blocked */
+    }
+  };
   const [away, setAway] = useState(false); // the window is not in focus: blur the pages
   const [wm, setWm] = useState(() => getStoredEmail() || '');
   const [toast, setToast] = useState('');
@@ -219,6 +235,18 @@ export default function MicroSheetPage() {
       <div className="ms-frame">
         <MicroSheetFrame ref={frameRef} mode="viewer" subject={state.title} text={state.text} canDownload={canDownload} lockedMessage={lockedMessage} dark={dark} watermark={wm} trace={state.trace || ''} blurred={away} onEvent={onFrameEvent} />
       </div>
+
+      {notice && (
+        <div className="ms-notice" role="dialog" aria-modal="true" aria-labelledby="ms-notice-title">
+          <div className="ms-notice-card">
+            <h2 id="ms-notice-title">This sheet is only for you</h2>
+            <p>Your identity is hidden on every page. If this sheet is shared, we can tell whose account it came from, and that account can be blocked.</p>
+            <button type="button" className="ms-notice-btn" onClick={closeNotice} autoFocus>
+              I understand
+            </button>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="rd-toast" role="status">
