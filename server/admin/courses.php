@@ -254,6 +254,22 @@ if ($action === 'qa_get') {
     ]]);
 }
 
+/* ---------- Video lectures page: save only the lectures + notes/books of one Video course ---------- */
+if ($action === 'save_video') {
+    $id = pm_course_id();
+    pm_ensure_course_columns($conn);
+    [$lectures, $vErr] = pm_video_lectures_clean((string)pm_in('video_lectures', ''));
+    if ($vErr !== '') pm_admin_fail($vErr);
+    [$resources, $rErr] = pm_video_resources_clean((string)pm_in('video_resources', ''));
+    if ($rErr !== '') pm_admin_fail($rErr);
+    $vl = $lectures ? json_encode($lectures, JSON_UNESCAPED_UNICODE) : null;
+    $vr = $resources ? json_encode($resources, JSON_UNESCAPED_UNICODE) : null;
+    $stmt = $conn->prepare('UPDATE courses SET video_lectures = ?, video_resources = ? WHERE id = ?');
+    $stmt->bind_param('ssi', $vl, $vr, $id);
+    if (!$stmt->execute()) pm_admin_fail('Save failed: ' . $stmt->error, 500);
+    pm_admin_ok(['count' => count($lectures)]);
+}
+
 if ($action === 'qa_save') {
     $id = pm_course_id();
     pm_ensure_course_columns($conn);

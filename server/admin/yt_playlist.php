@@ -52,9 +52,10 @@ function pm_yt_http(string $url, ?string $postJson = null): string {
     return ($out !== false && $code === 200) ? (string)$out : '';
 }
 
-/** Walks the YouTube JSON: collects videos and the "next page" token. */
+/** Walks the YouTube JSON: collects videos and the "next page" token (YouTube shows a playlist in two different shapes). */
 function pm_yt_walk($node, array &$videos, string &$token): void {
     if (!is_array($node)) return;
+    // older shape
     if (isset($node['playlistVideoRenderer']) && is_array($node['playlistVideoRenderer'])) {
         $r = $node['playlistVideoRenderer'];
         $id = (string)($r['videoId'] ?? '');
@@ -62,8 +63,21 @@ function pm_yt_walk($node, array &$videos, string &$token): void {
         if (preg_match('/^[\w-]{11}$/', $id)) $videos[] = ['id' => $id, 'title' => trim($title)];
         return;
     }
-    if (isset($node['continuationItemRenderer']['continuationEndpoint']['continuationCommand']['token'])) {
-        $token = (string)$node['continuationItemRenderer']['continuationEndpoint']['continuationCommand']['token'];
+    // current shape
+    if (isset($node['lockupViewModel']) && is_array($node['lockupViewModel'])) {
+        $r = $node['lockupViewModel'];
+        $id = (string)($r['contentId'] ?? '');
+        if (($r['contentType'] ?? '') === 'LOCKUP_CONTENT_TYPE_VIDEO' && preg_match('/^[\w-]{11}$/', $id)) {
+            $videos[] = ['id' => $id, 'title' => trim((string)($r['metadata']['lockupMetadataViewModel']['title']['content'] ?? ''))];
+        }
+        return;
+    }
+    // the token for the next page (in both shapes)
+    foreach (['continuationItemRenderer' => 'continuationEndpoint', 'continuationItemViewModel' => 'continuationCommand'] as $holder => $inner) {
+        if (!isset($node[$holder][$inner])) continue;
+        $c = $node[$holder][$inner];
+        $t = $c['continuationCommand']['token'] ?? ($c['innertubeCommand']['continuationCommand']['token'] ?? '');
+        if (is_string($t) && $t !== '') $token = $t;
     }
     foreach ($node as $child) if (is_array($child)) pm_yt_walk($child, $videos, $token);
 }

@@ -11,19 +11,10 @@ if (!function_exists('pm_youtube_id')) {
     function pm_youtube_id(string $text): string {
         $t = trim($text);
         if (preg_match('/^[\w-]{11}$/', $t)) return $t;
-        $u = @parse_url(preg_match('#^https?://#i', $t) ? $t : 'https://' . $t);
-        if (!$u || empty($u['host'])) return '';
-        $host = preg_replace('/^(www\.|m\.)/i', '', strtolower((string)$u['host']));
-        $id = '';
-        if ($host === 'youtu.be') {
-            $parts = explode('/', trim((string)($u['path'] ?? ''), '/'));
-            $id = $parts[0] ?? '';
-        } elseif ($host === 'youtube.com' || $host === 'youtube-nocookie.com') {
-            parse_str((string)($u['query'] ?? ''), $q);
-            $id = isset($q['v']) && is_string($q['v']) ? $q['v'] : '';
-            if ($id === '' && preg_match('#^/(?:embed|shorts|live|v)/([\w-]{11})#', (string)($u['path'] ?? ''), $m)) $id = $m[1];
-        }
-        return preg_match('/^[\w-]{11}$/', $id) ? $id : '';
+        // the same shapes the admin page accepts: watch?v=, youtu.be/, embed/, shorts/, live/ (extra parts like ?si= or &list= are fine)
+        if (preg_match('#(?:youtube(?:-nocookie)?\.com/watch\?(?:[^\s\#]*&)?v=|youtu\.be/|youtube(?:-nocookie)?\.com/(?:embed|shorts|live|v)/)([\w-]{11})(?![\w-])#i', $t, $m)) return $m[1];
+        if (preg_match('/[?&]v=([\w-]{11})(?![\w-])/', $t, $m)) return $m[1];
+        return '';
     }
 }
 

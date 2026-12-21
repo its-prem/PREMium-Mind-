@@ -7,18 +7,11 @@
 export function youtubeId(text) {
   const t = String(text || '').trim();
   if (/^[\w-]{11}$/.test(t)) return t;
-  try {
-    const u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
-    const host = u.hostname.replace(/^www\.|^m\./, '');
-    let id = '';
-    if (host === 'youtu.be') id = u.pathname.split('/')[1] || '';
-    else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
-      id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:embed|shorts|live|v)\/([\w-]{11})/) || [])[1] || '';
-    }
-    return /^[\w-]{11}$/.test(id) ? id : '';
-  } catch {
-    return '';
-  }
+  // a link may come with other words around it, or with extra parts (?si=, &t=, &list=): look for the known shapes
+  const m =
+    t.match(/(?:youtube(?:-nocookie)?\.com\/watch\?(?:[^\s#]*&)?v=|youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed|shorts|live|v)\/)([\w-]{11})(?![\w-])/i) ||
+    t.match(/[?&]v=([\w-]{11})(?![\w-])/);
+  return m ? m[1] : '';
 }
 
 let apiPromise = null;
