@@ -5,7 +5,7 @@ import { adminGet, adminPost } from '../api';
 import Icon from '../Icon';
 import { initial } from '../lib';
 import { Empty, ErrorBox, Loading, Modal, Switch, fmtDate, useLoad, useUi } from '../ui';
-import { ActivityPanel, SeenLine, ago, deviceName } from './students/activity';
+import { ActivityPanel, ago, deviceName, isOnline } from './students/activity';
 import '../admin-pro.css';
 
 const FILTERS = [
@@ -15,6 +15,13 @@ const FILTERS = [
   ['blocked', 'Blocked'],
   ['micro', 'Has micro'],
 ];
+/** a steady colour for each student's avatar (same email, same colour) */
+const hueOf = (s) => {
+  let h = 0;
+  const t = String(s.email || s.name || '');
+  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 360;
+  return h;
+};
 const passes = (s, f) =>
   f === 'all' ||
   (f === 'verified' && s.is_active == 1) ||
@@ -164,55 +171,82 @@ export default function Students() {
         <Empty text={data.students.length ? 'No student matches this filter on this page.' : 'No students found.'} />
       ) : (
         <>
-          <div className="adm-cards">
-            {list.map((s) => (
-              <div key={s.id} className="adm-card adm-stu-card">
-                <div className="adm-stu-head">
-                  <div className="adm-stu-id">
-                    <span className="adm-stu-av">{initial(s.name, s.email)}</span>
-                    <div style={{ minWidth: 0 }}>
-                      <b className="adm-stu-name adm-ellipsis">{s.name || '—'}</b>
-                      <span className="adm-stu-mail adm-ellipsis">{s.email}</span>
+          <div className="adm-cards adm-sc-grid">
+            {list.map((s, idx) => {
+              const blocked = Number(s.is_blocked) === 1;
+              const verified = s.is_active == 1;
+              const on = (s.micro || []).filter((m) => m.is_on).length;
+              const off = (s.micro || []).length - on;
+              return (
+                <div key={s.id} className={`adm-card adm-sc ${blocked ? 'is-blocked' : verified ? 'is-ok' : 'is-pending'}`} style={{ '--i': Math.min(idx, 12), '--h': hueOf(s) }}>
+                  <div className="adm-sc-top">
+                    <span className="adm-sc-av">
+                      {initial(s.name, s.email)}
+                      <i className={`adm-sc-dot ${isOnline(s) ? 'on' : ''}`} title={isOnline(s) ? 'Online now' : 'Offline'} />
+                    </span>
+                    <div className="adm-sc-who">
+                      <b className="adm-ellipsis">{s.name || '—'}</b>
+                      <span className="adm-ellipsis">{s.email}</span>
+                    </div>
+                    <span className={`adm-sc-pill ${blocked ? 'bad' : verified ? 'ok' : 'warn'}`}>{blocked ? 'Blocked' : verified ? 'Verified' : 'Pending'}</span>
+                  </div>
+                  <ul className="adm-sc-info">
+                    <li>
+                      <Icon name="phone" size={14} />
+                      <span>{s.phone || 'No phone added'}</span>
+                    </li>
+                    <li>
+                      <Icon name="clock" size={14} />
+                      <span>{s.created_at ? `Joined ${fmtDate(s.created_at)}` : 'Joined with Google sign-in'}</span>
+                    </li>
+                    <li>
+                      <Icon name="bolt" size={14} />
+                      <span>
+                        {!s.last_seen ? (
+                          'Never seen online'
+                        ) : (
+                          <>
+                            <b className={isOnline(s) ? 'adm-sc-live' : ''}>{isOnline(s) ? 'Online now' : `Seen ${ago(s.seen_ago)}`}</b> · {deviceName(s.last_ua)}
+                          </>
+                        )}
+                      </span>
+                    </li>
+                  </ul>
+                  <div className="adm-sc-stats">
+                    <div>
+                      <b>{s.enrolled.length}</b>
+                      <small>Products</small>
+                    </div>
+                    <div className={on ? 'is-ok' : ''}>
+                      <b>{on}</b>
+                      <small>Micro ON</small>
+                    </div>
+                    <div className={off ? 'is-bad' : ''}>
+                      <b>{off}</b>
+                      <small>Micro OFF</small>
                     </div>
                   </div>
-                  {Number(s.is_blocked) === 1 ? <span className="adm-chip bad">Blocked</span> : <span className={`adm-chip ${s.is_active == 1 ? 'ok' : 'warn'}`}>{s.is_active == 1 ? 'Verified' : 'Pending'}</span>}
-                </div>
-                <div className="adm-stu-meta">
-                  {s.phone && (
-                    <span>
-                      <Icon name="phone" size={13} /> {s.phone}
-                    </span>
+                  {Number(s.ip_count) >= 5 && (
+                    <div className="adm-sc-warn">
+                      <Icon name="block" size={14} /> Used {s.ip_count} different providers. The account may be shared.
+                    </div>
                   )}
-                  <span>Joined: {s.created_at ? fmtDate(s.created_at) : 'Google sign-in'}</span>
-                </div>
-                <div className="adm-stu-seen">
-                  <SeenLine s={s} />
-                  {Number(s.ip_count) >= 5 && <span className="adm-chip warn">{s.ip_count} providers</span>}
-                </div>
-                <div className="adm-x-chips">
-                  <span className="adm-chip grey">{s.enrolled.length} product(s)</span>
-                  {(s.micro || []).length > 0 && (
-                    <span className="adm-chip ok">
-                      {(s.micro || []).filter((m) => m.is_on).length} micro ON
-                    </span>
-                  )}
-                  {(s.micro || []).some((m) => !m.is_on) && <span className="adm-chip bad">{s.micro.filter((m) => !m.is_on).length} micro OFF</span>}
-                </div>
-                <div className="adm-stu-foot">
-                  <div className="adm-x-foot-actions">
-                    <button type="button" className="adm-x-iconbtn" title="Copy email" aria-label="Copy email" onClick={() => copy(s.email)}>
-                      <Icon name="copy" size={15} />
-                    </button>
-                    <button type="button" className="adm-x-iconbtn" title="Payments of this student" aria-label="Payments of this student" onClick={() => navigate(`/admin/orders?search=${encodeURIComponent(s.email)}`)}>
-                      <Icon name="rupee" size={15} />
+                  <div className="adm-sc-foot">
+                    <div className="adm-x-foot-actions">
+                      <button type="button" className="adm-x-iconbtn" title="Copy email" aria-label="Copy email" onClick={() => copy(s.email)}>
+                        <Icon name="copy" size={15} />
+                      </button>
+                      <button type="button" className="adm-x-iconbtn" title="Payments of this student" aria-label="Payments of this student" onClick={() => navigate(`/admin/orders?search=${encodeURIComponent(s.email)}`)}>
+                        <Icon name="rupee" size={15} />
+                      </button>
+                    </div>
+                    <button className="adm-btn small adm-sc-manage" onClick={() => setOpen(s)}>
+                      Manage <Icon name="arrow" size={14} />
                     </button>
                   </div>
-                  <button className="adm-btn small" onClick={() => setOpen(s)}>
-                    Manage
-                  </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
           <div className="adm-pager">
             <button className="adm-btn ghost small" disabled={page <= 1} onClick={() => setPage(page - 1)}>
@@ -317,18 +351,22 @@ function AccessModal({ student, courses, onClose, onToggle, onVerify, onDelete, 
       const id = Number(c.id);
       return pf === 'all' || (pf === 'owned' && owned.has(id)) || (pf === 'micro' && microBy.has(id)) || (pf === 'not' && !owned.has(id));
     });
+  const [tab, setTab] = useState('details');
+  const isBlocked = Number(student.is_blocked) === 1;
+  const isVerified = student.is_active == 1;
   return (
     <Modal title="Student" onClose={onClose}>
-      <div className="adm-stu-modal">
-        <div className="adm-x-profile">
-          <span className="adm-stu-av">{initial(student.name, student.email)}</span>
-          <div className="adm-x-profile-main">
+      <div className="adm-stu-modal adm-sm">
+        <div className={`adm-sm-hero ${isBlocked ? 'is-blocked' : isVerified ? 'is-ok' : 'is-pending'}`} style={{ '--h': hueOf(student) }}>
+          <span className="adm-stu-av adm-sm-av">{initial(student.name, student.email)}</span>
+          <div className="adm-sm-hero-main">
             <b>{student.name || '—'}</b>
-            <span>{student.email}</span>
-            <span>
-              {student.phone ? `Phone ${student.phone} · ` : ''}
-              {student.created_at ? `Joined ${fmtDate(student.created_at)}` : 'Google sign-in'}
-            </span>
+            <span className="adm-sm-mail">{student.email}</span>
+            <div className="adm-sm-chips">
+              {isBlocked ? <span className="adm-chip bad">Blocked</span> : <span className={`adm-chip ${isVerified ? 'ok' : 'warn'}`}>{isVerified ? 'Verified' : 'Pending'}</span>}
+              <span className="adm-chip grey">{student.created_at ? `Joined ${fmtDate(student.created_at)}` : 'Google sign-in'}</span>
+              {student.phone && <span className="adm-chip grey">{student.phone}</span>}
+            </div>
           </div>
           <div className="adm-x-foot-actions">
             <button type="button" className="adm-x-iconbtn" title="Copy email" aria-label="Copy email" onClick={() => onCopy(student.email)}>
@@ -340,93 +378,123 @@ function AccessModal({ student, courses, onClose, onToggle, onVerify, onDelete, 
           </div>
         </div>
 
-        <div className="adm-x-minis">
-          <div className="adm-x-mini">
-            <b>{student.enrolled.length}</b>
-            <small>Products</small>
-          </div>
-          <div className="adm-x-mini">
-            <b>{microOn}</b>
-            <small>Micro ON</small>
-          </div>
-          <div className="adm-x-mini">
-            <b>{microOff}</b>
-            <small>Micro OFF</small>
-          </div>
-        </div>
-
-        <div className="adm-tog">
-          <span>
-            Verified account{' '}
-            {Number(student.is_blocked) === 1 && <span className="adm-chip bad">Blocked</span>}
-          </span>
-          <Switch checked={student.is_active == 1} onChange={onVerify} />
-        </div>
-
-        <div className="adm-x-section">Name and phone</div>
-        <div className="adm-form-grid">
-          <div className="adm-field">
-            <label htmlFor="st_name">Name</label>
-            <input id="st_name" className="adm-input" value={pName} onChange={(e) => setPName(e.target.value)} maxLength={80} />
-          </div>
-          <div className="adm-field">
-            <label htmlFor="st_phone">Phone (10 digits)</label>
-            <input id="st_phone" className="adm-input" value={pPhone} onChange={(e) => setPPhone(e.target.value)} inputMode="numeric" placeholder="98XXXXXXXX" />
-          </div>
-        </div>
-        <div className="adm-row end" style={{ marginTop: 0 }}>
-          <button className="adm-btn" onClick={() => onProfile(pName, pPhone)}>
-            Save name &amp; phone
-          </button>
-        </div>
-
-        <ActivityPanel student={student} toast={toast} confirm={confirm} onChanged={onChanged} />
-
-        <div className="adm-x-section">Products and micro access</div>
-        <input className="adm-input" placeholder="Find a product…" value={filter} onChange={(e) => setFilter(e.target.value)} />
-        <div className="adm-pay-tabs" style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
-          {PF.map(([id, label]) => (
-            <button key={id} className={`adm-pay-tab ${pf === id ? 'on' : ''}`} onClick={() => setPf(id)}>
+        <div className="adm-sm-tabs" role="tablist">
+          {[
+            ['details', 'Details', null],
+            ['products', 'Products', student.enrolled.length],
+            ['activity', 'Activity', null],
+          ].map(([id, label, n]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={`adm-sm-tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>
               {label}
+              {n !== null && <em>{n}</em>}
             </button>
           ))}
         </div>
-        <div className="adm-stu-list" style={{ marginTop: 0 }}>
-          {shown.length === 0 && <div className="adm-muted small">Nothing here.</div>}
-          {shown.map((c) => {
-            const m = microBy.get(Number(c.id)); // this student's micro format of the product (if bought)
-            return (
-              <div key={c.id} className="adm-stu-course">
-                <span className="adm-stu-course-info">
-                  <button type="button" className="adm-x-link" style={{ fontWeight: 600 }} title="Open this product" onClick={() => onOpenProduct(c.id)}>
-                    {c.title}
-                  </button>
-                  <span className="adm-chip grey">{c.category}</span>
-                  {m && <span className={`adm-chip ${m.is_on ? 'ok' : 'bad'}`}>Micro {m.is_on ? 'ON' : 'OFF'}</span>}
-                </span>
-                <span className="adm-stu-switches">
-                  {c.category === 'important' && (
-                    <label className="adm-stu-sw" title={m ? (m.is_on ? 'Micro format: switch off' : 'Micro format: switch on') : 'Give the micro format'}>
-                      Micro
-                      <Switch checked={!!m?.is_on} label="Micro format" onChange={(on) => onMicro(Number(c.id), on)} />
-                    </label>
-                  )}
-                  <span className="adm-stu-sw">
-                    Course
-                    <Switch checked={owned.has(Number(c.id))} onChange={(on) => onToggle(Number(c.id), on)} />
-                  </span>
-                </span>
-              </div>
-            );
-          })}
-        </div>
 
-        <div className="adm-stu-danger">
-          <span>Deleting removes the account and all access for good.</span>
-          <button className="adm-btn danger" onClick={onDelete}>
-            Delete student
-          </button>
-        </div>
+        {tab === 'details' && (
+          <div className="adm-sm-pane" key="details">
+            <div className="adm-x-minis">
+              <div className="adm-x-mini">
+                <b>{student.enrolled.length}</b>
+                <small>Products</small>
+              </div>
+              <div className={`adm-x-mini ${microOn ? 'is-ok' : ''}`}>
+                <b>{microOn}</b>
+                <small>Micro ON</small>
+              </div>
+              <div className={`adm-x-mini ${microOff ? 'is-bad' : ''}`}>
+                <b>{microOff}</b>
+                <small>Micro OFF</small>
+              </div>
+            </div>
+
+            <div className="adm-sm-box adm-sm-verify">
+              <span>
+                <b>Verified account</b>
+                <small>{isVerified ? 'This student can log in.' : 'Switch on to let this student log in.'}</small>
+              </span>
+              <Switch checked={isVerified} onChange={onVerify} />
+            </div>
+
+            <div className="adm-sm-box">
+              <div className="adm-x-section">Name and phone</div>
+              <div className="adm-form-grid">
+                <div className="adm-field">
+                  <label htmlFor="st_name">Name</label>
+                  <input id="st_name" className="adm-input" value={pName} onChange={(e) => setPName(e.target.value)} maxLength={80} />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="st_phone">Phone (10 digits)</label>
+                  <input id="st_phone" className="adm-input" value={pPhone} onChange={(e) => setPPhone(e.target.value)} inputMode="numeric" placeholder="98XXXXXXXX" />
+                </div>
+              </div>
+              <div className="adm-row end" style={{ marginTop: 0 }}>
+                <button className="adm-btn" onClick={() => onProfile(pName, pPhone)}>
+                  Save name &amp; phone
+                </button>
+              </div>
+            </div>
+
+            <div className="adm-stu-danger">
+              <span>Deleting removes the account and all access for good.</span>
+              <button className="adm-btn danger" onClick={onDelete}>
+                Delete student
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tab === 'products' && (
+          <div className="adm-sm-pane" key="products">
+            <div className="adm-sm-find">
+              <Icon name="search" size={15} />
+              <input className="adm-input" placeholder="Find a product…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+            </div>
+            <div className="adm-pay-tabs" style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+              {PF.map(([id, label]) => (
+                <button key={id} className={`adm-pay-tab ${pf === id ? 'on' : ''}`} onClick={() => setPf(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="adm-stu-list" style={{ marginTop: 0 }}>
+              {shown.length === 0 && <div className="adm-muted small">Nothing here.</div>}
+              {shown.map((c) => {
+                const m = microBy.get(Number(c.id)); // this student's micro format of the product (if bought)
+                const has = owned.has(Number(c.id));
+                return (
+                  <div key={c.id} className={`adm-stu-course ${has ? 'is-owned' : ''}`}>
+                    <span className="adm-stu-course-info">
+                      <button type="button" className="adm-x-link" style={{ fontWeight: 600 }} title="Open this product" onClick={() => onOpenProduct(c.id)}>
+                        {c.title}
+                      </button>
+                      <span className="adm-chip grey">{c.category}</span>
+                      {m && <span className={`adm-chip ${m.is_on ? 'ok' : 'bad'}`}>Micro {m.is_on ? 'ON' : 'OFF'}</span>}
+                    </span>
+                    <span className="adm-stu-switches">
+                      {c.category === 'important' && (
+                        <label className="adm-stu-sw" title={m ? (m.is_on ? 'Micro format: switch off' : 'Micro format: switch on') : 'Give the micro format'}>
+                          Micro
+                          <Switch checked={!!m?.is_on} label="Micro format" onChange={(on) => onMicro(Number(c.id), on)} />
+                        </label>
+                      )}
+                      <span className="adm-stu-sw">
+                        Course
+                        <Switch checked={has} onChange={(on) => onToggle(Number(c.id), on)} />
+                      </span>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {tab === 'activity' && (
+          <div className="adm-sm-pane" key="activity">
+            <ActivityPanel student={student} toast={toast} confirm={confirm} onChanged={onChanged} />
+          </div>
+        )}
       </div>
     </Modal>
   );
