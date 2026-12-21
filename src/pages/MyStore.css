@@ -461,7 +461,7 @@
 }
 .mys-note-text {
   flex: 1;
-  min-height: 55vh;
+  min-height: 46vh;
   padding: 8px 4px;
   border: 0;
   background: none;
@@ -1352,15 +1352,19 @@ html[data-theme='dark'] .mys-note-meta button { background: #dc2626; border-colo
   font-weight: 700;
 }
 .mys-fmt {
+  position: sticky;
+  top: var(--mys-top, 56px);
+  z-index: 15;
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 10px;
+  margin: 8px 14px 0;
   padding: 6px;
   overflow-x: auto;
   border-radius: 14px;
   background: #ffffff;
   border: 1px solid #e4e4e7;
+  box-shadow: 0 6px 16px rgba(9, 9, 11, 0.06);
 }
 .mys-fmt button {
   flex: 0 0 auto;
@@ -1409,7 +1413,7 @@ html[data-theme='dark'] .mys-note-meta button { background: #dc2626; border-colo
   background-repeat: no-repeat;
 }
 .mys-editor {
-  min-height: 55vh;
+  min-height: 46vh;
   padding: 14px;
   border-radius: 14px;
   background: #ffffff;
@@ -1449,3 +1453,73 @@ html[data-theme='dark'] .mys-fmt button:hover { background: #26262f; }
 html[data-theme='dark'] .mys-fmt button.on { background: #dc2626; color: #ffffff; }
 html[data-theme='dark'] .mys-editor h2 { color: #ffffff; }
 html[data-theme='dark'] .mys-editor:focus { border-color: #dc2626; }
+
+.mys-editor {
+  font-synthesis: style weight; /* the site turns this off; italic needs it when the font has no italic */
+}
+.mys-editor i,
+.mys-editor em {
+  font-style: italic;
+}
+.mys-editor b,
+.mys-editor strong {
+  font-weight: 800;
+}
+.mys-fmt .is-add {
+  margin-left: auto;
+  background: #dc2626;
+  color: #ffffff;
+}
+.mys-fmt .is-add:hover {
+  background: #b91c1c;
+}
+.mys-fmt .is-add ion-icon {
+  font-size: 1.3rem;
+}
+.mys-sheets {
+  display: grid;
+  gap: 14px;
+}
+.mys-leaf-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 2px 6px;
+  color: #71717a;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.mys-leaf-top button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: #f4f4f5;
+  color: #52525b;
+  cursor: pointer;
+}
+.mys-addpage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1.5px dashed #d4d4d8;
+  border-radius: 14px;
+  background: transparent;
+  color: #52525b;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mys-addpage:hover {
+  border-color: #dc2626;
+  color: #dc2626;
+}
+html[data-theme='dark'] .mys-leaf-top button { background: #26262f; color: #d4d4d8; }
+html[data-theme='dark'] .mys-addpage { border-color: #3f3f4a; color: #d4d4d8; }

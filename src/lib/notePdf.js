@@ -12,7 +12,8 @@ const S = 2; // sharpness
 const FONT = "'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', sans-serif";
 const font = (size, b, i) => `${i ? 'italic ' : ''}${b ? '800 ' : '500 '}${size}px ${FONT}`;
 
-export async function makeNotePdf({ name, html, written }) {
+export async function makeNotePdf({ name, html, pages: pageList, written }) {
+  const sheets = Array.isArray(pageList) && pageList.length ? pageList : [html || ''];
   try {
     await document.fonts?.load?.(`800 16px "Plus Jakarta Sans"`);
     await document.fonts?.load?.(`500 16px "Plus Jakarta Sans"`);
@@ -126,9 +127,18 @@ export async function makeNotePdf({ name, html, written }) {
       }
       let x = M + indent;
       ln.forEach((tk) => {
-        ctx.font = font(size, tk.b, tk.i);
+        ctx.font = font(size, tk.b, false);
         ctx.fillStyle = isH ? '#09090b' : '#27272a';
-        ctx.fillText(tk.t, x, base);
+        if (tk.i) {
+          // italic is drawn slanted by hand, so it shows even where the font has no italic
+          ctx.save();
+          ctx.translate(x, base);
+          ctx.transform(1, 0, -0.2, 1, 0, 0);
+          ctx.fillText(tk.t, 0, 0);
+          ctx.restore();
+        } else {
+          ctx.fillText(tk.t, x, base);
+        }
         if (tk.u) ctx.fillRect(x, base + 2, tk.w, 1);
         x += tk.w;
       });
@@ -136,7 +146,10 @@ export async function makeNotePdf({ name, html, written }) {
     });
     y += isH ? 6 : 4;
   };
-  htmlToBlocks(html).forEach(layoutBlock);
+  sheets.forEach((h, i) => {
+    if (i > 0) newPage(); // every page of the note starts on a sheet of its own
+    htmlToBlocks(h).forEach(layoutBlock);
+  });
 
   // footer on every page
   pages.forEach((canvas, i) => {

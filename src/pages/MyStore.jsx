@@ -595,7 +595,7 @@ export default function MyStore() {
   };
 
   const noteAsPdf = (n) =>
-    makeNotePdf({ name: n.name, html: n.html ? sanitizeNoteHtml(n.html) : htmlFromText(n.text), written: fmtStamp(n.created || n.updated) });
+    makeNotePdf({ name: n.name, pages: notePagesOf(n).map(sanitizeNoteHtml), written: fmtStamp(n.created || n.updated) });
   const shareNotePdf = async (n) => {
     flash('Making the PDF…');
     try {
@@ -968,32 +968,69 @@ function MoveSheet({ item, onClose, onPick }) {
 }
 
 /** the notepad: a title and the text, saved as you type */
+const notePagesOf = (n) => (Array.isArray(n.pages) && n.pages.length ? n.pages : [n.html || htmlFromText(n.text)]);
+
 function NoteEditor({ note, onClose, onDelete }) {
   const [title, setTitle] = useState(note.name === 'Untitled' && !note.text ? '' : note.name);
-  const [body, setBody] = useState({ html: note.html || htmlFromText(note.text), text: note.text || '' });
+  const uid = useRef(0);
+  const [pages, setPages] = useState(() => notePagesOf(note).map((h) => ({ id: (uid.current += 1), html: sanitizeNoteHtml(h) })));
+  const vals = useRef({}); // page id -> { html, text } as typed
+  const [tick, setTick] = useState(0);
   const [state, setState] = useState('saved'); // saved | saving | error (only an error is shown)
   const first = useRef(true);
-  const latest = useRef({ title, body });
-  latest.current = { title, body };
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [dropPage, setDropPage] = useState(null);
   const [shareSheet, setShareSheet] = useState(false);
   const [shared, setShared] = useState('');
   const [fmt, setFmt] = useState({});
-  const editorRef = useRef(null);
+  const [topPx, setTopPx] = useState(56);
+  const pageRef = useRef(null);
+  const focusNext = useRef(0);
 
-  // the writing area is filled once; after that the browser owns it
-  useEffect(() => {
-    const el = editorRef.current;
-    if (!el) return;
-    el.innerHTML = sanitizeNoteHtml(note.html || htmlFromText(note.text));
-    if (!note.text && !note.html) el.focus();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const readBody = () => {
-    const el = editorRef.current;
-    return { html: sanitizeNoteHtml(el.innerHTML), text: el.innerText.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim() };
+  const collect = () => {
+    const list = pages.map((p) => vals.current[p.id] || { html: p.html, text: '' });
+    return {
+      htmls: list.map((v) => v.html),
+      text: list
+        .map((v) => v.text)
+        .filter(Boolean)
+        .join('\n\n'),
+    };
   };
-  const onInput = () => setBody(readBody());
+  const latest = useRef(null);
+  latest.current = { title, collect };
+
+  // the style bar sticks right under the page header
+  useEffect(() => {
+    const head = pageRef.current?.querySelector('.tl-top');
+    if (!head) return undefined;
+    const set = () => setTopPx(Math.round(head.getBoundingClientRect().height));
+    set();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(set) : null;
+    ro?.observe(head);
+    window.addEventListener('resize', set);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', set);
+    };
+  }, []);
+
+  const fill = (p) => (el) => {
+    if (!el || el.dataset.filled) return;
+    el.dataset.filled = '1';
+    el.innerHTML = p.html;
+    if (!vals.current[p.id]) vals.current[p.id] = { html: p.html, text: el.innerText.trim() };
+    if (focusNext.current === p.id) {
+      focusNext.current = 0;
+      el.focus();
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  };
+  const onInput = (p) => (e) => {
+    const el = e.currentTarget;
+    vals.current[p.id] = { html: sanitizeNoteHtml(el.innerHTML), text: el.innerText.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim() };
+    setTick((t) => t + 1);
+  };
 
   const refreshFmt = () => {
     try {
@@ -1011,26 +1048,49 @@ function NoteEditor({ note, onClose, onDelete }) {
   };
   useEffect(() => {
     const onSel = () => {
-      if (editorRef.current && editorRef.current.contains(document.getSelection()?.anchorNode)) refreshFmt();
+      const n = document.getSelection()?.anchorNode;
+      if (n && pageRef.current?.querySelector('.mys-sheets')?.contains(n)) refreshFmt();
     };
     document.addEventListener('selectionchange', onSel);
     return () => document.removeEventListener('selectionchange', onSel);
   }, []);
 
+  // a style button works on the page the cursor is in
   const run = (cmd, value) => {
-    editorRef.current?.focus();
+    const sel = document.getSelection();
+    const inSheet = sel?.anchorNode && pageRef.current?.querySelector('.mys-sheets')?.contains(sel.anchorNode);
+    if (!inSheet) pageRef.current?.querySelector('.mys-editor')?.focus();
     document.execCommand(cmd, false, value);
-    onInput();
+    const host = document.getSelection()?.anchorNode;
+    const ed = (host?.nodeType === 1 ? host : host?.parentElement)?.closest?.('.mys-editor');
+    ed?.dispatchEvent(new Event('input', { bubbles: true }));
     refreshFmt();
   };
   const heading = () => run('formatBlock', fmt.h ? 'div' : 'h2');
-  // a toolbar button must not take the cursor away from the text
-  const keepFocus = (e) => e.preventDefault();
+  const keepFocus = (e) => e.preventDefault(); // a style button must not take the cursor away from the text
 
   const onPaste = (e) => {
     e.preventDefault();
     const t = (e.clipboardData || window.clipboardData)?.getData('text/plain') || '';
     document.execCommand('insertText', false, t);
+  };
+
+  const addPage = () => {
+    uid.current += 1;
+    focusNext.current = uid.current;
+    setPages((list) => [...list, { id: uid.current, html: '' }]);
+    setTick((t) => t + 1);
+  };
+  const removePage = (id) => {
+    setPages((list) => (list.length > 1 ? list.filter((p) => p.id !== id) : list));
+    delete vals.current[id];
+    setDropPage(null);
+    setTick((t) => t + 1);
+  };
+  const askRemove = (p) => {
+    const v = vals.current[p.id];
+    if (v && v.text) setDropPage(p.id);
+    else removePage(p.id);
   };
 
   useEffect(() => {
@@ -1040,24 +1100,29 @@ function NoteEditor({ note, onClose, onDelete }) {
     }
     setState('saving');
     const t = setTimeout(() => {
-      saveNote(note.id, title, body.text, body.html)
+      const { htmls, text } = collect();
+      saveNote(note.id, title, text, htmls)
         .then(() => setState('saved'))
         .catch(() => setState('error'));
     }, 500);
     return () => clearTimeout(t);
-  }, [title, body, note.id]);
+  }, [title, tick, pages.length, note.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // leaving: write the last change at once
   const leave = async () => {
     try {
-      await saveNote(note.id, latest.current.title, latest.current.body.text, latest.current.body.html);
+      const { htmls, text } = latest.current.collect();
+      await saveNote(note.id, latest.current.title, text, htmls);
     } catch {
       /* the message below already told the student */
     }
     onClose();
   };
 
-  const asNote = () => ({ name: title.trim() || 'Untitled', html: body.html, text: body.text, created: note.created, updated: note.updated });
+  const asNote = () => {
+    const { htmls, text } = collect();
+    return { name: title.trim() || 'Untitled', pages: htmls, html: htmls[0], text, created: note.created, updated: note.updated };
+  };
   const flashHere = (m) => {
     setShared(m);
     window.setTimeout(() => setShared(''), 3500);
@@ -1067,7 +1132,7 @@ function NoteEditor({ note, onClose, onDelete }) {
     flashHere('Making the PDF…');
     try {
       const n = asNote();
-      const blob = await makeNotePdf({ name: n.name, html: sanitizeNoteHtml(n.html), written: fmtStamp(n.created || n.updated) });
+      const blob = await makeNotePdf({ name: n.name, pages: n.pages.map(sanitizeNoteHtml), written: fmtStamp(n.created || n.updated) });
       const m = await shareOrSave(blob, `${pdfName(n.name)}.pdf`, 'application/pdf');
       flashHere(m);
     } catch (e) {
@@ -1076,12 +1141,18 @@ function NoteEditor({ note, onClose, onDelete }) {
   };
   const shareAsText = async () => {
     setShareSheet(false);
-    const m = await shareText(title.trim(), noteBody({ name: title.trim(), text: body.text }));
+    const m = await shareText(title.trim(), noteBody({ name: title.trim(), text: collect().text }));
     if (m) flashHere(m);
   };
 
+  const btn = (label, on, cls, onClick, child) => (
+    <button type="button" className={`${cls} ${on ? 'on' : ''}`} aria-label={label} aria-pressed={!!on} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={onClick}>
+      {child}
+    </button>
+  );
+
   return (
-    <div className="tl-page mys-page">
+    <div className="tl-page mys-page" ref={pageRef} style={{ '--mys-top': `${topPx}px` }}>
       <header className="tl-top">
         <button type="button" className="tl-back" aria-label="Back to My Store" onClick={leave}>
           <ion-icon name="arrow-back-outline"></ion-icon>
@@ -1097,44 +1168,55 @@ function NoteEditor({ note, onClose, onDelete }) {
           <ion-icon name="trash-outline"></ion-icon>
         </button>
       </header>
+      <div className="mys-fmt" role="toolbar" aria-label="Text style">
+        {btn('Heading', fmt.h, '', heading, 'H')}
+        {btn('Bold', fmt.b, 'is-b', () => run('bold'), 'B')}
+        {btn('Italic', fmt.i, 'is-i', () => run('italic'), 'I')}
+        {btn('Underline', fmt.u, 'is-u', () => run('underline'), 'U')}
+        <span className="mys-fmt-sep" aria-hidden="true" />
+        {btn('Bullet list', fmt.ul, '', () => run('insertUnorderedList'), <span className="mys-fmt-ul" aria-hidden="true" />)}
+        {btn('Numbered list', fmt.ol, '', () => run('insertOrderedList'), '1.')}
+        <span className="mys-fmt-sep" aria-hidden="true" />
+        <button type="button" className="is-add" aria-label="Add a page" onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={addPage}>
+          <ion-icon name="add-outline"></ion-icon>
+        </button>
+      </div>
       <main className="tl-wrap mys-wrap mys-note-wrap">
         <input className="mys-note-title" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
         <p className="mys-note-date">Written {fmtStamp(note.created || note.updated)}</p>
-        <div className="mys-fmt" role="toolbar" aria-label="Text style">
-          <button type="button" className={fmt.h ? 'on' : ''} aria-label="Heading" aria-pressed={!!fmt.h} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={heading}>
-            H
-          </button>
-          <button type="button" className={`is-b ${fmt.b ? 'on' : ''}`} aria-label="Bold" aria-pressed={!!fmt.b} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => run('bold')}>
-            B
-          </button>
-          <button type="button" className={`is-i ${fmt.i ? 'on' : ''}`} aria-label="Italic" aria-pressed={!!fmt.i} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => run('italic')}>
-            I
-          </button>
-          <button type="button" className={`is-u ${fmt.u ? 'on' : ''}`} aria-label="Underline" aria-pressed={!!fmt.u} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => run('underline')}>
-            U
-          </button>
-          <span className="mys-fmt-sep" aria-hidden="true" />
-          <button type="button" className={fmt.ul ? 'on' : ''} aria-label="Bullet list" aria-pressed={!!fmt.ul} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => run('insertUnorderedList')}>
-            <span className="mys-fmt-ul" aria-hidden="true" />
-          </button>
-          <button type="button" className={fmt.ol ? 'on' : ''} aria-label="Numbered list" aria-pressed={!!fmt.ol} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => run('insertOrderedList')}>
-            1.
-          </button>
+        <div className="mys-sheets">
+          {pages.map((p, i) => (
+            <section className="mys-leaf" key={p.id}>
+              {pages.length > 1 && (
+                <header className="mys-leaf-top">
+                  <span>
+                    Page {i + 1} of {pages.length}
+                  </span>
+                  <button type="button" aria-label={`Remove page ${i + 1}`} onClick={() => askRemove(p)}>
+                    <ion-icon name="close-outline"></ion-icon>
+                  </button>
+                </header>
+              )}
+              <div
+                ref={fill(p)}
+                className="mys-editor"
+                contentEditable
+                suppressContentEditableWarning
+                role="textbox"
+                aria-multiline="true"
+                aria-label={`Note page ${i + 1}`}
+                data-placeholder="Write here…"
+                spellCheck
+                onInput={onInput(p)}
+                onPaste={onPaste}
+                onKeyUp={refreshFmt}
+              />
+            </section>
+          ))}
         </div>
-        <div
-          ref={editorRef}
-          className="mys-editor"
-          contentEditable
-          suppressContentEditableWarning
-          role="textbox"
-          aria-multiline="true"
-          aria-label="Note"
-          data-placeholder="Write here…"
-          spellCheck
-          onInput={onInput}
-          onPaste={onPaste}
-          onKeyUp={refreshFmt}
-        />
+        <button type="button" className="mys-addpage" onClick={addPage}>
+          <ion-icon name="add-outline"></ion-icon> Add page
+        </button>
       </main>
       {shareSheet && (
         <Sheet title="Share this note" onClose={() => setShareSheet(false)}>
@@ -1144,6 +1226,19 @@ function NoteEditor({ note, onClose, onDelete }) {
             </button>
             <button type="button" onClick={shareAsText}>
               <ion-icon name="document-text-outline"></ion-icon> Share as text
+            </button>
+          </div>
+        </Sheet>
+      )}
+      {dropPage && (
+        <Sheet title="Remove this page?" onClose={() => setDropPage(null)}>
+          <p className="mys-sure">What is written on this page will be removed.</p>
+          <div className="mys-form">
+            <button type="button" className="tl-btn is-ghost" onClick={() => setDropPage(null)}>
+              Keep it
+            </button>
+            <button type="button" className="tl-btn mys-danger" onClick={() => removePage(dropPage)}>
+              Remove
             </button>
           </div>
         </Sheet>
