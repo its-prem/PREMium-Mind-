@@ -1984,16 +1984,31 @@ html[data-adm-theme='dark'] .adm-sm-hero.is-blocked { background: rgba(220, 38, 
 /* Teaching: writing on the page */
 .tch-sheet { position: relative; flex-shrink: 0; margin: auto; }
 .tch-stage .tch-sheet > canvas, .tch-sheet > .tch-slide { margin: 0; }
-.tch-stage canvas.tch-ink { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; touch-action: none; }
-.tch-stage canvas.tch-ink.is-move { pointer-events: none; }
-.tch-stage canvas.tch-ink.is-pen { cursor: crosshair; }
-.tch-stage canvas.tch-ink.is-eraser { cursor: cell; }
-.tch-stage canvas.tch-ink.is-laser { cursor: none; }
+.tch canvas.tch-ink { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; touch-action: none; }
+.tch canvas.tch-ink.is-move { pointer-events: none; }
+.tch canvas.tch-ink.is-pen { cursor: crosshair; }
+.tch canvas.tch-ink.is-eraser { cursor: cell; }
+.tch canvas.tch-ink.is-laser { cursor: none; }
 /* a resting mouse keeps its pen or eraser mark in full screen */
-.tch.is-full.is-idle .tch-stage canvas.tch-ink.is-pen { cursor: crosshair; }
-.tch.is-full.is-idle .tch-stage canvas.tch-ink.is-eraser { cursor: cell; }
+.tch.is-full.is-idle .tch canvas.tch-ink.is-pen { cursor: crosshair; }
+.tch.is-full.is-idle .tch canvas.tch-ink.is-eraser { cursor: cell; }
 .tch-btn.is-on { background: #dc2626; border-color: #dc2626; color: #ffffff; }
 .tch-color { width: 26px; height: 26px; padding: 0; border: 3px solid var(--a-card); border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px var(--a-line-strong); cursor: pointer; }
 .tch-color.is-on { box-shadow: 0 0 0 2px #dc2626; }
 .tch-menu { position: fixed; z-index: 2050; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 214px; padding: 10px; border: 1px solid var(--a-line); border-radius: 14px; background: var(--a-card); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
-.tch-stage canvas.tch-ink.is-write, .tch.is-full.is-idle .tch-stage canvas.tch-ink.is-write { cursor: crosshair; }
+.tch canvas.tch-ink.is-write, .tch.is-full.is-idle .tch canvas.tch-ink.is-write { cursor: crosshair; }
+/* Teaching: the page and the white board side by side */
+.tch-split { flex: 1; min-width: 0; min-height: 0; display: flex; }
+.tch-split > .tch-stage { min-width: 0; }
+.tch-divider { flex: 0 0 8px; background: #a1a1aa; cursor: col-resize; touch-action: none; position: relative; }
+.tch-divider::after { content: ''; position: absolute; inset: 0 -8px; }
+.tch-divider:hover { background: #dc2626; }
+.tch-board { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #ffffff; }
+.tch canvas.tch-ink { z-index: 1; }
+.tch .tch-board canvas.tch-ink.is-move { pointer-events: none; }
+.tch-divider { z-index: 2; }
+@media (orientation: portrait) {
+  .tch-split { flex-direction: column; }
+  .tch-divider { cursor: row-resize; }
+  .tch-divider::after { inset: -8px 0; }
+}

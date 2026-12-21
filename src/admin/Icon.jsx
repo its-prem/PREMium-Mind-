@@ -34,6 +34,7 @@ const PATHS = {
   video: 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
   hand: 'M5 3l14 8-6 1.5L10 19z',
   text: 'M5 7V5h14v2M12 5v14M9 19h6',
+  board: 'M3 5h18v14H3zM12 5v14',
   eraser: 'M8 20h12M4 15l9-10 7 7-8 8H9zM9 10l7 7',
   laser: 'M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8',
 };

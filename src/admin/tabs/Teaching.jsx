@@ -7,6 +7,8 @@
  * + and - zoom, 0 resets. Zoom also with Ctrl+wheel, pinch or double click; a zoomed page is dragged around.
  * P pen, T neat handwriting, L laser, E eraser, V back to normal, C wipes the page, Ctrl+Z undoes. Right click (long press) shows the
  * tools, also in full screen.
+ * A adds a white board next to the page (drag the line between them to size them), A again removes it.
+ * A zoomed page is moved with the arrow keys, the wheel, two fingers or by dragging (middle button with any tool).
  * In full screen only the page is seen: Esc or F leaves it (on a phone: swipe down, or the back button).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -76,6 +78,10 @@ export default function Teaching() {
   const pinch = useRef(null);
   const anchor = useRef(null); // the spot that must stay in place while the size changes
   const zoomNow = useRef(1);
+  const split = useRef(null);
+  const active = useRef('page'); // where undo and wipe go: the page or the board written on last
+  const [board, setBoard] = useState(false); // the white board next to the page
+  const [share, setShare] = useState(0.5); // how much of the room the page keeps beside the board
   zoomNow.current = zoom;
   const opening = useRef(0); // only the newest chosen file may finish opening
   const total = doc?.numPages || 0;
@@ -147,6 +153,7 @@ export default function Teaching() {
       const next = await (/\.pptx$/i.test(file.name) ? openPptx(data) : openPdf(data));
       if (turn !== opening.current) return next.destroy();
       next.ink = newInk();
+      next.board = newInk();
       setDoc(next);
       setName(file.name);
       setPage(1);
@@ -270,24 +277,40 @@ export default function Teaching() {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.altKey) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
-        undoInk(doc.ink, page);
+        undoInk(board && active.current === 'board' ? doc.board : doc.ink, page);
         setInked((n) => n + 1);
         return;
       }
       if (e.ctrlKey || e.metaKey) return;
+      if (e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        if (!e.repeat) setBoard((b) => !b);
+        return;
+      }
       const picked = { v: 'move', p: 'pen', t: 'write', l: 'laser', e: 'eraser' }[e.key.toLowerCase()];
       if (picked || e.key.toLowerCase() === 'c' || (e.key === 'Escape' && menu)) {
         e.preventDefault();
         setMenu(null);
         if (picked) setTool(picked);
         else if (e.key !== 'Escape') {
-          clearInk(doc.ink, page);
+          clearInk(board && active.current === 'board' ? doc.board : doc.ink, page);
           setInked((n) => n + 1);
         }
         return;
       }
       if ((e.key === ' ' || e.key === 'Enter') && /^(BUTTON|A)$/.test(e.target.tagName)) return; // presses that button
       const k = e.key;
+      // a zoomed page: the arrows move over it, and change the page only when there is nothing more that way
+      const move = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[k];
+      const el = stage.current;
+      if (move && zoom > 1 && el) {
+        const before = [el.scrollLeft, el.scrollTop];
+        el.scrollBy(move[0] * el.clientWidth * 0.2, move[1] * el.clientHeight * 0.2);
+        if (move[1] || el.scrollLeft !== before[0]) {
+          e.preventDefault();
+          return;
+        }
+      }
       if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter') step(1);
       else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') step(-1);
       else if (k === 'Home') go(1);
@@ -302,7 +325,7 @@ export default function Teaching() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [doc, step, go, total, toggleFull, zoomBy, zoomTo, full, page, menu]);
+  }, [doc, step, go, total, toggleFull, zoomBy, zoomTo, full, page, menu, zoom, board]);
 
   // Ctrl + wheel (and a laptop's pinch) zooms at the pointer instead of zooming the whole website
   useEffect(() => {
@@ -320,7 +343,7 @@ export default function Teaching() {
   // a zoomed page is dragged around with the mouse
   const onMouseDown = (e) => {
     const el = stage.current;
-    if (e.button !== 0 || zoom <= 1 || tool !== 'move') return;
+    if (zoom <= 1 || !(e.button === 1 || (e.button === 0 && tool === 'move'))) return;
     e.preventDefault();
     const from = { x: e.clientX + el.scrollLeft, y: e.clientY + el.scrollTop };
     const move = (ev) => el.scrollTo(from.x - ev.clientX, from.y - ev.clientY);
@@ -336,13 +359,20 @@ export default function Teaching() {
   const spread = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const onTouchStart = (e) => {
     const t = e.touches;
-    pinch.current = t.length === 2 ? { dist: spread(t), zoom } : null;
+    pinch.current = t.length === 2 ? { dist: spread(t), zoom, x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 } : null;
     touch.current = t.length === 1 && tool === 'move' ? { x: t[0].clientX, y: t[0].clientY } : null;
   };
   const onTouchMove = (e) => {
     const t = e.touches;
     if (!pinch.current || t.length !== 2) return;
-    zoomTo((pinch.current.zoom * spread(t)) / pinch.current.dist, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
+    const p = pinch.current;
+    const x = (t[0].clientX + t[1].clientX) / 2;
+    const y = (t[0].clientY + t[1].clientY) / 2;
+    stage.current.scrollBy(p.x - x, p.y - y); // two fingers also move a zoomed page
+    p.x = x;
+    p.y = y;
+    const next = (p.zoom * spread(t)) / p.dist;
+    if (Math.abs(next - zoomNow.current) > 0.08) zoomTo(next, x, y);
   };
   const onTouchEnd = (e) => {
     const from = touch.current;
@@ -353,6 +383,29 @@ export default function Teaching() {
     const dy = e.changedTouches[0].clientY - from.y;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
     else if (full && dy > 90 && dy > Math.abs(dx) * 1.5) toggleFull();
+  };
+
+  // the line between the page and the board is dragged to size them
+  const dragDivider = (e) => {
+    e.preventDefault();
+    const move = (ev) => {
+      const r = split.current.getBoundingClientRect();
+      const tallScreen = getComputedStyle(split.current).flexDirection === 'column';
+      const at = tallScreen ? (ev.clientY - r.top) / r.height : (ev.clientX - r.left) / r.width;
+      setShare(Math.min(0.85, Math.max(0.15, at)));
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+  const openMenu = (e) => {
+    e.preventDefault();
+    setMenu({ x: Math.min(e.clientX, window.innerWidth - 230), y: Math.min(e.clientY, window.innerHeight - 190) });
   };
 
   const tools = (
@@ -368,8 +421,11 @@ export default function Teaching() {
       <button type="button" className="tch-btn tch-wide" aria-label="Language of the handwriting" title="Language of the handwriting" onClick={() => { setLang((l) => (l === 'en' ? 'hi' : 'en')); setTool('write'); setMenu(null); }}>
         {lang === 'en' ? 'EN' : 'हिं'}
       </button>
-      <button type="button" className="tch-btn" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)" onClick={() => { undoInk(doc.ink, page); setInked((n) => n + 1); setMenu(null); }}>↶</button>
-      <button type="button" className="tch-btn" aria-label="Wipe this page (C)" title="Wipe this page (C)" onClick={() => { clearInk(doc.ink, page); setInked((n) => n + 1); setMenu(null); }}>
+      <button type="button" className={`tch-btn ${board ? 'is-on' : ''}`} aria-label="White board (A)" title="White board (A)" aria-pressed={board} onClick={() => { setBoard((b) => !b); setMenu(null); }}>
+        <Icon name="board" size={17} />
+      </button>
+      <button type="button" className="tch-btn" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)" onClick={() => { undoInk(board && active.current === 'board' ? doc.board : doc.ink, page); setInked((n) => n + 1); setMenu(null); }}>↶</button>
+      <button type="button" className="tch-btn" aria-label="Wipe this page (C)" title="Wipe this page (C)" onClick={() => { clearInk(board && active.current === 'board' ? doc.board : doc.ink, page); setInked((n) => n + 1); setMenu(null); }}>
         <Icon name="trash" size={16} />
       </button>
     </>
@@ -468,11 +524,21 @@ export default function Teaching() {
             {!full && picker('Change file')}
           </div>
         </div>
-        <div ref={stage} className={`tch-stage ${zoom > 1 ? 'is-zoomed' : ''}`} onMouseDown={onMouseDown} onDoubleClick={(e) => tool === 'move' && zoomTo(zoom > 1 ? 1 : 2, e.clientX, e.clientY)} onPointerDown={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: Math.min(e.clientX, window.innerWidth - 230), y: Math.min(e.clientY, window.innerHeight - 150) }); }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-          <div className="tch-sheet">
-            {doc.kind === 'pdf' ? <canvas ref={canvas} /> : <div ref={slide} className="tch-slide" />}
-            <TeachingInk book={doc.ink} page={page} tool={tool} color={color} version={inked} lang={lang} onProblem={setError} />
+        <div ref={split} className="tch-split">
+          <div ref={stage} className={`tch-stage ${zoom > 1 ? 'is-zoomed' : ''}`} onMouseDown={onMouseDown} onDoubleClick={(e) => tool === 'move' && zoomTo(zoom > 1 ? 1 : 2, e.clientX, e.clientY)} onPointerDown={() => { active.current = 'page'; setMenu(null); }} onContextMenu={openMenu} style={board ? { flex: `${share} 1 0` } : undefined} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+            <div className="tch-sheet">
+              {doc.kind === 'pdf' ? <canvas ref={canvas} /> : <div ref={slide} className="tch-slide" />}
+              <TeachingInk book={doc.ink} page={page} tool={tool} color={color} version={inked} lang={lang} onProblem={setError} />
+            </div>
           </div>
+          {board && (
+            <>
+              <div className="tch-divider" role="separator" aria-label="Drag to size the page and the board" onPointerDown={dragDivider} />
+              <div className="tch-board" style={{ flex: `${1 - share} 1 0` }} onPointerDown={() => { active.current = 'board'; setMenu(null); }} onContextMenu={openMenu}>
+                <TeachingInk fixed book={doc.board} page={page} tool={tool} color={color} version={inked} lang={lang} onProblem={setError} />
+              </div>
+            </>
+          )}
         </div>
         {menu && (
           <div className="tch-menu" style={{ left: Math.max(8, menu.x), top: Math.max(8, menu.y) }} onMouseDown={(e) => e.preventDefault()}>

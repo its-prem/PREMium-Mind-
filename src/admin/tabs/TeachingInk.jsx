@@ -2,8 +2,10 @@
  * The writing layer over a Teaching page: pen, eraser (takes away a whole line) and a laser pointer: what it draws
  * glows while the button or finger is down and fades away after it is lifted.
  * Lines are kept per page as shares of the page (0..1), so they stay in place when zooming or in full screen.
- * "write" reads the handwriting a moment after the pen is lifted and writes it again, neat and corrected, in a
- * handwriting font with the same height, width, slope and colour.
+ * On the white board (`fixed`) the unit is 1000 screen pixels instead, so moving the divider never stretches them.
+ * The pen's lines are tidied when the pen is lifted (straight lines made straight, the shake evened out).
+ * "write" reads the handwriting a moment after the pen is lifted and writes it again in a handwriting font. All such
+ * text on a page has the size of the first one, sits on evenly spaced rows and starts on the same left edge.
  * They live only while the file is open.
  */
 import React, { useEffect, useRef } from 'react';
@@ -69,30 +71,49 @@ export function clearInk(book, page) {
   book.lines[page] = [];
 }
 
-// The box of what was written, measured along its own slope (points in screen pixels)
-function writingBox(points) {
-  const n = points.length;
-  const mx = points.reduce((t, p) => t + p.x, 0) / n;
-  const my = points.reduce((t, p) => t + p.y, 0) / n;
-  let xx = 0;
-  let xy = 0;
-  for (const p of points) {
-    xx += (p.x - mx) ** 2;
-    xy += (p.x - mx) * (p.y - my);
+// Evens out a finished pen line (points in screen pixels): a nearly straight one becomes straight, others lose
+// the small shakes while their sharp corners stay.
+function tidy(pts) {
+  if (pts.length < 3) return pts;
+  const a = pts[0];
+  const b = pts[pts.length - 1];
+  const long = Math.hypot(b.x - a.x, b.y - a.y);
+  if (long > 60 && pts.every((p) => near(p, a, b) < Math.max(4, long * 0.035))) {
+    const end = { ...b };
+    if (Math.abs(b.y - a.y) < long * 0.07) end.y = a.y; // almost level: level
+    else if (Math.abs(b.x - a.x) < long * 0.07) end.x = a.x; // almost upright: upright
+    return [a, end];
   }
-  const boxAt = (angle) => {
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    const us = points.map((p) => (p.x - mx) * cos + (p.y - my) * sin);
-    const vs = points.map((p) => (p.y - my) * cos - (p.x - mx) * sin);
-    const u = (Math.min(...us) + Math.max(...us)) / 2;
-    const v = (Math.min(...vs) + Math.max(...vs)) / 2;
-    return { angle, x: mx + u * cos - v * sin, y: my + u * sin + v * cos, wide: Math.max(...us) - Math.min(...us), tall: Math.max(...vs) - Math.min(...vs) };
+  // points at equal distances
+  const even = [a];
+  for (let i = 1; i < pts.length; i += 1) {
+    let last = even[even.length - 1];
+    let d = Math.hypot(pts[i].x - last.x, pts[i].y - last.y);
+    while (d >= 3) {
+      const t = 3 / d;
+      last = { ...pts[i], x: last.x + (pts[i].x - last.x) * t, y: last.y + (pts[i].y - last.y) * t };
+      even.push(last);
+      d -= 3;
+    }
+  }
+  even.push(b);
+  const corner = (i, list) => {
+    const p = list[Math.max(0, i - 3)];
+    const q = list[i];
+    const r = list[Math.min(list.length - 1, i + 3)];
+    const turn = Math.abs(Math.atan2(r.y - q.y, r.x - q.x) - Math.atan2(q.y - p.y, q.x - p.x));
+    return Math.min(turn, 2 * Math.PI - turn) > 1.1;
   };
-  const slope = Math.atan(xx ? xy / xx : 0);
-  const sloped = boxAt(Math.max(-1.05, Math.min(1.05, slope)));
-  // a slope can only be told from a word that is clearly longer than it is high; a tiny one is just the hand
-  return Math.abs(slope) > 0.05 && sloped.wide > sloped.tall * 1.6 ? sloped : boxAt(0);
+  const sharp = even.map((_, i) => corner(i, even));
+  let out = even;
+  for (let pass = 0; pass < 3; pass += 1) {
+    out = out.map((p, i) =>
+      i === 0 || i === out.length - 1 || sharp[i]
+        ? p
+        : { ...p, x: (out[i - 1].x + 2 * p.x + out[i + 1].x) / 4, y: (out[i - 1].y + 2 * p.y + out[i + 1].y) / 4 }
+    );
+  }
+  return out;
 }
 
 // distance of point p from the piece a-b
@@ -103,36 +124,34 @@ function near(p, a, b) {
   return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 }
 
-export default function TeachingInk({ book, page, tool, color, version, lang, onProblem }) {
+export default function TeachingInk({ book, page, tool, color, version, lang, onProblem, fixed = false }) {
   const canvas = useRef(null);
   const state = useRef({ line: null, down: new Set(), beams: [], beam: null, dot: null, last: null, frame: 0, pending: null, timer: 0 });
   const props = useRef({});
   props.current = { book, page, tool, color, lang, onProblem };
+
+  // how many screen pixels one unit of a stored point is
+  const units = () => (fixed ? { w: 1000, h: 1000 } : { w: canvas.current.offsetWidth || 1, h: canvas.current.offsetHeight || 1 });
 
   const draw = () => {
     const el = canvas.current;
     const s = state.current;
     if (!el) return;
     const ctx = el.getContext('2d');
-    const { width: w, height: h } = el;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, el.width, el.height);
+    const sharp = el.width / (el.offsetWidth || 1);
+    const w = units().w * sharp;
+    const h = units().h * sharp;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     const waiting = s.pending && s.pending.book === props.current.book && s.pending.page === props.current.page ? s.pending.lines : [];
     for (const line of [...(props.current.book.lines[props.current.page] || []), ...waiting]) {
       if (line.text) {
-        ctx.save();
-        ctx.translate(line.x * w, line.y * h);
-        ctx.rotate(line.angle);
-        ctx.scale(line.stretch, 1);
         ctx.font = FONT(line.size * w);
-        ctx.textAlign = 'center';
+        ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = line.color;
-        const m = ctx.measureText(line.text);
-        // centre what is really inked, not the empty space around the letters
-        ctx.fillText(line.text, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
-        ctx.restore();
+        ctx.fillText(line.text, line.x * w, line.y * h);
         continue;
       }
       ctx.strokeStyle = line.color;
@@ -201,11 +220,12 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     if (!job?.lines.length || !el) return;
     s.pending = null;
     s.line = null;
-    const { offsetWidth: w, offsetHeight: h } = el;
+    const { w, h } = units();
     const all = job.lines.flatMap((l) => l.points).map((p) => ({ x: p.x * w, y: p.y * h }));
     const left = Math.min(...all.map((p) => p.x));
     const top = Math.min(...all.map((p) => p.y));
-    const box = writingBox(all);
+    const wide = Math.max(...all.map((p) => p.x)) - left;
+    const tall = Math.max(...all.map((p) => p.y)) - top;
     const strokes = job.lines.map((l) => ({
       x: l.points.map((p) => Math.round(p.x * w - left)),
       y: l.points.map((p) => Math.round(p.y * h - top)),
@@ -213,7 +233,7 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     }));
     let text = '';
     try {
-      text = await readHandwriting(strokes, job.lang, w, h);
+      text = await readHandwriting(strokes, job.lang, el.offsetWidth, el.offsetHeight);
     } catch {
       /* no internet, or the service did not answer */
     }
@@ -221,29 +241,31 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     keep(job.book, job.page);
     const lines = job.book.lines[job.page] || [];
     if (text) {
-      // exactly as high and (within reason) as long as the writing was, on the same slope
       const ctx = el.getContext('2d');
       ctx.font = FONT(100);
       const m = ctx.measureText(text);
-      // (a dash or a dot has almost no height of its own: it must not become huge)
+      const texts = lines.filter((l) => l.text);
+      const first = texts[0];
+      // the first text decides the size (a dash or a dot has almost no height: it must not become huge)
       const ink = Math.max(45, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);
-      const size = Math.max(10, (box.tall * 100) / ink);
-      const natural = ((m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * size) / 100;
-      const stretch = box.wide > 0 && natural > 0 ? Math.max(0.6, Math.min(1.6, box.wide / natural)) : 1;
-      job.book.lines[job.page] = [
-        ...lines,
-        {
-          text,
-          color: job.color,
-          x: box.x / w,
-          y: box.y / h,
-          angle: box.angle,
-          stretch,
-          size: size / w,
-          width: (natural * stretch) / w,
-          height: (ink * size) / 100 / w,
-        },
-      ];
+      const size = first ? first.size * w : Math.max(14, (tall * 100) / ink);
+      const width = (m.width * size) / 100;
+      let x = left;
+      let y = top + tall / 2 + size * 0.3; // the line the letters stand on
+      if (first) {
+        // rows at equal distances from the first one, and the same left edge
+        const gap = size * 1.45;
+        y = first.y * h + Math.round((y - first.y * h) / gap) * gap;
+        if (Math.abs(x - first.x * w) < Math.max(40, size * 2)) x = first.x * w;
+        // never on top of a text already in that row
+        const row = texts.filter((t) => Math.abs(t.y * h - y) < gap / 2).sort((p, q) => p.x - q.x);
+        for (const t of row) {
+          const from = t.x * w;
+          const to = from + t.width * w;
+          if (x < to && x + width > from) x = to + size * 0.3;
+        }
+      }
+      job.book.lines[job.page] = [...lines, { text, color: job.color, x: x / w, y: y / h, size: size / w, width: width / w }];
       props.current.onProblem('');
     } else {
       job.book.lines[job.page] = [...lines, ...job.lines]; // the handwriting itself stays
@@ -259,22 +281,20 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
 
   const spot = (e) => {
     const r = canvas.current.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    const { w, h } = units();
+    return { x: (e.clientX - r.left) / w, y: (e.clientY - r.top) / h };
   };
 
   const erase = (p) => {
     const { book: b, page: n } = props.current;
-    const { offsetWidth: w, offsetHeight: h } = canvas.current;
+    const { w, h } = units();
     const px = (q) => ({ x: q.x * w, y: q.y * h });
     const at = px(p);
     const lines = b.lines[n] || [];
     const hit = (l) => {
       if (!l.text) return l.points.some((q, i) => near(at, px(l.points[i - 1] || q), px(q)) <= ERASE_PX);
-      const dx = at.x - l.x * w;
-      const dy = at.y - l.y * h;
-      const along = dx * Math.cos(l.angle) + dy * Math.sin(l.angle);
-      const across = dy * Math.cos(l.angle) - dx * Math.sin(l.angle);
-      return Math.abs(along) <= (l.width * w) / 2 + 4 && Math.abs(across) <= (l.height * w) / 2 + 4;
+      const size = l.size * w;
+      return at.x >= l.x * w - 4 && at.x <= (l.x + l.width) * w + 4 && at.y >= l.y * h - size && at.y <= l.y * h + size * 0.35;
     };
     const left = lines.filter((l) => !hit(l));
     if (left.length === lines.length) return;
@@ -289,7 +309,7 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     const prev = line.points[line.points.length - 1];
     const x = prev.x + (raw.x - prev.x) * 0.6;
     const y = prev.y + (raw.y - prev.y) * 0.6;
-    const moved = Math.hypot((x - prev.x) * canvas.current.offsetWidth, (y - prev.y) * canvas.current.offsetHeight);
+    const moved = Math.hypot((x - prev.x) * units().w, (y - prev.y) * units().h);
     if (moved < 0.7) return;
     const speed = moved / Math.max(1, e.timeStamp - s.last);
     s.last = e.timeStamp;
@@ -354,6 +374,10 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
   const onPointerUp = (e) => {
     const s = state.current;
     s.down.delete(e.pointerId);
+    if (tool === 'pen' && s.line) {
+      const { w, h } = units();
+      s.line.points = tidy(s.line.points.map((p) => ({ ...p, x: p.x * w, y: p.y * h }))).map((p) => ({ ...p, x: p.x / w, y: p.y / h }));
+    }
     s.line = null;
     if (s.pending) {
       clearTimeout(s.timer);
