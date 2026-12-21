@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import './lib/scrollKeeper'; // going Back puts a page exactly where it was, without sliding down from the top
+import HomeSeo from './components/HomeSeo';
 import {
   clearStoredSession,
 
@@ -444,6 +445,8 @@ export default function App() {
         </div>
       </section>
 
+
+      <HomeSeo />
 
       {/* ================= FOOTER ================= */}
       {lowerReady && (
