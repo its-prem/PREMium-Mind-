@@ -1269,3 +1269,4 @@ button.adm-x-tile {
 .adm-vl-chrow { display: flex; align-items: center; gap: 8px; }
 .adm-vl-chrow .adm-input { flex: 1; min-width: 0; }
 .adm-vl-chsel { max-width: 260px; }
+.adm-vp-warn { margin: 0; padding: 10px 14px; border: 1px solid #f59e0b; border-radius: 12px; background: rgba(245, 158, 11, 0.12); font-weight: 600; }

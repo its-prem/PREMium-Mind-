@@ -63,7 +63,7 @@ if (!function_exists('pm_video_lectures_list')) {
 if (!function_exists('pm_drive_file_id')) {
     function pm_drive_file_id(string $link): string {
         $link = trim($link);
-        if (preg_match('#^https://(?:drive|docs)\.google\.com/(?:[^\s\#?]*/)?(?:file/d/|document/d/)([\w-]{20,})#i', $link, $m)) return $m[1];
+        if (preg_match('#^https://(?:drive|docs)\.google\.com/(?:[^\s\#?]*/)?(?:file|document|presentation)/(?:u/\d+/)?d/([\w-]{20,})#i', $link, $m)) return $m[1];
         if (preg_match('#^https://(?:drive|docs)\.google\.com/[^\s\#]*[?&]id=([\w-]{20,})#i', $link, $m)) return $m[1];
         return '';
     }

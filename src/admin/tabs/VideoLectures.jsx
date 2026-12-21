@@ -10,6 +10,10 @@ import VideoLecturesEditor, { checkRows, lecturesPayload, toRows } from './cours
 import VideoResourcesEditor, { checkResources, resourcesPayload } from './courses/VideoResourcesEditor';
 import '../admin-pro.css';
 
+const isDriveLink = (u) => /^https:\/\/(drive|docs)\.google\.com\//i.test(String(u || '').trim());
+// a row that still points to Drive (saved before the copy existed) is copied to our server by pressing Save
+const needsCopy = (list) => (Array.isArray(list) ? list : []).some((r) => !r.file && isDriveLink(r.url));
+
 const countKind = (list, kind) => (Array.isArray(list) ? list : []).filter((r) => (kind === 'book') === (r.type === 'book')).length;
 
 export default function VideoLectures() {
@@ -33,7 +37,7 @@ export default function VideoLectures() {
     setLectures(toRows(current.video_lectures));
     setResources(Array.isArray(current.video_resources) ? current.video_resources : []);
     setTab('lectures');
-    setDirty(false);
+    setDirty(needsCopy(current.video_resources));
   }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // after a save the server list is the truth (a Drive link becomes a saved PDF)
@@ -41,6 +45,7 @@ export default function VideoLectures() {
     if (!current || dirty) return;
     setLectures(toRows(current.video_lectures));
     setResources(Array.isArray(current.video_resources) ? current.video_resources : []);
+    setDirty(needsCopy(current.video_resources));
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const back = () => {
@@ -103,6 +108,11 @@ export default function VideoLectures() {
           ))}
         </nav>
 
+        {needsCopy(resources) && (
+          <p className="adm-hint adm-vp-warn">
+            Some notes or books still open on Google Drive. Press “Save changes” once: they are copied to our server and then open in our own reader.
+          </p>
+        )}
         {tab === 'lectures' && (
           <VideoLecturesEditor
             lectures={lectures}
