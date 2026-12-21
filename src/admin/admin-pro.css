@@ -1274,3 +1274,15 @@ button.adm-x-tile {
 .adm-vr-mode { flex: none; }
 .adm-vl-text { display: grid; gap: 8px; }
 .adm-vl-text .adm-textarea { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; line-height: 1.5; white-space: pre; overflow-x: auto; }
+.adm-vr-attach { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.85rem; }
+.adm-vr-attach .adm-input { flex: 1; min-width: 160px; max-width: 320px; }
+.adm-vr-drop { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border: 2px dashed var(--adm-border, #cbd5e1); border-radius: 12px; color: #64748b; font-size: 0.85rem; text-align: center; cursor: pointer; }
+.adm-vr-drop:hover, .adm-vr-drop:focus-visible, .adm-vr-drop.is-over { border-color: #dc2626; background: rgba(220, 38, 38, 0.06); color: #b91c1c; outline: none; }
+.adm-vr-pages { flex: 1; }
+.adm-vr-new { display: grid; gap: 12px; }
+.adm-vr-box { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--adm-border, #e2e8f0); border-radius: 14px; background: #fff; }
+.adm-vr-many { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; white-space: pre; overflow-x: auto; }
+.adm-vr-side { display: grid; gap: 6px; justify-items: center; align-content: start; }
+.adm-vr-grip { cursor: grab; user-select: none; }
+.adm-vl-row.is-dragging { opacity: 0.45; }
+.adm-vl-row.is-dropto { outline: 2px dashed #dc2626; outline-offset: 2px; }

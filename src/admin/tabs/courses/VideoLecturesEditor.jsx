@@ -10,6 +10,7 @@ import { youtubeId } from '../../../lib/youtube';
 import { adminPost } from '../../api';
 import { ChapterBar, ChapterSelect, useChapters } from './ChapterTools';
 import TextListView from './TextListView';
+import { moveItem, useRowDrag } from './rowDrag';
 import '../../admin-pro.css';
 
 // the server stores { title, id }: the form works with { title, url }
@@ -30,7 +31,11 @@ export const checkRows = (rows) => {
 
 export default function VideoLecturesEditor({ lectures, onChange, toast }) {
   const rows = toRows(lectures);
-  const [mode, setMode] = useState('list'); // list | text
+  const [mode, setMode] = useState('list'); // list | text (inside Existing)
+  const [page, setPage] = useState('existing'); // existing | new
+  const [oneTitle, setOneTitle] = useState('');
+  const [oneUrl, setOneUrl] = useState('');
+  const [manyText, setManyText] = useState('');
   const [listUrl, setListUrl] = useState('');
   const [fetching, setFetching] = useState(false);
   const ch = useChapters(rows, onChange, toast);
@@ -56,6 +61,7 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
   };
 
   const setRow = (i, patch) => onChange(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+  const drag = useRowDrag((from, to) => onChange(moveItem(rows, from, to)));
   const remove = (i) => onChange(rows.filter((_, k) => k !== i));
   // moves a lecture past the next one that is shown (with a chapter open, only that chapter's lectures count)
   const move = (i, by) => {
@@ -88,46 +94,73 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
 
   return (
     <div className="adm-field full adm-vl">
-      <div className="adm-vl-playlist">
-        <input
-          className="adm-input"
-          placeholder="Paste a YouTube playlist link to add all its videos"
-          value={listUrl}
-          onChange={(e) => setListUrl(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              importPlaylist();
-            }
-          }}
-          aria-label="YouTube playlist link"
-        />
-        <button type="button" className="adm-btn" onClick={importPlaylist} disabled={fetching}>
-          {fetching ? 'Reading...' : 'Add playlist'}
-        </button>
-      </div>
       <ChapterBar ch={ch} />
       <div className="adm-vl-actions">
-        <button type="button" className="adm-btn" onClick={() => { setMode('list'); add(); }}>
-          <Icon name="plus" size={16} /> Add lecture
-        </button>
-        <div className="adm-vp-tabs adm-vr-mode" role="tablist" aria-label="View">
-          <button type="button" role="tab" aria-selected={mode === 'list'} className={`adm-vp-tab${mode === 'list' ? ' is-on' : ''}`} onClick={() => setMode('list')}>
-            List
+        <div className="adm-vp-tabs adm-vr-pages" role="tablist" aria-label="Existing or new">
+          <button type="button" role="tab" aria-selected={page === 'existing'} className={`adm-vp-tab${page === 'existing' ? ' is-on' : ''}`} onClick={() => setPage('existing')}>
+            Existing ({rows.length})
           </button>
-          <button type="button" role="tab" aria-selected={mode === 'text'} className={`adm-vp-tab${mode === 'text' ? ' is-on' : ''}`} onClick={() => setMode('text')}>
-            Text (add many)
+          <button type="button" role="tab" aria-selected={page === 'new'} className={`adm-vp-tab${page === 'new' ? ' is-on' : ''}`} onClick={() => setPage('new')}>
+            Add new
           </button>
         </div>
+        {page === 'existing' && (
+          <div className="adm-vp-tabs adm-vr-mode" role="tablist" aria-label="View">
+            <button type="button" role="tab" aria-selected={mode === 'list'} className={`adm-vp-tab${mode === 'list' ? ' is-on' : ''}`} onClick={() => setMode('list')}>
+              List
+            </button>
+            <button type="button" role="tab" aria-selected={mode === 'text'} className={`adm-vp-tab${mode === 'text' ? ' is-on' : ''}`} onClick={() => setMode('text')}>
+              Text
+            </button>
+          </div>
+        )}
       </div>
-      {mode === 'text' ? (
+      {page === 'new' && (
+        <div className="adm-vr-new">
+        <div className="adm-vl-playlist">
+          <input
+            className="adm-input"
+            placeholder="Paste a YouTube playlist link to add all its videos"
+            value={listUrl}
+            onChange={(e) => setListUrl(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                importPlaylist();
+              }
+            }}
+            aria-label="YouTube playlist link"
+          />
+          <button type="button" className="adm-btn" onClick={importPlaylist} disabled={fetching}>
+            {fetching ? 'Reading...' : 'Add playlist'}
+          </button>
+        </div>
+          <div className="adm-vr-box">
+            <b>One lecture</b>
+            <input className="adm-input" placeholder="Lecture title" value={oneTitle} maxLength={150} onChange={(e) => setOneTitle(e.target.value)} aria-label="New lecture title" />
+            <input className="adm-input" placeholder="YouTube link" value={oneUrl} onChange={(e) => setOneUrl(e.target.value)} aria-label="New lecture link" />
+            <button type="button" className="adm-btn" disabled={!oneUrl.trim()} onClick={() => { onChange([...rows, { title: oneTitle.trim() || `Lecture ${rows.length + 1}`, url: oneUrl.trim(), chapter: newChapter }]); setOneTitle(''); setOneUrl(''); }}>
+              <Icon name="plus" size={16} /> Add this lecture
+            </button>
+          </div>
+          <div className="adm-vr-box">
+            <b>Many at once</b>
+            <textarea className="adm-textarea adm-vr-many" rows={6} spellCheck={false} value={manyText} onChange={(e) => setManyText(e.target.value)} aria-label="Many lectures" placeholder={'Introduction | https://youtu.be/xxxxxxxxxxx\nLoops | https://www.youtube.com/watch?v=yyyyyyyyyyy | Chapter 2\nhttps://youtu.be/zzzzzzzzzzz'} />
+            <span className="adm-hint">One lecture on each line: Title | YouTube link | Chapter (the chapter is optional). A line with only a link gets the title “Lecture N”.</span>
+            <button type="button" className="adm-btn" disabled={!manyText.trim()} onClick={() => { const lines = manyText.split('\n').map((l) => l.trim().replace(/^\d+\s*[|.)]\s*/, '')).filter(Boolean); const parsed = fromLines(lines).map((r, n) => ({ ...r, title: r.title.startsWith('Lecture ') && /^Lecture \d+$/.test(r.title) ? `Lecture ${rows.length + n + 1}` : r.title, chapter: r.chapter || newChapter })); onChange([...rows, ...parsed]); setManyText(''); setPage('existing'); }}>
+              <Icon name="plus" size={16} /> Add these lectures
+            </button>
+          </div>
+        </div>
+      )}
+      {page === 'new' ? null : mode === 'text' ? (
         <TextListView
           rows={textRows}
           toLine={toLine}
           fromLines={fromLines}
           onChange={changeText}
-          placeholder={'Introduction | https://youtu.be/xxxxxxxxxxx\nLoops | https://www.youtube.com/watch?v=yyyyyyyyyyy | Chapter 2\nhttps://youtu.be/zzzzzzzzzzz'}
-          hint="One lecture on each line: Title | YouTube link | Chapter (the chapter is optional). Change a line to edit it, write a new line to add one, delete a line to remove it."
+          placeholder={'1 | Introduction | https://youtu.be/xxxxxxxxxxx\n2 | Loops | https://www.youtube.com/watch?v=yyyyyyyyyyy | Chapter 2\n3 | https://youtu.be/zzzzzzzzzzz'}
+          hint="One lecture on each line: No. | Title | YouTube link | Chapter (the chapter is optional). Your existing lectures are listed here too. Change a line to edit it, write a new line to add one, delete a line to remove it."
         />
       ) : (
         <>
@@ -136,8 +169,13 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
       {visible.map(({ r, i }) => {
         const id = youtubeId(r.url);
         return (
-          <div className="adm-vl-row" key={i}>
-            <span className="adm-vl-n">{i + 1}</span>
+          <div className={`adm-vl-row${drag.rowClass(i)}`} key={i} data-rowidx={i}>
+            <div className="adm-vr-side">
+              <button type="button" className="adm-vl-btn adm-vr-grip" aria-label="Slide to change the order" title="Slide up or down to change the order" {...drag.grip(i)}>
+                <Icon name="grip" size={16} />
+              </button>
+              <span className="adm-vl-n">{i + 1}</span>
+            </div>
             <div className="adm-vl-thumb" aria-hidden="true">
               {id ? <img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="" loading="lazy" /> : <Icon name="video" size={20} />}
             </div>

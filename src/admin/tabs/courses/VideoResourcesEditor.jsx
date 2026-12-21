@@ -6,11 +6,16 @@
  *
  * kind: 'notes' | 'book' shows only that kind (new rows get it); leave it out to show all rows with a kind list.
  */
-import React, { useRef, useState } from 'react';
+import React, { Suspense, lazy, useRef, useState } from 'react';
 import Icon from '../../Icon';
 import { adminPost } from '../../api';
 import { ChapterBar, ChapterSelect, useChapters } from './ChapterTools';
 import TextListView from './TextListView';
+import { moveItem, useRowDrag } from './rowDrag';
+import { SITE_API } from '../../../lib/api';
+import { getPdfSession } from '../../../lib/session';
+
+const SyllabusViewer = lazy(() => import('../../../pages/SyllabusViewer')); // the same reader students get
 import '../../admin-pro.css';
 
 const okLink = (u) => /^https?:\/\/[^\s<>"']+$/i.test(String(u || '').trim());
@@ -60,9 +65,40 @@ export default function VideoResourcesEditor({ items, onChange, kind, toast }) {
   const ch = useChapters(all, onChange, say, (r) => !kind || (kind === 'book') === (r.type === 'book'));
   const shown = ch.visible;
   const noun = kind === 'book' ? 'book' : kind === 'notes' ? 'lecture notes' : 'notes or book';
-  const [mode, setMode] = useState('list'); // list | text
+  const [mode, setMode] = useState('list'); // list | text (inside Existing)
+  const [page, setPage] = useState('existing'); // existing | new
+  const [oneUrl, setOneUrl] = useState('');
+  const [manyText, setManyText] = useState('');
+  const [dropNew, setDropNew] = useState(false);
+  const [doc, setDoc] = useState(null); // { name, file } the PDF the admin is looking at
+  const drag = useRowDrag((from, to) => onChange(moveItem(latest.current, from, to)));
+
+  // look at a row's PDF in our viewer (also before it is saved): the server reads it from Drive or from our uploads
+  const view = async (r) => {
+    const q = r.file ? `file=${encodeURIComponent(r.file)}` : `drive=${encodeURIComponent(r.drive || r.url)}`;
+    setBusy('Opening the PDF…');
+    try {
+      const res = await fetch(`${SITE_API}/video_resource.php?${q}`, { headers: { 'X-PM-Session': getPdfSession() || '' }, cache: 'no-store' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        say(data.message || 'Could not open this PDF.', 'error');
+        return;
+      }
+      const blob = await res.blob();
+      setDoc({ name: r.title || 'PDF', file: new Blob([blob], { type: 'application/pdf' }) });
+    } catch {
+      say('Could not reach the server.', 'error');
+    } finally {
+      setBusy('');
+    }
+  };
   const [busy, setBusy] = useState('');
   const pick = useRef(null);
+  const attach = useRef(null);
+  const [attachTo, setAttachTo] = useState(0);
+  const [dragOver, setDragOver] = useState(-1); // the row a file is being dragged over
+  const rowPick = useRef(null);
+  const rowFor = useRef(-1);
   const latest = useRef(all);
   latest.current = all;
   const type = kind === 'book' ? 'book' : 'notes';
@@ -111,12 +147,42 @@ export default function VideoResourcesEditor({ items, onChange, kind, toast }) {
     if (done) say(`${done} PDF(s) uploaded.`);
   };
 
-  const addMenu = (value) => {
-    if (value === 'drive') {
-      setMode('list');
-      onChange([...all, { title: '', url: '', file: '', drive: '', chapter: ch.newChapter, type }]);
-    } else if (value === 'upload') pick.current?.click();
-    else if (value === 'many') setMode('text');
+  // a PDF from the computer for one line of the text list: it becomes that line's link
+  const attachPdf = async (file, rowIndex) => {
+    if (!file || !/\.pdf$/i.test(file.name)) return say('Choose a PDF file.', 'error');
+    const target = rowIndex === undefined ? shown[attachTo] : { i: rowIndex };
+    if (!target || target.i === undefined) return say('Add a line first.', 'error');
+    setBusy(`Uploading ${file.name}`);
+    try {
+      const fd = new FormData();
+      fd.append('action', 'upload_pdf');
+      fd.append('pdf_file', file);
+      const data = await adminPost('courses.php', fd);
+      onChange(latest.current.map((x, k) => (k === target.i ? { ...x, file: data.file, url: '', drive: '', title: String(x.title || '').trim() ? x.title : data.name || file.name.replace(/\.pdf$/i, '') } : x)));
+      say('PDF attached.');
+    } catch (e) {
+      say(e.message || 'Upload failed.', 'error');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  // a Drive link typed in the Add new page: added as a row, its name is read from Drive
+  const addDrive = () => {
+    const url = oneUrl.trim();
+    if (!okLink(url)) return say('Paste a link that starts with https://', 'error');
+    onChange([...all, { title: '', url, file: '', drive: '', chapter: ch.newChapter, type }]);
+    setOneUrl('');
+    setPage('existing');
+    setTimeout(fillNames, 300);
+  };
+  const addMany = () => {
+    const lines = manyText.split('\n').map((l) => l.trim().replace(/^\d+\s*[|.)]\s*/, '')).filter(Boolean);
+    const parsed = fromLines(kind || 'notes')(lines).map((r) => ({ ...r, chapter: r.chapter || ch.newChapter, type }));
+    onChange([...all, ...parsed]);
+    setManyText('');
+    setPage('existing');
+    setTimeout(fillNames, 300);
   };
 
   const textRows = shown.map(({ r }) => r);
@@ -129,44 +195,105 @@ export default function VideoResourcesEditor({ items, onChange, kind, toast }) {
 
   return (
     <div className="adm-field full adm-vl">
+      {doc && (
+        <Suspense fallback={null}>
+          <SyllabusViewer name={doc.name} file={doc.file} backLabel="Admin" onClose={() => setDoc(null)} />
+        </Suspense>
+      )}
       <input ref={pick} type="file" accept="application/pdf" multiple hidden onChange={(e) => { upload(e.target.files); e.target.value = ''; }} />
+      <input ref={rowPick} type="file" accept="application/pdf" hidden onChange={(e) => { attachPdf(e.target.files[0], rowFor.current); e.target.value = ''; }} />
+      <input ref={attach} type="file" accept="application/pdf" hidden onChange={(e) => { attachPdf(e.target.files[0]); e.target.value = ''; }} />
       <div className="adm-vl-chbar">
-        <select className="adm-input adm-vr-add" value="" onChange={(e) => addMenu(e.target.value)} aria-label="Add" disabled={!!busy}>
-          <option value="">+ Add {noun}…</option>
-          <option value="drive">Google Drive link</option>
-          <option value="upload">Upload PDF(s) from this computer</option>
-          <option value="many">Add many at once (text)</option>
-        </select>
-        <div className="adm-vp-tabs adm-vr-mode" role="tablist" aria-label="View">
-          <button type="button" role="tab" aria-selected={mode === 'list'} className={`adm-vp-tab${mode === 'list' ? ' is-on' : ''}`} onClick={() => setMode('list')}>
-            List
+        <div className="adm-vp-tabs adm-vr-pages" role="tablist" aria-label="Existing or new">
+          <button type="button" role="tab" aria-selected={page === 'existing'} className={`adm-vp-tab${page === 'existing' ? ' is-on' : ''}`} onClick={() => setPage('existing')}>
+            Existing ({shown.length})
           </button>
-          {kind && (
+          <button type="button" role="tab" aria-selected={page === 'new'} className={`adm-vp-tab${page === 'new' ? ' is-on' : ''}`} onClick={() => setPage('new')}>
+            Add new
+          </button>
+        </div>
+        {page === 'existing' && kind && (
+          <div className="adm-vp-tabs adm-vr-mode" role="tablist" aria-label="View">
+            <button type="button" role="tab" aria-selected={mode === 'list'} className={`adm-vp-tab${mode === 'list' ? ' is-on' : ''}`} onClick={() => setMode('list')}>
+              List
+            </button>
             <button type="button" role="tab" aria-selected={mode === 'text'} className={`adm-vp-tab${mode === 'text' ? ' is-on' : ''}`} onClick={() => setMode('text')}>
               Text
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
       {busy && <p className="adm-hint adm-vp-warn">{busy}</p>}
       <ChapterBar ch={ch} />
 
-      {mode === 'text' && kind ? (
+      {page === 'new' && (
+        <div className="adm-vr-new">
+          <div className="adm-vr-box">
+            <b>Google Drive link</b>
+            <input className="adm-input" placeholder="Paste the Drive link of the PDF (Anyone with the link)" value={oneUrl} onChange={(e) => setOneUrl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addDrive(); } }} aria-label="New Drive link" />
+            <span className="adm-hint">The title is filled in from the Drive file name.</span>
+            <button type="button" className="adm-btn" disabled={!oneUrl.trim() || !!busy} onClick={addDrive}>
+              <Icon name="plus" size={16} /> Add this link
+            </button>
+          </div>
+          <div className="adm-vr-box">
+            <b>PDF from this computer</b>
+            <div
+              className={`adm-vr-drop${dropNew ? ' is-over' : ''}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => pick.current?.click()}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick.current?.click(); } }}
+              onDragOver={(e) => { e.preventDefault(); setDropNew(true); }}
+              onDragLeave={() => setDropNew(false)}
+              onDrop={(e) => { e.preventDefault(); setDropNew(false); upload(e.dataTransfer.files); setPage('existing'); }}
+            >
+              <Icon name="upload" size={16} /> Drag and drop one or many PDFs here, or click to choose
+            </div>
+          </div>
+          <div className="adm-vr-box">
+            <b>Many at once</b>
+            <textarea className="adm-textarea adm-vr-many" rows={6} spellCheck={false} value={manyText} onChange={(e) => setManyText(e.target.value)} aria-label="Many at once" placeholder={'Unit 1 notes | https://drive.google.com/file/d/xxxxxxxx/view\nUnit 2 notes | https://drive.google.com/file/d/yyyyyyyy/view | Chapter 2\nhttps://drive.google.com/file/d/zzzzzzzz/view'} />
+            <span className="adm-hint">One on each line: Title | Drive link | Chapter (the chapter is optional). A line with only a link gets the Drive file name.</span>
+            <button type="button" className="adm-btn" disabled={!manyText.trim() || !!busy} onClick={addMany}>
+              <Icon name="plus" size={16} /> Add these
+            </button>
+          </div>
+        </div>
+      )}
+
+      {page === 'new' ? null : mode === 'text' && kind ? (
         <TextListView
           rows={textRows}
           toLine={toLine}
           fromLines={fromLines(kind)}
           onChange={changeText}
           onBlur={fillNames}
-          placeholder={'Unit 1 notes | https://drive.google.com/file/d/xxxxxxxx/view\nUnit 2 notes | https://drive.google.com/file/d/yyyyyyyy/view | Chapter 2\nhttps://drive.google.com/file/d/zzzzzzzz/view'}
-          hint="One on each line: Title | Drive link | Chapter (the chapter is optional). Change a line to edit it, write a new line to add one, delete a line to remove it. A line with only a link gets the file's name from Drive. An uploaded PDF shows as file:uploads/pdfs/…"
+          side={
+            <div className="adm-vr-attach">
+              <span>PDF from this computer for line</span>
+              <select className="adm-input" value={attachTo} onChange={(e) => setAttachTo(Number(e.target.value))} aria-label="Line">
+                {textRows.map((row, k) => (
+                  <option key={k} value={k}>{k + 1}. {String(row.title || '').slice(0, 40) || 'No title'}</option>
+                ))}
+              </select>
+              <button type="button" className="adm-btn" disabled={!!busy || !textRows.length} onClick={() => attach.current?.click()}>Choose PDF</button>
+            </div>
+          }
+          placeholder={'1 | Unit 1 notes | https://drive.google.com/file/d/xxxxxxxx/view\n2 | Unit 2 notes | https://drive.google.com/file/d/yyyyyyyy/view | Chapter 2\n3 | https://drive.google.com/file/d/zzzzzzzz/view'}
+          hint="One on each line: No. | Title | Drive link | Chapter (the chapter is optional). Your existing ones are listed here too. Change a line to edit it, write a new line to add one, delete a line to remove it. A line with only a link gets the file's name from Drive. An uploaded PDF shows as file:uploads/pdfs/…"
         />
       ) : (
         <>
-          {shown.length === 0 && <p className="adm-hint adm-vl-empty">No {noun} {ch.view === 'all' ? 'yet' : 'in this chapter yet'}. Use “+ Add” above.</p>}
+          {shown.length === 0 && <p className="adm-hint adm-vl-empty">No {noun} {ch.view === 'all' ? 'yet' : 'in this chapter yet'}. Open “Add new” above.</p>}
           {shown.map(({ r, i }, n) => (
-            <div className="adm-vl-row adm-vr-row" key={i}>
-              <span className="adm-vl-n">{n + 1}</span>
+            <div className={`adm-vl-row adm-vr-row${drag.rowClass(i)}`} key={i} data-rowidx={i}>
+              <div className="adm-vr-side">
+                <button type="button" className="adm-vl-btn adm-vr-grip" aria-label="Slide to change the order" title="Slide up or down to change the order" {...drag.grip(i)}>
+                  <Icon name="grip" size={16} />
+                </button>
+                <span className="adm-vl-n">{n + 1}</span>
+              </div>
               <div className="adm-vl-fields">
                 <input className="adm-input" placeholder={kind === 'book' ? 'Book name' : 'Title (the Drive file name is filled in for you)'} value={r.title || ''} maxLength={150} onChange={(e) => setRow(i, { title: e.target.value })} aria-label={`Title ${n + 1}`} />
                 <input
@@ -178,6 +305,18 @@ export default function VideoResourcesEditor({ items, onChange, kind, toast }) {
                   onPaste={() => setTimeout(fillNames, 400)}
                   aria-label={`Link ${n + 1}`}
                 />
+                <div
+                  className={`adm-vr-drop${dragOver === i ? ' is-over' : ''}`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => { rowFor.current = i; rowPick.current?.click(); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rowFor.current = i; rowPick.current?.click(); } }}
+                  onDragOver={(e) => { e.preventDefault(); setDragOver(i); }}
+                  onDragLeave={() => setDragOver(-1)}
+                  onDrop={(e) => { e.preventDefault(); setDragOver(-1); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) attachPdf(f, i); }}
+                >
+                  <Icon name="upload" size={16} /> Drag and drop a PDF here, or click to choose
+                </div>
                 <ChapterSelect ch={ch} value={r.chapter} onPick={(name) => setRow(i, { chapter: name })} label={`Chapter of ${n + 1}`} />
                 <div className="adm-vr-state">
                   {r.url && isDrive(r.url) && <span className="adm-chip ok">Drive PDF: students read it in our viewer</span>}
@@ -193,6 +332,11 @@ export default function VideoResourcesEditor({ items, onChange, kind, toast }) {
                 </div>
               </div>
               <div className="adm-vl-btns">
+                {(r.file || r.drive || isDrive(r.url)) && (
+                  <button type="button" className="adm-vl-btn" onClick={() => view(r)} disabled={!!busy} aria-label="View the PDF" title="View the PDF">
+                    <Icon name="search" size={16} />
+                  </button>
+                )}
                 <button type="button" className="adm-vl-btn del" onClick={() => onChange(all.filter((_, k) => k !== i))} aria-label="Remove">
                   <Icon name="trash" size={16} />
                 </button>
