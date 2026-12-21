@@ -291,9 +291,15 @@ export default function MyStore() {
   const [peek, setPeek] = useState(null); // { name, src }
   const itemsRef = useRef(items);
   itemsRef.current = items;
+  useEffect(() => {
+    if (!peek) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setPeek(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [peek]);
   const showPeek = async (it) => {
     if (it.type !== 'file') return;
-    setPeek({ name: it.name, src: it.thumb && it.thumb !== '-' ? it.thumb : '', loading: true, id: it.id });
+    setPeek({ name: it.name, src: it.thumb && it.thumb !== '-' ? it.thumb : '', loading: true, id: it.id, at: Date.now() });
     try {
       const blob = await getBlob(it.id);
       const src = blob ? await makeThumb(blob, it.name, 640) : '';
@@ -354,7 +360,9 @@ export default function MyStore() {
     let active = false;
     let moved = false;
     let ended = false;
+    let peekOpen = false; // the preview is up: it stays up wherever the finger goes, until the blurred area is tapped
     let timer = 0;
+    let liftTimer = 0;
     let lastSwap = 0;
     const stopScroll = (ev) => {
       if ((held || active) && ev.cancelable) ev.preventDefault();
@@ -366,18 +374,36 @@ export default function MyStore() {
       setDragId(it.id);
       dragRef.current = { id: it.id, gx: sx - slot.left, gy: sy - slot.top, px: sx, py: sy };
     };
-    const onHold = () => {
-      held = true;
+    const buzz = () => {
       try {
         navigator.vibrate?.(15);
       } catch {
         /* no vibration */
       }
-      showPeek(it);
     };
+    const onHold = () => {
+      held = true;
+      buzz();
+      if (it.type === 'file') {
+        peekOpen = true;
+        showPeek(it);
+        // a finger that stays down much longer picks the item up to move it (the preview gives way)
+        if (touch) liftTimer = window.setTimeout(lift, 1600);
+      } else if (touch) {
+        lift(); // a folder has nothing to preview: holding it picks it up at once
+      }
+    };
+    function lift() {
+      if (ended || active) return;
+      peekOpen = false;
+      setPeek(null);
+      buzz();
+      beginDrag();
+    }
     function move(ev) {
       if (ended) return;
       if (!active) {
+        if (peekOpen) return; // sliding with the preview up does nothing
         const far = Math.abs(ev.clientX - sx) > 8 || Math.abs(ev.clientY - sy) > 8;
         if (!far) return;
         window.clearTimeout(timer);
@@ -416,6 +442,7 @@ export default function MyStore() {
     }
     function cleanup() {
       window.clearTimeout(timer);
+      window.clearTimeout(liftTimer);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', onCancel);
@@ -432,7 +459,7 @@ export default function MyStore() {
       if (ended) return;
       ended = true;
       cleanup();
-      setPeek(null);
+      if (!peekOpen) setPeek(null);
       if (!held && !active) return;
       setDragId(null);
       // the tap that ends a hold or a drag must not open the item
@@ -877,11 +904,18 @@ export default function MyStore() {
 
       {viewPdf && <SyllabusViewer file={viewPdf.blob} name={viewPdf.name} backLabel="My Store" onClose={() => setViewPdf(null)} />}
       {peek && (
-        <div className="mys-peek" aria-hidden="true">
-          <div className="mys-peek-card">
+        <div
+          className="mys-peek"
+          role="presentation"
+          onClick={() => {
+            if (Date.now() - peek.at > 450) setPeek(null);
+          }}
+        >
+          <div className="mys-peek-card" onClick={(e) => e.stopPropagation()}>
             {peek.src ? <img src={peek.src} alt="" /> : <p>Opening…</p>}
             <b>{peek.name}</b>
           </div>
+          <span className="mys-peek-hint">Tap outside to close</span>
         </div>
       )}
       {viewImg && <SyllabusViewer image={viewImg.url} name={viewImg.name} backLabel="My Store" onClose={() => setViewImg(null)} />}

@@ -1171,7 +1171,7 @@ html[data-theme='dark'] .mys-tile .mys-ico.has-thumb {
   background: rgba(9, 9, 11, 0.6);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  pointer-events: none;
+  cursor: pointer;
   animation: mysPeekIn 0.18s ease backwards;
 }
 .mys-peek-card {
@@ -1326,3 +1326,19 @@ html[data-theme='dark'] .mys-notes .mys-notecard footer { border-color: #2f2f3a;
 html[data-theme='dark'] .mys-note-meta { background: #1b1b22; border-color: #2f2f3a; color: #a1a1aa; }
 html[data-theme='dark'] .mys-note-meta b { color: #fafafa; }
 html[data-theme='dark'] .mys-note-meta button { background: #dc2626; border-color: #dc2626; }
+.mys-peek {
+  grid-template-rows: 1fr auto;
+}
+.mys-peek-card {
+  align-self: center;
+  cursor: default;
+}
+.mys-peek-hint {
+  align-self: end;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
