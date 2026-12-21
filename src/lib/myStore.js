@@ -82,6 +82,12 @@ export function keepMyStore() {
 }
 
 const sortItems = (a, b) => {
+  // items the student has put in an order come first, in that order; new ones follow (folders first, then by name)
+  const ao = Number.isFinite(a.order) ? a.order : null;
+  const bo = Number.isFinite(b.order) ? b.order : null;
+  if (ao !== null && bo !== null) return ao - bo;
+  if (ao !== null) return -1;
+  if (bo !== null) return 1;
   const rank = (x) => (x.type === 'folder' ? 0 : 1);
   if (rank(a) !== rank(b)) return rank(a) - rank(b);
   return String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: 'base' });
@@ -156,6 +162,24 @@ export async function setThumb(id, thumb) {
 export async function listFolder(parent = ROOT) {
   const all = await listAll();
   return all.filter((x) => x.parent === parent && x.type !== 'note').sort(sortItems);
+}
+
+/** remembers the order the student dragged the items of one folder into (ids in the wanted order) */
+export async function reorderItems(ids) {
+  const db = await openDb();
+  try {
+    const all = await asPromise(db.transaction(ITEMS, 'readonly').objectStore(ITEMS).getAll());
+    const byId = new Map(all.map((x) => [x.id, x]));
+    await withTx(ITEMS, 'readwrite', (tx) => {
+      const store = tx.objectStore(ITEMS);
+      ids.forEach((id, i) => {
+        const it = byId.get(id);
+        if (it) store.put({ ...it, order: i });
+      });
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function listNotes() {

@@ -17,6 +17,7 @@ import {
   getBlob,
   keepMyStore,
   makeThumb,
+  reorderItems,
   listFolder,
   listNotes,
   moveItem,
@@ -119,6 +120,21 @@ export default function MyStore() {
   const navigate = useNavigate();
   const email = getStoredEmail();
   const [tab, setTab] = useState('files');
+  const [view, setViewState] = useState(() => {
+    try {
+      return localStorage.getItem('pm_mys_view') === 'grid' ? 'grid' : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+  const setView = (v) => {
+    setViewState(v);
+    try {
+      localStorage.setItem('pm_mys_view', v);
+    } catch {
+      /* the choice just is not remembered */
+    }
+  };
   const [trail, setTrail] = useState([]); // folders we are inside: [{ id, name }]
   const here = trail.length ? trail[trail.length - 1].id : ROOT_ID;
   const [items, setItems] = useState([]);
@@ -206,10 +222,14 @@ export default function MyStore() {
     }
   };
 
-  const onPick = async (e) => {
+  const onPick = (e) => {
     const files = [...(e.target.files || [])];
     e.target.value = '';
-    if (!files.length) return;
+    addFiles(files);
+  };
+
+  const addFiles = async (files) => {
+    if (!files.length || !supported) return;
     let ok = 0;
     for (const f of files) {
       if (!(f.type === 'application/pdf' || /^image\//.test(f.type) || /\.(pdf|png|jpe?g|webp|gif)$/i.test(f.name))) {
@@ -229,6 +249,115 @@ export default function MyStore() {
     }
     if (ok) flash(ok === 1 ? 'Saved to My Store.' : `${ok} files saved to My Store.`);
     reload();
+  };
+
+  // ---- drop files from the computer onto the page to add them ----
+  const [dropping, setDropping] = useState(false);
+  const dropDepth = useRef(0);
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+  const dropProps =
+    tab === 'files'
+      ? {
+          onDragEnter: (e) => {
+            if (!hasFiles(e)) return;
+            e.preventDefault();
+            dropDepth.current += 1;
+            setDropping(true);
+          },
+          onDragOver: (e) => {
+            if (hasFiles(e)) e.preventDefault();
+          },
+          onDragLeave: (e) => {
+            if (!hasFiles(e)) return;
+            dropDepth.current = Math.max(0, dropDepth.current - 1);
+            if (!dropDepth.current) setDropping(false);
+          },
+          onDrop: (e) => {
+            if (!hasFiles(e)) return;
+            e.preventDefault();
+            dropDepth.current = 0;
+            setDropping(false);
+            addFiles([...e.dataTransfer.files]);
+          },
+        }
+      : {};
+
+  // ---- press an item (a mouse drags at once, a finger holds for a moment) and slide it to a new place; the order is remembered ----
+  const [dragId, setDragId] = useState(null);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const startPress = (e, it) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest?.('.mys-dots')) return;
+    const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    const sx = e.clientX;
+    const sy = e.clientY;
+    let active = false;
+    let moved = false;
+    let timer = 0;
+    const stopScroll = (ev) => {
+      if (active && ev.cancelable) ev.preventDefault();
+    };
+    const begin = () => {
+      active = true;
+      setDragId(it.id);
+      try {
+        navigator.vibrate?.(15);
+      } catch {
+        /* no vibration */
+      }
+    };
+    const move = (ev) => {
+      if (!active) {
+        const far = Math.abs(ev.clientX - sx) > 8 || Math.abs(ev.clientY - sy) > 8;
+        if (!far) return;
+        if (touch) {
+          cleanup(); // the finger moved before the hold: it is a scroll, not a drag
+          return;
+        }
+        begin();
+      }
+      const y = ev.clientY;
+      if (y < 90) window.scrollBy(0, -14);
+      else if (y > window.innerHeight - 70) window.scrollBy(0, 14);
+      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.('[data-mys-id]');
+      const overId = el?.getAttribute('data-mys-id');
+      if (!overId || overId === it.id) return;
+      const cur = itemsRef.current;
+      const from = cur.findIndex((x) => x.id === it.id);
+      const to = cur.findIndex((x) => x.id === overId);
+      if (from < 0 || to < 0) return;
+      const next = cur.slice();
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      moved = true;
+      itemsRef.current = next;
+      setItems(next);
+    };
+    function cleanup() {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      window.removeEventListener('touchmove', stopScroll);
+    }
+    function end() {
+      cleanup();
+      if (!active) return;
+      setDragId(null);
+      // the tap that ends a drag must not open the item
+      const eat = (ev) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+      };
+      window.addEventListener('click', eat, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener('click', eat, true), 400);
+      if (moved) reorderItems(itemsRef.current.map((x) => x.id)).catch(() => flash('Could not save the new order.', true));
+    }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    window.addEventListener('touchmove', stopScroll, { passive: false });
+    if (touch) timer = window.setTimeout(begin, 380);
   };
 
   const open = async (it) => {
@@ -260,6 +389,22 @@ export default function MyStore() {
       }
       const mime = blob.type || (isPdf(it) ? 'application/pdf' : 'application/octet-stream');
       const file = new File([blob], it.name, { type: mime });
+      // the app (newer versions): its own share sheet through the native bridge
+      const saver = window.AndroidPdfSaver;
+      if (saver && typeof saver.shareBegin === 'function') {
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        saver.shareBegin(it.name, mime);
+        const chunk = 96 * 1024;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          let bin = '';
+          const part = bytes.subarray(i, Math.min(i + chunk, bytes.length));
+          for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode.apply(null, part.subarray(j, j + 0x8000));
+          saver.shareAppend(btoa(bin));
+          if (i > 0 && i % (chunk * 8) === 0) await new Promise((r) => setTimeout(r, 0)); // eslint-disable-line no-await-in-loop
+        }
+        saver.shareFinish();
+        return;
+      }
       if (navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title: it.name });
@@ -269,7 +414,7 @@ export default function MyStore() {
         }
       }
       await saveFile(await blob.arrayBuffer(), it.name, mime);
-      flash('This device cannot share from here, so the file was saved to Downloads. Share it from there.');
+      flash('Sharing is not available here yet, so the file was saved to Downloads. Share it from there.');
     } catch (e) {
       flash(e.message || 'Could not share the file.', true);
     }
@@ -324,7 +469,14 @@ export default function MyStore() {
         <img className="tl-logo" src="/small-logo.png" alt="" />
       </header>
 
-      <main className="tl-wrap mys-wrap">
+      <main className="tl-wrap mys-wrap" {...dropProps}>
+        {dropping && (
+          <div className="mys-drop" aria-hidden="true">
+            <ion-icon name="cloud-upload-outline"></ion-icon>
+            <b>Drop your PDF or photo here</b>
+            <span>It will be added to this folder</span>
+          </div>
+        )}
         {!email && (
           <p className="mys-note">
             You are not logged in. Files you save now stay on this device, but log in so they are kept under your account.
@@ -362,6 +514,15 @@ export default function MyStore() {
               <button type="button" className="tl-btn is-ghost" disabled={!supported} onClick={() => setSheet({ kind: 'folder' })}>
                 <ion-icon name="folder-outline"></ion-icon> New folder
               </button>
+              <button
+                type="button"
+                className="tl-btn is-ghost mys-viewbtn"
+                aria-label={view === 'grid' ? 'Show as a list' : 'Show as cards'}
+                title={view === 'grid' ? 'List view' : 'Card view'}
+                onClick={() => setView(view === 'grid' ? 'list' : 'grid')}
+              >
+                <span className={view === 'grid' ? 'mys-vi-list' : 'mys-vi-grid'} aria-hidden="true" />
+              </button>
               <input ref={fileInput} type="file" accept="application/pdf,image/*" multiple hidden onChange={onPick} />
             </div>
 
@@ -374,9 +535,9 @@ export default function MyStore() {
                 <span>Add a PDF or a photo, or make a folder to keep things in order.</span>
               </div>
             ) : (
-              <ul className="mys-list">
+              <ul className={`mys-list ${view === 'grid' ? 'is-grid' : ''}`}>
                 {items.map((it, idx) => (
-                  <li key={it.id} className="mys-row" style={{ '--i': Math.min(idx, 10) }}>
+                  <li key={it.id} data-mys-id={it.id} onPointerDown={(e) => startPress(e, it)} className={`${view === 'grid' ? 'mys-tile' : 'mys-row'} ${dragId === it.id ? 'is-dragging' : ''}`} style={{ '--i': Math.min(idx, 10) }}>
                     <button type="button" className="mys-main" onClick={() => open(it)}>
                       <span className={`mys-ico ${it.type === 'folder' ? 'is-folder' : isPdf(it) ? 'is-pdf' : 'is-img'} ${it.thumb && it.thumb !== '-' ? 'has-thumb' : ''}`}>
                         {it.thumb && it.thumb !== '-' ? (
