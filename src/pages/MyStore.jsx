@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { goBackOrHome } from '../lib/goBack';
 import { getStoredEmail } from '../lib/session';
+import { saveFile } from '../lib/saveFile';
 import {
   ROOT_ID,
   addFile,
@@ -38,6 +39,39 @@ const fmtSize = (n) => {
   return `${(b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0)} MB`;
 };
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+const tintOf = (id) => {
+  let h = 0;
+  for (let i = 0; i < String(id).length; i++) h = (h * 31 + String(id).charCodeAt(i)) % 6;
+  return h;
+};
+const rel = (t) => {
+  const days = Math.floor((Date.now() - t) / 86400000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days} days ago`;
+  return fmtDate(t);
+};
+const wordCount = (text) => (String(text || '').trim() ? String(text).trim().split(/\s+/).length : 0);
+
+/** the phone's share sheet for text; if the device has none, the text is copied. Returns a short message ('' = nothing to say). */
+async function shareText(title, body) {
+  if (!body) return '';
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: title || 'Note', text: body });
+      return '';
+    } catch (e) {
+      if (e?.name === 'AbortError') return '';
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(body);
+    return 'Note copied. Paste it anywhere.';
+  } catch {
+    return 'Could not share the note on this device.';
+  }
+}
+const noteBody = (n) => `${String(n.name || '').trim() && n.name !== 'Untitled' ? `${n.name.trim()}\n\n` : ''}${n.text || ''}`.trim();
 const isPdf = (it) => it.mime === 'application/pdf' || /\.pdf$/i.test(it.name);
 const isImage = (it) => /^image\//.test(it.mime) || /\.(png|jpe?g|webp|gif)$/i.test(it.name);
 
@@ -96,6 +130,7 @@ export default function MyStore() {
   const [viewPdf, setViewPdf] = useState(null); // { blob, name }
   const [viewImg, setViewImg] = useState(null); // { url, name }
   const [openNote, setOpenNote] = useState(null); // the note being written
+  const [noteQ, setNoteQ] = useState('');
   const fileInput = useRef(null);
   const supported = myStoreSupported();
 
@@ -215,6 +250,31 @@ export default function MyStore() {
     }
   };
 
+  // Share: the phone's own share sheet (WhatsApp, Drive, ...). If it cannot share files, the file is saved to Downloads instead.
+  const shareFile = async (it) => {
+    try {
+      const blob = await getBlob(it.id);
+      if (!blob) {
+        flash('This file could not be found on the device.', true);
+        return;
+      }
+      const mime = blob.type || (isPdf(it) ? 'application/pdf' : 'application/octet-stream');
+      const file = new File([blob], it.name, { type: mime });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: it.name });
+          return;
+        } catch (e) {
+          if (e?.name === 'AbortError') return; // the student closed the share sheet
+        }
+      }
+      await saveFile(await blob.arrayBuffer(), it.name, mime);
+      flash('This device cannot share from here, so the file was saved to Downloads. Share it from there.');
+    } catch (e) {
+      flash(e.message || 'Could not share the file.', true);
+    }
+  };
+
   const goUp = (index) => setTrail((t) => t.slice(0, index)); // index 0 = My Store (main)
 
   const startNote = async () => {
@@ -225,6 +285,11 @@ export default function MyStore() {
       flash(e.message || 'Could not create the note.', true);
     }
   };
+
+  const shownNotes = useMemo(() => {
+    const w = noteQ.trim().toLowerCase();
+    return w ? notes.filter((n) => `${n.name} ${n.text || ''}`.toLowerCase().includes(w)) : notes;
+  }, [notes, noteQ]);
 
   const crumbs = useMemo(() => [{ name: 'My Store' }, ...trail], [trail]);
 
@@ -338,34 +403,45 @@ export default function MyStore() {
 
         {tab === 'notes' && (
           <>
-            <div className="mys-bar">
+            <div className="mys-bar mys-notebar">
+              <div className="mys-search">
+                <ion-icon name="search-outline"></ion-icon>
+                <input className="mys-input" placeholder="Search your notes" value={noteQ} onChange={(e) => setNoteQ(e.target.value)} />
+              </div>
               <button type="button" className="tl-btn" disabled={!supported} onClick={startNote}>
                 <ion-icon name="add-outline"></ion-icon> New note
               </button>
             </div>
-            {notes.length === 0 ? (
+            {notes.length > 0 && shownNotes.length === 0 ? (
+              <p className="mys-empty">No note matches “{noteQ}”.</p>
+            ) : notes.length === 0 ? (
               <div className="mys-empty-card">
                 <ion-icon name="create-outline"></ion-icon>
                 <b>No notes yet</b>
                 <span>Write anything you want to remember. It is saved on this device as you type.</span>
               </div>
             ) : (
-              <ul className="mys-list">
-                {notes.map((n, idx) => (
-                  <li key={n.id} className="mys-row" style={{ '--i': Math.min(idx, 10) }}>
-                    <button type="button" className="mys-main" onClick={() => setOpenNote(n)}>
-                      <span className="mys-ico is-note">
-                        <ion-icon name="create-outline"></ion-icon>
-                      </span>
-                      <span className="mys-text">
-                        <b>{n.name}</b>
-                        <small>{(n.text || '').replace(/\s+/g, ' ').slice(0, 70) || 'Empty note'}</small>
-                        <small>{fmtDate(n.updated)}</small>
-                      </span>
+              <div className="mys-notes">
+                {shownNotes.map((n, idx) => (
+                  <article key={n.id} className={`mys-notecard t${tintOf(n.id)}`} style={{ '--i': Math.min(idx, 10) }}>
+                    <span className="mys-tape" aria-hidden="true" />
+                    <button type="button" className="mys-notebody" onClick={() => setOpenNote(n)}>
+                      <span className="mys-bubble" aria-hidden="true">{(n.name || 'N').trim().charAt(0).toUpperCase() || 'N'}</span>
+                      <b>{n.name}</b>
+                      <p>{(n.text || '').trim() || 'Empty note'}</p>
                     </button>
-                  </li>
+                    <footer>
+                      <span>
+                        {rel(n.updated)}
+                        {wordCount(n.text) > 0 ? ` · ${wordCount(n.text)} ${wordCount(n.text) === 1 ? 'word' : 'words'}` : ''}
+                      </span>
+                      <button type="button" className="mys-dots" aria-label={`Options for ${n.name}`} onClick={() => setSheet({ kind: 'noteMenu', item: n })}>
+                        <span className="mys-dots-ico" aria-hidden="true" />
+                      </button>
+                    </footer>
+                  </article>
                 ))}
-              </ul>
+              </div>
             )}
           </>
         )}
@@ -402,12 +478,40 @@ export default function MyStore() {
           }}
         />
       )}
+      {sheet?.kind === 'noteMenu' && (
+        <Sheet title={sheet.item.name} onClose={() => setSheet(null)}>
+          <div className="mys-menu">
+            <button type="button" onClick={() => { const n = sheet.item; setSheet(null); setOpenNote(n); }}>
+              <ion-icon name="open-outline"></ion-icon> Open
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const n = sheet.item;
+                setSheet(null);
+                const m = await shareText(n.name, noteBody(n));
+                if (m) flash(m, m.startsWith('Could not'));
+              }}
+            >
+              <ion-icon name="paper-plane-outline"></ion-icon> Share
+            </button>
+            <button type="button" className="is-bad" onClick={() => setSheet({ kind: 'delete', item: sheet.item })}>
+              <ion-icon name="trash-outline"></ion-icon> Delete
+            </button>
+          </div>
+        </Sheet>
+      )}
       {sheet?.kind === 'menu' && (
         <Sheet title={sheet.item.name} onClose={() => setSheet(null)}>
           <div className="mys-menu">
             <button type="button" onClick={() => { const it = sheet.item; setSheet(null); open(it); }}>
               <ion-icon name="open-outline"></ion-icon> Open
             </button>
+            {sheet.item.type === 'file' && (
+              <button type="button" onClick={() => { const it = sheet.item; setSheet(null); shareFile(it); }}>
+                <ion-icon name="paper-plane-outline"></ion-icon> Share
+              </button>
+            )}
             <button type="button" onClick={() => setSheet({ kind: 'rename', item: sheet.item })}>
               <ion-icon name="create-outline"></ion-icon> Rename
             </button>
@@ -492,6 +596,14 @@ function NoteEditor({ note, onClose, onDelete }) {
   const latest = useRef({ title, text });
   latest.current = { title, text };
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [shared, setShared] = useState('');
+
+  const shareNote = async () => {
+    const m = await shareText(title.trim(), noteBody({ name: title.trim(), text }));
+    if (!m) return;
+    setShared(m);
+    setTimeout(() => setShared(''), 3000);
+  };
 
   useEffect(() => {
     if (first.current) {
@@ -525,8 +637,11 @@ function NoteEditor({ note, onClose, onDelete }) {
         </button>
         <div>
           <h1>Notepad</h1>
-          <p>{state === 'saving' ? 'Saving…' : state === 'error' ? 'Could not save. The device may be out of space.' : 'Saved on this device'}</p>
+          <p>{shared || (state === 'saving' ? 'Saving…' : state === 'error' ? 'Could not save. The device may be out of space.' : 'Saved on this device')}</p>
         </div>
+        <button type="button" className="mys-dots" aria-label="Share this note" onClick={shareNote}>
+          <ion-icon name="paper-plane-outline"></ion-icon>
+        </button>
         <button type="button" className="mys-dots" aria-label="Delete this note" onClick={() => setConfirmDelete(true)}>
           <ion-icon name="trash-outline"></ion-icon>
         </button>
