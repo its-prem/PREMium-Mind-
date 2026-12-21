@@ -32,6 +32,9 @@ const PATHS = {
   block: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
   video: 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
+  hand: 'M5 3l14 8-6 1.5L10 19z',
+  eraser: 'M8 20h12M4 15l9-10 7 7-8 8H9zM9 10l7 7',
+  laser: 'M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8',
 };
 
 export default function Icon({ name, size = 18, className = '' }) {

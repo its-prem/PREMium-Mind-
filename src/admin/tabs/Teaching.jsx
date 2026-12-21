@@ -5,6 +5,8 @@
  * A .pptx is drawn by the pptx-preview library: no animations, and some fonts can differ from PowerPoint.
  * Keys: arrows / PageUp / PageDown / Space / Enter / Backspace change the page, Home / End jump, F is full screen,
  * + and - zoom, 0 resets. Zoom also with Ctrl+wheel, pinch or double click; a zoomed page is dragged around.
+ * P pen, L laser, E eraser, V back to normal, C wipes the page, Ctrl+Z undoes. Right click (long press) shows the
+ * tools, also in full screen.
  * In full screen only the page is seen: Esc or F leaves it (on a phone: swipe down, or the back button).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,11 +16,14 @@ import Icon from '../Icon';
 import { useUi } from '../ui';
 import '../admin-pro.css';
 import TeachingThumb from './TeachingThumb';
+import TeachingInk, { clearInk, newInk, undoInk } from './TeachingInk';
 
 const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3, 4];
 const clampZoom = (z) => Math.min(ZOOMS[ZOOMS.length - 1], Math.max(1, Math.round(z * 20) / 20));
 const MAX_PIXELS = 12e6; // a very large canvas stays blank on phones
 const SLIDE_W = 960; // slides are drawn at this width, then scaled to the screen
+const PENS = ['#e11d48', '#2563eb', '#16a34a', '#111111'];
+const TOOLS = [['move', 'hand', 'Normal (V)'], ['pen', 'edit', 'Pen (P)'], ['laser', 'laser', 'Laser (L)'], ['eraser', 'eraser', 'Eraser (E)']];
 const CAN_OPEN = /\.(pdf|pptx)$/i;
 const sizeText = (n) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
@@ -45,6 +50,10 @@ async function openPptx(data) {
 export default function Teaching() {
   const { confirm } = useUi();
   const [history, setHistory] = useState([]);
+  const [tool, setTool] = useState('move');
+  const [color, setColor] = useState(PENS[0]);
+  const [inked, setInked] = useState(0); // redraws after undo / wipe
+  const [menu, setMenu] = useState(null); // the tools at the pointer: { x, y }
   const [dragging, setDragging] = useState(false);
   const [note, setNote] = useState(''); // trouble with the history
   const [doc, setDoc] = useState(null);
@@ -136,6 +145,7 @@ export default function Teaching() {
       const data = new Uint8Array(await file.arrayBuffer());
       const next = await (/\.pptx$/i.test(file.name) ? openPptx(data) : openPdf(data));
       if (turn !== opening.current) return next.destroy();
+      next.ink = newInk();
       setDoc(next);
       setName(file.name);
       setPage(1);
@@ -256,7 +266,25 @@ export default function Teaching() {
   useEffect(() => {
     if (!doc) return undefined;
     const onKey = (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.altKey) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undoInk(doc.ink, page);
+        setInked((n) => n + 1);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey) return;
+      const picked = { v: 'move', p: 'pen', l: 'laser', e: 'eraser' }[e.key.toLowerCase()];
+      if (picked || e.key.toLowerCase() === 'c' || (e.key === 'Escape' && menu)) {
+        e.preventDefault();
+        setMenu(null);
+        if (picked) setTool(picked);
+        else if (e.key !== 'Escape') {
+          clearInk(doc.ink, page);
+          setInked((n) => n + 1);
+        }
+        return;
+      }
       if ((e.key === ' ' || e.key === 'Enter') && /^(BUTTON|A)$/.test(e.target.tagName)) return; // presses that button
       const k = e.key;
       if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter') step(1);
@@ -273,7 +301,7 @@ export default function Teaching() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [doc, step, go, total, toggleFull, zoomBy, zoomTo, full]);
+  }, [doc, step, go, total, toggleFull, zoomBy, zoomTo, full, page, menu]);
 
   // Ctrl + wheel (and a laptop's pinch) zooms at the pointer instead of zooming the whole website
   useEffect(() => {
@@ -291,7 +319,7 @@ export default function Teaching() {
   // a zoomed page is dragged around with the mouse
   const onMouseDown = (e) => {
     const el = stage.current;
-    if (e.button !== 0 || zoom <= 1) return;
+    if (e.button !== 0 || zoom <= 1 || tool !== 'move') return;
     e.preventDefault();
     const from = { x: e.clientX + el.scrollLeft, y: e.clientY + el.scrollTop };
     const move = (ev) => el.scrollTo(from.x - ev.clientX, from.y - ev.clientY);
@@ -308,7 +336,7 @@ export default function Teaching() {
   const onTouchStart = (e) => {
     const t = e.touches;
     pinch.current = t.length === 2 ? { dist: spread(t), zoom } : null;
-    touch.current = t.length === 1 ? { x: t[0].clientX, y: t[0].clientY } : null;
+    touch.current = t.length === 1 && tool === 'move' ? { x: t[0].clientX, y: t[0].clientY } : null;
   };
   const onTouchMove = (e) => {
     const t = e.touches;
@@ -325,6 +353,23 @@ export default function Teaching() {
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
     else if (full && dy > 90 && dy > Math.abs(dx) * 1.5) toggleFull();
   };
+
+  const tools = (
+    <>
+      {TOOLS.map(([id, icon, label]) => (
+        <button key={id} type="button" className={`tch-btn ${tool === id ? 'is-on' : ''}`} aria-label={label} title={label} aria-pressed={tool === id} onClick={() => { setTool(id); setMenu(null); }}>
+          <Icon name={icon} size={17} />
+        </button>
+      ))}
+      {PENS.map((c) => (
+        <button key={c} type="button" className={`tch-color ${tool === 'pen' && color === c ? 'is-on' : ''}`} style={{ '--ink': c }} aria-label={`Pen colour ${c}`} onClick={() => { setColor(c); setTool('pen'); setMenu(null); }} />
+      ))}
+      <button type="button" className="tch-btn" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)" onClick={() => { undoInk(doc.ink, page); setInked((n) => n + 1); setMenu(null); }}>↶</button>
+      <button type="button" className="tch-btn" aria-label="Wipe this page (C)" title="Wipe this page (C)" onClick={() => { clearInk(doc.ink, page); setInked((n) => n + 1); setMenu(null); }}>
+        <Icon name="trash" size={16} />
+      </button>
+    </>
+  );
 
   const picker = (label) => (
     <label className="adm-btn tch-pick">
@@ -409,16 +454,27 @@ export default function Teaching() {
             </button>
           </div>
           <div className="tch-group">
-            <button type="button" className="tch-btn" onClick={() => zoomBy(-1)} disabled={zoom === ZOOMS[0]} aria-label="Zoom out">−</button>
+            {tools}
+        </div>
+        <div className="tch-group">
+          <button type="button" className="tch-btn" onClick={() => zoomBy(-1)} disabled={zoom === ZOOMS[0]} aria-label="Zoom out">−</button>
             <span className="tch-zoom">{Math.round(zoom * 100)}%</span>
             <button type="button" className="tch-btn" onClick={() => zoomBy(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} aria-label="Zoom in">+</button>
             <button type="button" className="tch-btn tch-wide" onClick={toggleFull}>{full ? 'Exit' : 'Full screen'}</button>
             {!full && picker('Change file')}
           </div>
         </div>
-        <div ref={stage} className={`tch-stage ${zoom > 1 ? 'is-zoomed' : ''}`} onMouseDown={onMouseDown} onDoubleClick={(e) => zoomTo(zoom > 1 ? 1 : 2, e.clientX, e.clientY)} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-          {doc.kind === 'pdf' ? <canvas ref={canvas} /> : <div ref={slide} className="tch-slide" />}
+        <div ref={stage} className={`tch-stage ${zoom > 1 ? 'is-zoomed' : ''}`} onMouseDown={onMouseDown} onDoubleClick={(e) => tool === 'move' && zoomTo(zoom > 1 ? 1 : 2, e.clientX, e.clientY)} onPointerDown={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: Math.min(e.clientX, window.innerWidth - 230), y: Math.min(e.clientY, window.innerHeight - 150) }); }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+          <div className="tch-sheet">
+            {doc.kind === 'pdf' ? <canvas ref={canvas} /> : <div ref={slide} className="tch-slide" />}
+            <TeachingInk book={doc.ink} page={page} tool={tool} color={color} version={inked} />
+          </div>
         </div>
+        {menu && (
+          <div className="tch-menu" style={{ left: Math.max(8, menu.x), top: Math.max(8, menu.y) }} onMouseDown={(e) => e.preventDefault()}>
+            {tools}
+          </div>
+        )}
       </div>
       )}
 
