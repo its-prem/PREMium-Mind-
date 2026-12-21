@@ -21,27 +21,6 @@ export function youtubeId(text) {
   }
 }
 
-/** The id of a Google Drive file from a share link (file/d/<id>, open?id=<id>, uc?id=<id>); '' when none. */
-export function driveId(text) {
-  const t = String(text || '').trim();
-  if (!/drive\.google\.com|docs\.google\.com/i.test(t)) return '';
-  try {
-    const u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
-    const id = (u.pathname.match(/\/d\/([\w-]{15,})/) || [])[1] || u.searchParams.get('id') || '';
-    return /^[\w-]{15,}$/.test(id) ? id : '';
-  } catch {
-    return '';
-  }
-}
-
-/** What a pasted link points to: a YouTube id (11 letters), 'd:<id>' for a Google Drive file, or '' when it is neither. */
-export function videoKey(text) {
-  const y = youtubeId(text);
-  if (y) return y;
-  const d = driveId(text);
-  return d ? `d:${d}` : '';
-}
-
 let apiPromise = null;
 
 /** window.YT, loaded from youtube.com on the first call. */
