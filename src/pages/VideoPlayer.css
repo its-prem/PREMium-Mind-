@@ -47,7 +47,7 @@
 .vp-cover-play { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #c81e32; color: #ffffff; font-size: 30px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); }
 .vp-cover:disabled { cursor: default; }
 .vp-cover:disabled .vp-cover-play { opacity: 0.6; }
-.vp-hit { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
+.vp-hit { position: absolute; inset: 0; z-index: 1; cursor: pointer; touch-action: none; } /* none: a swipe on the picture is ours, it does not scroll the page */
 .vp-wait { z-index: 3; pointer-events: none; }
 .vp-error { pointer-events: auto; }
 

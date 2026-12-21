@@ -163,11 +163,31 @@ export default function VideoPlayer() {
   };
   const shownLevels = levels.length ? levels : QUALITY_FALLBACK;
 
-  // our own gestures on the picture: one tap = play / pause, double tap on the left / right side = -10 / +10 seconds,
-  // more quick taps on the same side keep jumping, double tap in the middle = full screen
+  // our own gestures on the picture (like the YouTube phone app): a single tap does NOT pause (only the Pause button does),
+  // double tap on the left / right side = -10 / +10 seconds, more quick taps on the same side keep jumping,
+  // double tap in the middle = full screen, swipe up = full screen (turned to the side), swipe down = leave full screen
+  const swipe = useRef({ x: 0, y: 0, done: false });
+  const onPictureDown = (e) => {
+    swipe.current = { x: e.clientX, y: e.clientY, done: false };
+  };
+  const onPictureUp = (e) => {
+    const dy = e.clientY - swipe.current.y;
+    const dx = e.clientX - swipe.current.x;
+    if (Math.abs(dy) < 50 || Math.abs(dy) < Math.abs(dx) * 1.5) return;
+    swipe.current.done = true; // the click that follows this swipe is not a tap
+    clearTimeout(tap.current.timer);
+    tap.current.at = 0;
+    const isFull = document.fullscreenElement === stage.current;
+    if (dy < 0 && !isFull) fullscreen();
+    if (dy > 0 && isFull) fullscreen();
+  };
   const onPicture = (e) => {
     setMenu('');
     setIdle(false);
+    if (swipe.current.done) {
+      swipe.current.done = false;
+      return;
+    }
     const r = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const side = x < 0.35 ? -1 : x > 0.65 ? 1 : 0;
@@ -188,8 +208,7 @@ export default function VideoPlayer() {
       fullscreen();
       return;
     }
-    t.at = now;
-    t.timer = setTimeout(toggle, TAP_GAP);
+    t.at = now; // a single tap does nothing by itself
   };
   useEffect(() => () => clearTimeout(tap.current.timer), []);
   useEffect(() => {
@@ -292,7 +311,7 @@ export default function VideoPlayer() {
             <div className="vp-screen">
               <div className="vp-frame" ref={holder} />
               {/* our own layer on the picture: taps and double taps (see onPicture); the host's right-click menu is not offered */}
-              <div className="vp-hit" onClick={onPicture} onContextMenu={(e) => e.preventDefault()} />
+              <div className="vp-hit" onClick={onPicture} onPointerDown={onPictureDown} onPointerUp={onPictureUp} onContextMenu={(e) => e.preventDefault()} />
               {flash && (
                 <div key={flash.key} className={`vp-flash ${flash.side < 0 ? 'is-left' : 'is-right'}`}>
                   {flash.side < 0 ? '-' : '+'}
