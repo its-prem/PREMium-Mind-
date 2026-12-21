@@ -2,7 +2,8 @@
  * The writing layer over a Teaching page: pen, eraser (takes away a whole line) and a laser pointer: what it draws
  * glows while the button or finger is down and fades away after it is lifted.
  * Lines are kept per page as shares of the page (0..1), so they stay in place when zooming or in full screen.
- * "write" turns handwriting into typed text of the same size a moment after the pen is lifted.
+ * "write" reads the handwriting a moment after the pen is lifted and writes it again, neat and corrected, in a
+ * handwriting font with the same height, width, slope and colour.
  * They live only while the file is open.
  */
 import React, { useEffect, useRef } from 'react';
@@ -11,7 +12,25 @@ import { readHandwriting } from '../../lib/handwriting';
 const PEN = 0.004; // line width, as a share of the page width
 const ERASE_PX = 14;
 const READ_AFTER_MS = 900; // a pause this long means the word / line is finished
-const FONT = (px) => `600 ${px}px 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif`;
+// Kalam looks hand written and has both English and Hindi letters
+const FONT = (px) => `400 ${px}px Kalam, Caveat, cursive`;
+const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Kalam&display=swap';
+let fontSheet = null;
+/** Downloads the handwriting font (only when this page is used); `text` picks the letters needed. */
+function loadFont(text) {
+  fontSheet ||= new Promise((done) => {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: FONT_CSS });
+    link.onload = done;
+    link.onerror = () => {
+      link.remove();
+      fontSheet = null;
+      done();
+    };
+    document.head.appendChild(link);
+  });
+  const ready = fontSheet.then(() => document.fonts.load(FONT(40), text || 'a')).catch(() => {});
+  return Promise.race([ready, new Promise((done) => setTimeout(done, 4000))]); // never hold the text back for long
+}
 const FADE_MS = 900; // the laser line disappears this long after it is lifted
 const HOLD_MS = 350; // ... after staying bright for a moment
 
@@ -50,6 +69,32 @@ export function clearInk(book, page) {
   book.lines[page] = [];
 }
 
+// The box of what was written, measured along its own slope (points in screen pixels)
+function writingBox(points) {
+  const n = points.length;
+  const mx = points.reduce((t, p) => t + p.x, 0) / n;
+  const my = points.reduce((t, p) => t + p.y, 0) / n;
+  let xx = 0;
+  let xy = 0;
+  for (const p of points) {
+    xx += (p.x - mx) ** 2;
+    xy += (p.x - mx) * (p.y - my);
+  }
+  const boxAt = (angle) => {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const us = points.map((p) => (p.x - mx) * cos + (p.y - my) * sin);
+    const vs = points.map((p) => (p.y - my) * cos - (p.x - mx) * sin);
+    const u = (Math.min(...us) + Math.max(...us)) / 2;
+    const v = (Math.min(...vs) + Math.max(...vs)) / 2;
+    return { angle, x: mx + u * cos - v * sin, y: my + u * sin + v * cos, wide: Math.max(...us) - Math.min(...us), tall: Math.max(...vs) - Math.min(...vs) };
+  };
+  const slope = Math.atan(xx ? xy / xx : 0);
+  const sloped = boxAt(Math.max(-1.05, Math.min(1.05, slope)));
+  // a slope can only be told from a word that is clearly longer than it is high; a tiny one is just the hand
+  return Math.abs(slope) > 0.05 && sloped.wide > sloped.tall * 1.6 ? sloped : boxAt(0);
+}
+
 // distance of point p from the piece a-b
 function near(p, a, b) {
   const dx = b.x - a.x;
@@ -76,10 +121,18 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     const waiting = s.pending && s.pending.book === props.current.book && s.pending.page === props.current.page ? s.pending.lines : [];
     for (const line of [...(props.current.book.lines[props.current.page] || []), ...waiting]) {
       if (line.text) {
+        ctx.save();
+        ctx.translate(line.x * w, line.y * h);
+        ctx.rotate(line.angle);
+        ctx.scale(line.stretch, 1);
         ctx.font = FONT(line.size * w);
-        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = line.color;
-        ctx.fillText(line.text, line.x * w, line.y * h);
+        const m = ctx.measureText(line.text);
+        // centre what is really inked, not the empty space around the letters
+        ctx.fillText(line.text, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+        ctx.restore();
         continue;
       }
       ctx.strokeStyle = line.color;
@@ -149,13 +202,10 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     s.pending = null;
     s.line = null;
     const { offsetWidth: w, offsetHeight: h } = el;
-    const all = job.lines.flatMap((l) => l.points);
-    const xs = all.map((p) => p.x * w);
-    const ys = all.map((p) => p.y * h);
-    const left = Math.min(...xs);
-    const top = Math.min(...ys);
-    const wide = Math.max(...xs) - left;
-    const tall = Math.max(...ys) - top;
+    const all = job.lines.flatMap((l) => l.points).map((p) => ({ x: p.x * w, y: p.y * h }));
+    const left = Math.min(...all.map((p) => p.x));
+    const top = Math.min(...all.map((p) => p.y));
+    const box = writingBox(all);
     const strokes = job.lines.map((l) => ({
       x: l.points.map((p) => Math.round(p.x * w - left)),
       y: l.points.map((p) => Math.round(p.y * h - top)),
@@ -167,19 +217,32 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     } catch {
       /* no internet, or the service did not answer */
     }
+    if (text) await loadFont(text);
     keep(job.book, job.page);
     const lines = job.book.lines[job.page] || [];
     if (text) {
-      // as tall as the writing was, but not much wider than it
+      // exactly as high and (within reason) as long as the writing was, on the same slope
       const ctx = el.getContext('2d');
-      let size = Math.max(0.022 * w, tall * 0.9);
-      ctx.font = FONT(size);
-      const need = ctx.measureText(text).width;
-      if (need > wide * 1.25 && wide > 0) size = Math.max(0.022 * w, (size * wide * 1.25) / need);
-      ctx.font = FONT(size);
+      ctx.font = FONT(100);
+      const m = ctx.measureText(text);
+      // (a dash or a dot has almost no height of its own: it must not become huge)
+      const ink = Math.max(45, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);
+      const size = Math.max(10, (box.tall * 100) / ink);
+      const natural = ((m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * size) / 100;
+      const stretch = box.wide > 0 && natural > 0 ? Math.max(0.6, Math.min(1.6, box.wide / natural)) : 1;
       job.book.lines[job.page] = [
         ...lines,
-        { text, color: job.color, x: left / w, y: (top + tall / 2) / h, size: size / w, width: ctx.measureText(text).width / w },
+        {
+          text,
+          color: job.color,
+          x: box.x / w,
+          y: box.y / h,
+          angle: box.angle,
+          stretch,
+          size: size / w,
+          width: (natural * stretch) / w,
+          height: (ink * size) / 100 / w,
+        },
       ];
       props.current.onProblem('');
     } else {
@@ -190,6 +253,9 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
   };
 
   useEffect(() => () => clearTimeout(state.current.timer), []);
+  useEffect(() => {
+    if (tool === 'write') loadFont();
+  }, [tool]);
 
   const spot = (e) => {
     const r = canvas.current.getBoundingClientRect();
@@ -204,8 +270,11 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     const lines = b.lines[n] || [];
     const hit = (l) => {
       if (!l.text) return l.points.some((q, i) => near(at, px(l.points[i - 1] || q), px(q)) <= ERASE_PX);
-      const half = (l.size * w) / 2;
-      return at.x >= l.x * w - 4 && at.x <= (l.x + l.width) * w + 4 && Math.abs(at.y - l.y * h) <= half + 4;
+      const dx = at.x - l.x * w;
+      const dy = at.y - l.y * h;
+      const along = dx * Math.cos(l.angle) + dy * Math.sin(l.angle);
+      const across = dy * Math.cos(l.angle) - dx * Math.sin(l.angle);
+      return Math.abs(along) <= (l.width * w) / 2 + 4 && Math.abs(across) <= (l.height * w) / 2 + 4;
     };
     const left = lines.filter((l) => !hit(l));
     if (left.length === lines.length) return;

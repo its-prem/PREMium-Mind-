@@ -5,7 +5,7 @@
  * A .pptx is drawn by the pptx-preview library: no animations, and some fonts can differ from PowerPoint.
  * Keys: arrows / PageUp / PageDown / Space / Enter / Backspace change the page, Home / End jump, F is full screen,
  * + and - zoom, 0 resets. Zoom also with Ctrl+wheel, pinch or double click; a zoomed page is dragged around.
- * P pen, T handwriting to text, L laser, E eraser, V back to normal, C wipes the page, Ctrl+Z undoes. Right click (long press) shows the
+ * P pen, T neat handwriting, L laser, E eraser, V back to normal, C wipes the page, Ctrl+Z undoes. Right click (long press) shows the
  * tools, also in full screen.
  * In full screen only the page is seen: Esc or F leaves it (on a phone: swipe down, or the back button).
  */
@@ -23,7 +23,7 @@ const clampZoom = (z) => Math.min(ZOOMS[ZOOMS.length - 1], Math.max(1, Math.roun
 const MAX_PIXELS = 12e6; // a very large canvas stays blank on phones
 const SLIDE_W = 960; // slides are drawn at this width, then scaled to the screen
 const PENS = ['#e11d48', '#2563eb', '#16a34a', '#111111'];
-const TOOLS = [['move', 'hand', 'Normal (V)'], ['pen', 'edit', 'Pen (P)'], ['write', 'text', 'Handwriting to text (T)'], ['laser', 'laser', 'Laser (L)'], ['eraser', 'eraser', 'Eraser (E)']];
+const TOOLS = [['move', 'hand', 'Normal (V)'], ['pen', 'edit', 'Pen (P)'], ['write', 'text', 'Neat handwriting (T)'], ['laser', 'laser', 'Laser (L)'], ['eraser', 'eraser', 'Eraser (E)']];
 const CAN_OPEN = /\.(pdf|pptx)$/i;
 const sizeText = (n) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
