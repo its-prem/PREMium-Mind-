@@ -1,18 +1,24 @@
 /**
  * Teaching: open a PDF or PowerPoint (.pptx) from this device and show it one page at a time (for a class, a projector or screen share).
- * The file is only read in the browser; nothing is uploaded.
+ * Files can be dropped anywhere on the page. What is opened or dropped is listed in the history, kept on this device
+ * until deleted. Nothing is uploaded.
  * A .pptx is drawn by the pptx-preview library: no animations, and some fonts can differ from PowerPoint.
  * Keys: arrows / PageUp / PageDown / Space / Enter / Backspace change the page, Home / End jump, F is full screen,
  * + and - zoom. In full screen only the page is seen; the buttons come back when the mouse moves or on a tap.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { loadPdfJs, PDF_FONTS } from '../../lib/pdfViewer';
+import { listFiles, removeFile, saveFile } from '../../lib/teachingStore';
 import Icon from '../Icon';
+import { useUi } from '../ui';
 import '../admin-pro.css';
+import TeachingThumb from './TeachingThumb';
 
 const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3];
 const MAX_PIXELS = 12e6; // a very large canvas stays blank on phones
 const SLIDE_W = 960; // slides are drawn at this width, then scaled to the screen
+const CAN_OPEN = /\.(pdf|pptx)$/i;
+const sizeText = (n) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
 async function openPdf(data) {
   const pdfjs = await loadPdfJs();
@@ -35,6 +41,10 @@ async function openPptx(data) {
 }
 
 export default function Teaching() {
+  const { confirm } = useUi();
+  const [history, setHistory] = useState([]);
+  const [dragging, setDragging] = useState(false);
+  const [note, setNote] = useState(''); // trouble with the history
   const [doc, setDoc] = useState(null);
   const [name, setName] = useState('');
   const [page, setPage] = useState(1);
@@ -61,6 +71,28 @@ export default function Teaching() {
   useEffect(() => setTyped(String(page)), [page]);
   useEffect(() => () => { doc?.destroy(); }, [doc]); // free the old PDF
 
+  const refresh = () => listFiles().then(setHistory).catch(() => setNote('This browser does not allow saving the history.'));
+  useEffect(() => { refresh(); }, []);
+  const remember = (file, when) =>
+    saveFile(file, when)
+      .then(refresh)
+      .catch(() => setNote(`"${file.name}" could not be saved in the history (storage may be full).`));
+
+  const forget = async (item) => {
+    if (!(await confirm({ title: `Delete "${item.name}"?`, text: 'It is removed from the history on this device.', confirmText: 'Delete', danger: true }))) return;
+    await removeFile(item.key).catch(() => setNote('Could not delete it.'));
+    refresh();
+  };
+
+  // several files at once: the first is opened, the others wait in the history
+  const take = (files) => {
+    const list = [...files];
+    const good = list.filter((f) => CAN_OPEN.test(f.name));
+    const first = good[0] || list[0];
+    good.slice(1).forEach((f, i) => remember(f, Date.now() - i - 1));
+    open(first);
+  };
+
   const open = async (file) => {
     if (!file) return;
     if (/\.ppt$/i.test(file.name)) {
@@ -78,6 +110,7 @@ export default function Teaching() {
       setName(file.name);
       setPage(1);
       setZoom(1);
+      remember(file);
     } catch (e) {
       if (turn === opening.current) setError(e?.name === 'PasswordException' ? 'This PDF has a password. Open one without a password.' : 'Could not open this file. Choose a PDF or a .pptx.');
     } finally {
@@ -227,76 +260,136 @@ export default function Teaching() {
       <Icon name="upload" size={16} /> {label}
       <input
         type="file"
+        multiple
         accept="application/pdf,.pdf,.pptx,.ppt,application/vnd.openxmlformats-officedocument.presentationml.presentation"
         onChange={(e) => {
-          open(e.target.files[0]);
+          if (e.target.files.length) take(e.target.files);
           e.target.value = '';
         }}
       />
     </label>
   );
-  const drop = {
-    onDragOver: (e) => e.preventDefault(),
-    onDrop: (e) => {
-      e.preventDefault();
-      open(e.dataTransfer.files[0]);
-    },
-  };
-
-  if (!doc) {
-    return (
-      <div className="adm-card tch-empty" {...drop}>
-        <Icon name="book" size={34} />
-        <h3>{busy ? 'Opening…' : 'Open a PDF or PPT to teach'}</h3>
-        <p className="adm-muted">Choose a file or drop it here. It stays on this device and is not uploaded.</p>
-        {!busy && picker('Choose file')}
-        {error && <p className="tch-error">{error}</p>}
-      </div>
-    );
-  }
+  // drop a file anywhere on this page (and the browser must not leave the page to show it)
+  const takeRef = useRef(take);
+  takeRef.current = take;
+  useEffect(() => {
+    let depth = 0;
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    const on = (type, fn) => {
+      const h = (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        fn(e);
+      };
+      window.addEventListener(type, h);
+      return () => window.removeEventListener(type, h);
+    };
+    const offs = [
+      on('dragenter', () => { depth += 1; setDragging(true); }),
+      on('dragover', () => {}),
+      on('dragleave', () => { depth -= 1; if (depth <= 0) setDragging(false); }),
+      on('drop', (e) => {
+        depth = 0;
+        setDragging(false);
+        if (e.dataTransfer.files.length) takeRef.current(e.dataTransfer.files);
+      }),
+    ];
+    return () => offs.forEach((off) => off());
+  }, []);
 
   return (
-    <div
-      ref={root}
-      className={`tch ${full ? 'is-full' : ''} ${full && idle ? 'is-idle' : ''}`}
-      onMouseMove={full ? wake : undefined}
-      onTouchStart={full ? wake : undefined}
-      {...drop}
-    >
-      {/* a clicked button does not keep the keyboard, so Space and Enter go on changing pages */}
-      <div className="tch-bar" onMouseDown={(e) => e.target.closest('button') && e.preventDefault()}>
-        <span className="tch-name" title={name}>{busy ? 'Opening…' : error || name}</span>
-        <div className="tch-group">
-          <button type="button" className="tch-btn" onClick={() => step(-1)} disabled={page <= 1} aria-label="Previous page">
-            <Icon name="arrow" size={18} className="tch-flip" />
-          </button>
-          <form
-            className="tch-page"
-            onSubmit={(e) => {
-              e.preventDefault();
-              go(typed);
-              setTyped(String(Math.min(Math.max(1, Number(typed) || page), total)));
-              e.currentTarget.querySelector('input').blur();
-            }}
-          >
-            <input value={typed} inputMode="numeric" aria-label="Page number" onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={() => setTyped(String(page))} />
-            <span>/ {total}</span>
-          </form>
-          <button type="button" className="tch-btn" onClick={() => step(1)} disabled={page >= total} aria-label="Next page">
-            <Icon name="arrow" size={18} />
-          </button>
+    <>
+      {!doc ? (
+        <div className="adm-card tch-empty">
+          <Icon name="book" size={34} />
+          <h3>{busy ? 'Opening…' : 'Open a PDF or PPT to teach'}</h3>
+          <p className="adm-muted">Choose a file or drop it anywhere on this page. It stays on this device and is not uploaded.</p>
+          {!busy && picker('Choose file')}
+          {error && <p className="tch-error">{error}</p>}
         </div>
-        <div className="tch-group">
-          <button type="button" className="tch-btn" onClick={() => zoomBy(-1)} disabled={zoom === ZOOMS[0]} aria-label="Zoom out">−</button>
-          <span className="tch-zoom">{Math.round(zoom * 100)}%</span>
-          <button type="button" className="tch-btn" onClick={() => zoomBy(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} aria-label="Zoom in">+</button>
-          <button type="button" className="tch-btn tch-wide" onClick={toggleFull}>{full ? 'Exit' : 'Full screen'}</button>
-          {!full && picker('Change file')}
+      ) : (
+      <div
+        ref={root}
+        className={`tch ${full ? 'is-full' : ''} ${full && idle ? 'is-idle' : ''}`}
+        onMouseMove={full ? wake : undefined}
+        onTouchStart={full ? wake : undefined}
+      >
+        {/* a clicked button does not keep the keyboard, so Space and Enter go on changing pages */}
+        <div className="tch-bar" onMouseDown={(e) => e.target.closest('button') && e.preventDefault()}>
+          <span className="tch-name" title={name}>{busy ? 'Opening…' : error || name}</span>
+          <div className="tch-group">
+            <button type="button" className="tch-btn" onClick={() => step(-1)} disabled={page <= 1} aria-label="Previous page">
+              <Icon name="arrow" size={18} className="tch-flip" />
+            </button>
+            <form
+              className="tch-page"
+              onSubmit={(e) => {
+                e.preventDefault();
+                go(typed);
+                setTyped(String(Math.min(Math.max(1, Number(typed) || page), total)));
+                e.currentTarget.querySelector('input').blur();
+              }}
+            >
+              <input value={typed} inputMode="numeric" aria-label="Page number" onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={() => setTyped(String(page))} />
+              <span>/ {total}</span>
+            </form>
+            <button type="button" className="tch-btn" onClick={() => step(1)} disabled={page >= total} aria-label="Next page">
+              <Icon name="arrow" size={18} />
+            </button>
+          </div>
+          <div className="tch-group">
+            <button type="button" className="tch-btn" onClick={() => zoomBy(-1)} disabled={zoom === ZOOMS[0]} aria-label="Zoom out">−</button>
+            <span className="tch-zoom">{Math.round(zoom * 100)}%</span>
+            <button type="button" className="tch-btn" onClick={() => zoomBy(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} aria-label="Zoom in">+</button>
+            <button type="button" className="tch-btn tch-wide" onClick={toggleFull}>{full ? 'Exit' : 'Full screen'}</button>
+            {!full && picker('Change file')}
+          </div>
+        </div>
+        <div ref={stage} className={`tch-stage ${zoom > 1 ? 'is-zoomed' : ''}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+          {doc.kind === 'pdf' ? <canvas ref={canvas} /> : <div ref={slide} className="tch-slide" />}
         </div>
       </div>
-      <div ref={stage} className={`tch-stage ${zoom > 1 ? 'is-zoomed' : ''}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        {doc.kind === 'pdf' ? <canvas ref={canvas} /> : <div ref={slide} className="tch-slide" />}
-      </div>
-    </div>
+      )}
+
+      {(doc || history.length > 0 || note) && (
+        <div className="adm-card tch-history">
+          <h3>History</h3>
+          {note && <p className="tch-error">{note}</p>}
+          <ul>
+            <li className="tch-add">
+              <label>
+                <Icon name="plus" size={26} />
+                <b>Add files</b>
+                <small>Drag and drop here, or click</small>
+                <input
+                  type="file"
+                  multiple
+                  accept=".pdf,.pptx,.ppt"
+                  onChange={(e) => {
+                    if (e.target.files.length) take(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </li>
+            {history.map((item) => (
+              <li key={item.key} className={item.name === name && doc ? 'is-open' : ''}>
+                <button type="button" className="tch-item" onClick={() => open(new File([item.blob], item.name))}>
+                  <TeachingThumb item={item} />
+                  <b title={item.name}>{item.name}</b>
+                  <small>
+                    {new Date(item.opened).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · {sizeText(item.size)}
+                  </small>
+                </button>
+                <button type="button" className="tch-btn tch-del" aria-label={`Delete ${item.name}`} title="Delete" onClick={() => forget(item)}>
+                  <Icon name="trash" size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {dragging && <div className="tch-drop">Drop PDF or PPT to open</div>}
+    </>
   );
 }
