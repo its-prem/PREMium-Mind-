@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import LecturePlayer from '../components/LecturePlayer';
 import { SITE_API } from '../lib/api';
@@ -15,6 +15,8 @@ const TABS = [
   { id: 'books', label: 'Books', icon: 'book-outline' },
 ];
 
+const SyllabusViewer = lazy(() => import('./SyllabusViewer')); // the same full screen reader as the JUT files
+
 const SAVED = (id) => `pm_vc_last_${id}`; // the lecture the student watched last (kept on this device)
 
 const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
@@ -29,6 +31,9 @@ export default function VideoCourse() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [state, setState] = useState({ status: 'loading' });
+  const [doc, setDoc] = useState(null); // { name, file: Blob } the PDF that is open
+  const [opening, setOpening] = useState(-1); // number of the PDF being fetched
+  const [openError, setOpenError] = useState('');
   const [autoPlay, setAutoPlay] = useState(false); // true once the student chose a lecture (the next ones then start by themselves)
   const playerTop = useRef(null);
   // the open tab stays in the address (?t=notes) so coming back from the PDF reader returns to it
@@ -118,19 +123,39 @@ export default function VideoCourse() {
     }
     setTimeout(() => playerTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
-  // a PDF of ours opens in our own reader (login + watermark); an outside link opens in a new tab
-  const openPdf = (r) => {
-    try {
-      sessionStorage.setItem('pmWatchReturn', `/course/${id}?t=${tab}`);
-    } catch {
-      /* storage blocked */
+  // a Drive PDF is fetched by our server (buyers only) and shown in our own viewer, without a download button;
+  // an older copy on our server opens in the PDF reader; an outside link opens in a new tab
+  const openPdf = async (r) => {
+    setOpenError('');
+    if (r.kind === 'file') {
+      try {
+        sessionStorage.setItem('pmWatchReturn', `/course/${id}?t=${tab}`);
+      } catch {
+        /* storage blocked */
+      }
+      openWatch(navigate, id, { file: r.file, title: r.title });
+      return;
     }
-    openWatch(navigate, id, { file: r.file, title: r.title });
+    setOpening(r.n);
+    try {
+      const res = await fetch(`${SITE_API}/video_resource.php?course_id=${encodeURIComponent(id)}&n=${r.n}`, { headers: { 'X-PM-Session': getPdfSession() || '' }, cache: 'no-store' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setOpenError(data.message || 'Could not open this PDF.');
+        return;
+      }
+      const blob = await res.blob();
+      setDoc({ name: r.title, file: new Blob([blob], { type: 'application/pdf' }) });
+    } catch {
+      setOpenError('Could not reach the server. Check your internet and try again.');
+    } finally {
+      setOpening(-1);
+    }
   };
   const resLink = (r) =>
-    r.file
-      ? { href: '#', role: 'button', onClick: (e) => { e.preventDefault(); openPdf(r); } }
-      : { href: r.url, target: '_blank', rel: 'noopener noreferrer' };
+    r.kind === 'link'
+      ? { href: r.url, target: '_blank', rel: 'noopener noreferrer' }
+      : { href: '#', role: 'button', onClick: (e) => { e.preventDefault(); if (opening < 0) openPdf(r); } };
   const next = () => {
     if (index >= 0 && index + 1 < lectures.length) play(index + 1);
   };
@@ -255,6 +280,7 @@ export default function VideoCourse() {
             ))}
             {tab !== 'lectures' && (
               <section className="vc-res" aria-label={tab === 'books' ? 'Books' : 'Lecture notes'}>
+                {openError && <p className="vc-msg vc-inline-err" role="alert">{openError}</p>}
                 {shownRes.length === 0 ? (
                   <p className="vc-empty">{tab === 'books' ? 'No books added yet.' : 'No lecture notes added yet.'}</p>
                 ) : (
@@ -267,7 +293,7 @@ export default function VideoCourse() {
                       )}
                       <ul className="vc-reslist">
                         {g.items.map(({ l: r, i }) => (
-                          <li key={i}>
+                          <li key={r.n}>
                             <a className="vc-resrow" {...resLink(r)}>
                               <span className={`vc-resico ${r.type === 'book' ? 'is-book' : ''}`}>
                                 <ion-icon name={r.type === 'book' ? 'book-outline' : 'document-text-outline'}></ion-icon>
@@ -276,7 +302,7 @@ export default function VideoCourse() {
                                 <span className="vc-no">{r.type === 'book' ? 'Book' : 'Lecture notes'}</span>
                                 <span className="vc-title">{r.title}</span>
                               </span>
-                              <ion-icon class="vc-resgo" name={r.file ? 'chevron-forward-outline' : 'open-outline'}></ion-icon>
+                              <ion-icon class="vc-resgo" name={opening === r.n ? 'time-outline' : r.kind === 'link' ? 'open-outline' : 'chevron-forward-outline'}></ion-icon>
                             </a>
                           </li>
                         ))}
@@ -289,6 +315,11 @@ export default function VideoCourse() {
           </>
         )}
       </main>
+      {doc && (
+        <Suspense fallback={null}>
+          <SyllabusViewer name={doc.name} file={doc.file} backLabel="Course" onClose={() => setDoc(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }

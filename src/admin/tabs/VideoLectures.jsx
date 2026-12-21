@@ -1,5 +1,5 @@
 /**
- * Video lectures: every Video Course as a card. Open one to manage its lectures (add one by one, many at once or a whole
+ * Video lectures: every Paid Course as a card. Open one to manage its lectures (add one by one, many at once or a whole
  * YouTube playlist), its lecture notes and its books (Google Drive PDF links, read in our own reader), then Save.
  */
 import React, { useEffect, useMemo, useState } from 'react';
@@ -9,10 +9,6 @@ import { Empty, ErrorBox, Loading, useLoad, useUi } from '../ui';
 import VideoLecturesEditor, { checkRows, lecturesPayload, toRows } from './courses/VideoLecturesEditor';
 import VideoResourcesEditor, { checkResources, resourcesPayload } from './courses/VideoResourcesEditor';
 import '../admin-pro.css';
-
-const isDriveLink = (u) => /^https:\/\/(drive|docs)\.google\.com\//i.test(String(u || '').trim());
-// a row that still points to Drive (saved before the copy existed) is copied to our server by pressing Save
-const needsCopy = (list) => (Array.isArray(list) ? list : []).some((r) => !r.file && isDriveLink(r.url));
 
 const countKind = (list, kind) => (Array.isArray(list) ? list : []).filter((r) => (kind === 'book') === (r.type === 'book')).length;
 
@@ -37,7 +33,7 @@ export default function VideoLectures() {
     setLectures(toRows(current.video_lectures));
     setResources(Array.isArray(current.video_resources) ? current.video_resources : []);
     setTab('lectures');
-    setDirty(needsCopy(current.video_resources));
+    setDirty(false);
   }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // after a save the server list is the truth (a Drive link becomes a saved PDF)
@@ -45,7 +41,7 @@ export default function VideoLectures() {
     if (!current || dirty) return;
     setLectures(toRows(current.video_lectures));
     setResources(Array.isArray(current.video_resources) ? current.video_resources : []);
-    setDirty(needsCopy(current.video_resources));
+    setDirty(false);
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const back = () => {
@@ -89,7 +85,7 @@ export default function VideoLectures() {
       <div className="adm-vp-edit">
         <header className="adm-vp-head">
           <button type="button" className="adm-btn ghost" onClick={back}>
-            <Icon name="arrow" size={16} className="adm-vp-backico" /> All video courses
+            <Icon name="arrow" size={16} className="adm-vp-backico" /> All paid courses
           </button>
           <div className="adm-vp-title">
             <h2>{current.title}</h2>
@@ -108,11 +104,6 @@ export default function VideoLectures() {
           ))}
         </nav>
 
-        {needsCopy(resources) && (
-          <p className="adm-hint adm-vp-warn">
-            Some notes or books still open on Google Drive. Press “Save changes” once: they are copied to our server and then open in our own reader.
-          </p>
-        )}
         {tab === 'lectures' && (
           <VideoLecturesEditor
             lectures={lectures}
@@ -126,8 +117,8 @@ export default function VideoLectures() {
         {tab !== 'lectures' && (
           <>
             <p className="adm-hint">
-              Paste the Google Drive link of the PDF (Share, “Anyone with the link”). When you press Save, the PDF is copied to our server and students read it in our own
-              reader, never on Drive.
+              Paste the Google Drive link of the PDF (Share, “Anyone with the link”). Students read it inside our own viewer, without a download button, and never
+              go to Drive.
             </p>
             <VideoResourcesEditor
               key={tab}
@@ -149,13 +140,13 @@ export default function VideoLectures() {
   return (
     <div className="adm-vp-all">
       <div className="adm-toolbar">
-        <input className="adm-input grow" placeholder="Search video courses…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search video courses" />
-        <span className="adm-hint">{courses.length} video course(s)</span>
+        <input className="adm-input grow" placeholder="Search paid courses…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search video courses" />
+        <span className="adm-hint">{courses.length} paid course(s)</span>
       </div>
       {courses.length === 0 ? (
-        <Empty text="No Video Course yet. Add one in Products: choose the category “Video Courses”." />
+        <Empty text="No Paid Course yet. Add one in Products: choose the category “Paid Courses”." />
       ) : shown.length === 0 ? (
-        <Empty text="No video course matches your search." />
+        <Empty text="No paid course matches your search." />
       ) : (
         <div className="adm-vp-grid">
           {shown.map((c) => (

@@ -5,7 +5,7 @@
  * The lectures (title + video) of a Video course, for the people who bought it.
  *   GET/POST video_lectures.php?course_id=12      (login token in the X-PM-Session header)
  *
- * Answer: { status, title, count, lectures: [ { n, title, id, chapter } ], resources: [ { title, type, file, url } ]  (file = a PDF on our server, opened in our own reader) }
+ * Answer: { status, title, count, lectures: [ { n, title, id, chapter } ], resources: [ { n, title, type, chapter, kind: drive|file|link, file, url } ] }
  *   - sent only to a buyer of the course (or an admin); the public store list (api.php) only says that the course has lectures.
  */
 require_once __DIR__ . '/pm_cors.php';
@@ -58,11 +58,25 @@ if (!$list) pm_vl_fail('The lectures for this course are not added yet.', 404, '
 $out = [];
 foreach ($list as $i => $l) $out[] = ['n' => $i + 1, 'title' => $l['title'], 'id' => $l['id'], 'chapter' => $l['chapter']];
 
+$resources = [];
+foreach (pm_video_resources_list($row['video_resources'] ?? '') as $i => $r) {
+    $resources[] = [
+        'n'       => $i,
+        'title'   => $r['title'],
+        'type'    => $r['type'],
+        'chapter' => $r['chapter'],
+        'kind'    => $r['drive'] !== '' ? 'drive' : ($r['file'] !== '' ? 'file' : 'link'),
+        'file'    => $r['drive'] !== '' ? '' : $r['file'],
+        'url'     => $r['drive'] !== '' || $r['file'] !== '' ? '' : $r['url'],
+    ];
+}
+
 echo json_encode([
     'status'   => 'success',
     'title'    => (string)($row['title'] ?? ''),
     'count'    => count($out),
     'lectures' => $out,
-    // lecture notes and books of the course (links), for the buyer
-    'resources' => pm_video_resources_list($row['video_resources'] ?? ''),
+    // lecture notes and books of the course, for the buyer. A Google Drive file id is never sent: a PDF is opened with
+    // video_resource.php?course_id=..&n=<number>, which reads it from Drive on the server.
+    'resources' => $resources,
 ]);

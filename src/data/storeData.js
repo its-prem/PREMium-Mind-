@@ -43,7 +43,7 @@ export const CATEGORIES = [
   },
   {
     id: 'videos',
-    title: 'Video Courses',
+    title: 'Paid Courses',
     icon: 'play-circle-outline',
     desc: 'Video lectures with their own player',
     kind: 'video',

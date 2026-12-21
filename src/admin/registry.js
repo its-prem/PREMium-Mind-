@@ -10,7 +10,7 @@ import { lazy } from 'react';
 
 export const TABS = [
   { id: 'courses', desc: 'Add, edit and manage everything you sell', label: 'Products', icon: 'box', component: lazy(() => import('./tabs/Courses.jsx')) },
-  { id: 'video-lectures', desc: 'Manage the lectures, notes and books of your Video Courses (add a playlist, reorder, remove)', label: 'Video lectures', icon: 'video', component: lazy(() => import('./tabs/VideoLectures.jsx')) },
+  { id: 'video-lectures', desc: 'Manage the lectures, notes and books of your Paid Courses (add a playlist, reorder, remove)', label: 'Video lectures', icon: 'video', component: lazy(() => import('./tabs/VideoLectures.jsx')) },
   { id: 'ranking', desc: 'Drag products into the order shown on the home page', label: 'Home order', icon: 'sort', component: lazy(() => import('./tabs/Ranking.jsx')) },
   { id: 'students', desc: 'Search students and give or take away products', label: 'Students', icon: 'users', component: lazy(() => import('./tabs/Students.jsx')) },
   { id: 'orders', desc: 'Every payment, with a check against Cashfree', label: 'Payments', icon: 'card', component: lazy(() => import('./tabs/Orders.jsx')) },

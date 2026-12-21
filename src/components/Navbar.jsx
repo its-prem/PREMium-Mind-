@@ -28,7 +28,7 @@ const STORE_CATEGORIES = [
   },
   {
     id: 'videos',
-    title: 'Video Courses',
+    title: 'Paid Courses',
     desc: 'Lectures you can watch here',
     icon: 'play-circle-outline',
   },

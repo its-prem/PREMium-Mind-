@@ -13,7 +13,7 @@
 import { SITE_API } from './api';
 
 // only the server files that decide 'app only' get the signature (the others do not allow the extra headers)
-const SIGNED_PATHS = new Set(['/create_order.php', '/qa_text.php', '/video_lectures.php', '/get_pdf_token.php', '/proxy_pdf.php', '/secure_page_image.php', '/secure_pdf.php']);
+const SIGNED_PATHS = new Set(['/create_order.php', '/qa_text.php', '/video_lectures.php', '/video_resource.php', '/get_pdf_token.php', '/proxy_pdf.php', '/secure_page_image.php', '/secure_pdf.php']);
 
 export function installAppSigning() {
   if (typeof window === 'undefined' || window.__pmFetchSigned) return;

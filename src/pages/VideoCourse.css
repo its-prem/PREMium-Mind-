@@ -81,4 +81,4 @@
 .vc-chip.is-on { border-color: #c81e32; background: #c81e32; color: #ffffff; }
 .vc-group + .vc-group { margin-top: 20px; }
 .vc-listhead small { margin-left: 6px; color: #71717a; font-size: 12px; font-weight: 600; }
-
+.vc-inline-err { margin: 0 0 12px; padding: 12px 14px; color: #b91c1c; border-style: solid; border-color: #fecaca; background: #fef2f2; }

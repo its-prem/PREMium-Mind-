@@ -138,27 +138,31 @@ if (!function_exists('pm_video_resources_clean')) {
             if ((function_exists('mb_strlen') ? mb_strlen($title) : strlen($title)) > 150) return [[], "Note $n: the title is too long (max 150 letters)."];
             $type = ($row['type'] ?? '') === 'book' ? 'book' : 'notes';
 
+            // a PDF can be kept as: file (a copy on our server, older rows), drive (a Google Drive file id: the server reads it when
+            // a buyer opens it, like the JUT syllabus), or url (an outside web link)
             $file = trim((string)($row['file'] ?? ''));
             if (!preg_match('#^uploads/pdfs/[\w.-]+\.pdf$#', $file) || !is_file(__DIR__ . '/' . $file)) $file = '';
+            $drive = trim((string)($row['drive'] ?? ''));
+            if (!preg_match('/^[\w-]{20,100}$/', $drive)) $drive = '';
             $url = trim((string)($row['url'] ?? ''));
             $link = '';
             if ($url !== '') {
                 $driveId = pm_drive_file_id($url);
                 if ($driveId !== '') {
-                    [$saved, $err] = pm_drive_download_pdf($driveId, 60 * 1048576, __DIR__);
-                    if ($err !== '') return [[], "Note $n: $err"];
-                    $file = $saved;
+                    $drive = $driveId;
+                    $file = '';
                 } elseif (preg_match('#^https?://[^\s<>"\']+$#i', $url) && strlen($url) <= 1000) {
                     $link = $url;
                     $file = '';
+                    $drive = '';
                 } else {
                     return [[], "Note $n: the link must start with https://"];
                 }
             }
-            if ($file === '' && $link === '') return [[], "Note $n: add a Google Drive link (or a web link)."];
+            if ($file === '' && $drive === '' && $link === '') return [[], "Note $n: add a Google Drive link (or a web link)."];
             $chapter = preg_replace('/\s+/u', ' ', trim((string)($row['chapter'] ?? ''))) ?? '';
             if ((function_exists('mb_strlen') ? mb_strlen($chapter) : strlen($chapter)) > 80) return [[], "Note $n: the chapter name is too long (max 80 letters)."];
-            $out[] = ['title' => $title, 'type' => $type, 'file' => $file, 'url' => $link, 'chapter' => $chapter];
+            $out[] = ['title' => $title, 'type' => $type, 'file' => $file, 'drive' => $drive, 'url' => $link, 'chapter' => $chapter];
         }
         return [$out, ''];
     }
@@ -172,11 +176,15 @@ if (!function_exists('pm_video_resources_list')) {
         foreach ($in as $row) {
             if (!is_array($row)) continue;
             $file = (string)($row['file'] ?? '');
+            $drive = (string)($row['drive'] ?? '');
             $url = (string)($row['url'] ?? '');
             if (!preg_match('#^uploads/pdfs/[\w.-]+\.pdf$#', $file)) $file = '';
+            if (!preg_match('/^[\w-]{20,100}$/', $drive)) $drive = '';
             if (!preg_match('#^https?://#i', $url)) $url = '';
-            if ($file === '' && $url === '') continue;
-            $out[] = ['title' => (string)($row['title'] ?? ''), 'type' => ($row['type'] ?? '') === 'book' ? 'book' : 'notes', 'file' => $file, 'url' => $url, 'chapter' => (string)($row['chapter'] ?? '')];
+            // a row saved while Drive links were kept as plain links: it is a Drive file all the same
+            if ($drive === '' && $url !== '' && pm_drive_file_id($url) !== '') { $drive = pm_drive_file_id($url); $url = ''; }
+            if ($file === '' && $drive === '' && $url === '') continue;
+            $out[] = ['title' => (string)($row['title'] ?? ''), 'type' => ($row['type'] ?? '') === 'book' ? 'book' : 'notes', 'file' => $file, 'drive' => $drive, 'url' => $url, 'chapter' => (string)($row['chapter'] ?? '')];
         }
         return $out;
     }

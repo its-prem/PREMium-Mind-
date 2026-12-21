@@ -20,7 +20,7 @@ export const CATEGORIES = [
   { id: 'important', label: 'Important Questions', icon: 'flag' },
   { id: 'projects', label: 'Projects & Reports', icon: 'tools' },
   { id: 'resume', label: 'Resume Templates', icon: 'box' },
-  { id: 'videos', label: 'Video Courses', icon: 'video' },
+  { id: 'videos', label: 'Paid Courses', icon: 'video' },
 ];
 export const normalizeCategory = (c) => {
   const v = String(c || '').trim().toLowerCase();
