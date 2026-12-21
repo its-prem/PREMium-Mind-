@@ -7,8 +7,19 @@
  * (Blocking itself is students.php action=block_user.)
  */
 require_once __DIR__ . '/_boot.php';
-require_once __DIR__ . '/../pm_trace.php';
 pm_admin_require();
+
+// a missing or broken helper file must show its real reason, not just "unexpected answer"
+try {
+    if (!is_file(__DIR__ . '/../pm_trace.php')) throw new RuntimeException('pm_trace.php is not uploaded to premind/ (next to api.php).');
+    require_once __DIR__ . '/../pm_trace.php';
+    if (!function_exists('pm_trace_decode')) throw new RuntimeException('pm_trace.php is old or broken: upload it again.');
+    pm_trace_run($conn);
+} catch (Throwable $e) {
+    pm_admin_fail('Server problem: ' . $e->getMessage(), 500);
+}
+
+function pm_trace_run(mysqli $conn): void {
 
 // one code, or a list of readings (from a picture: some letters may be misread): the first one that is really ours counts
 $codes = pm_in('codes', []);
@@ -38,3 +49,4 @@ if ($st) {
     $st->close();
 }
 pm_admin_ok(['student' => ['id' => (int)$row['id'], 'name' => (string)$row['name'], 'email' => (string)$row['email'], 'phone' => (string)$row['phone'], 'blocked' => $blocked]]);
+}
