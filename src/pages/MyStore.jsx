@@ -7,6 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import { goBackOrHome } from '../lib/goBack';
 import { getStoredEmail } from '../lib/session';
 import { saveFile } from '../lib/saveFile';
+import { sanitizeNoteHtml, htmlFromText } from '../lib/noteHtml';
+import { makeNotePdf } from '../lib/notePdf';
 import {
   ROOT_ID,
   addFile,
@@ -77,6 +79,38 @@ async function shareText(title, body) {
   }
 }
 const noteBody = (n) => `${String(n.name || '').trim() && n.name !== 'Untitled' ? `${n.name.trim()}\n\n` : ''}${n.text || ''}`.trim();
+const pdfName = (name) => String(name || 'Note').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Note';
+
+/** shares a file through the phone's share sheet; when that is not possible it is saved to Downloads. Returns a message to show ('' = nothing to say). */
+async function shareOrSave(blob, name, mime) {
+  const file = new File([blob], name, { type: mime });
+  // the app (newer versions): its own share sheet through the native bridge
+  const saver = window.AndroidPdfSaver;
+  if (saver && typeof saver.shareBegin === 'function') {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    saver.shareBegin(name, mime);
+    const chunk = 96 * 1024;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      let bin = '';
+      const part = bytes.subarray(i, Math.min(i + chunk, bytes.length));
+      for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode.apply(null, part.subarray(j, j + 0x8000));
+      saver.shareAppend(btoa(bin));
+      if (i > 0 && i % (chunk * 8) === 0) await new Promise((r) => setTimeout(r, 0)); // eslint-disable-line no-await-in-loop
+    }
+    saver.shareFinish();
+    return '';
+  }
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: name });
+      return '';
+    } catch (e) {
+      if (e?.name === 'AbortError') return ''; // the student closed the share sheet
+    }
+  }
+  await saveFile(await blob.arrayBuffer(), name, mime);
+  return 'Sharing is not available here yet, so the file was saved to Downloads. Share it from there.';
+}
 const isPdf = (it) => it.mime === 'application/pdf' || /\.pdf$/i.test(it.name);
 const isImage = (it) => /^image\//.test(it.mime) || /\.(png|jpe?g|webp|gif)$/i.test(it.name);
 
@@ -353,6 +387,8 @@ export default function MyStore() {
     if (e.button !== undefined && e.button !== 0) return;
     if (e.target.closest?.('.mys-dots')) return;
     const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    // pressing the picture of a file shows its preview; pressing anywhere else on the item (and sliding) moves it
+    const onPicture = it.type === 'file' && !!e.target.closest?.('.mys-ico');
     const sx = e.clientX;
     const sy = e.clientY;
     const slot = e.currentTarget.getBoundingClientRect();
@@ -362,7 +398,7 @@ export default function MyStore() {
     let ended = false;
     let peekOpen = false; // the preview is up: it stays up wherever the finger goes, until the blurred area is tapped
     let timer = 0;
-    let liftTimer = 0;
+    let liftTimer = 0; // (not used any more; kept so cleanup stays simple)
     let lastSwap = 0;
     const stopScroll = (ev) => {
       if ((held || active) && ev.cancelable) ev.preventDefault();
@@ -383,14 +419,12 @@ export default function MyStore() {
     };
     const onHold = () => {
       held = true;
-      buzz();
-      if (it.type === 'file') {
+      if (onPicture) {
+        buzz();
         peekOpen = true;
         showPeek(it);
-        // a finger that stays down much longer picks the item up to move it (the preview gives way)
-        if (touch) liftTimer = window.setTimeout(lift, 1600);
       } else if (touch) {
-        lift(); // a folder has nothing to preview: holding it picks it up at once
+        lift(); // a finger held on the item (not on its picture) picks it up to move it
       }
     };
     function lift() {
@@ -404,6 +438,7 @@ export default function MyStore() {
       if (ended) return;
       if (!active) {
         if (peekOpen) return; // sliding with the preview up does nothing
+        if (onPicture && !touch) return; // the picture is for the preview
         const far = Math.abs(ev.clientX - sx) > 8 || Math.abs(ev.clientY - sy) > 8;
         if (!far) return;
         window.clearTimeout(timer);
@@ -489,7 +524,7 @@ export default function MyStore() {
     window.addEventListener('touchmove', stopScroll, { passive: false });
     window.addEventListener('touchend', end);
     window.addEventListener('touchcancel', end);
-    timer = window.setTimeout(onHold, 420);
+    timer = window.setTimeout(onHold, onPicture ? 420 : 300);
   };
 
   const open = async (it) => {
@@ -534,14 +569,10 @@ export default function MyStore() {
     }
   };
   const downloadNote = async (n) => {
+    flash('Making the PDF…');
     try {
-      if (window.AndroidPdfSaver && typeof window.AndroidPdfSaver.shareBegin !== 'function') {
-        flash('Please update the app to download notes.', true);
-        return;
-      }
-      const body = noteBody(n);
-      const fileName = `${String(n.name || 'Note').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Note'}.txt`;
-      await saveFile(new TextEncoder().encode(`${body}\n`).buffer, fileName, 'text/plain');
+      const blob = await noteAsPdf(n);
+      await saveFile(await blob.arrayBuffer(), `${pdfName(n.name)}.pdf`, 'application/pdf');
       flash('Downloading…');
     } catch (e) {
       flash(e.message || 'Could not download the note.', true);
@@ -556,36 +587,23 @@ export default function MyStore() {
         flash('This file could not be found on the device.', true);
         return;
       }
-      const mime = blob.type || (isPdf(it) ? 'application/pdf' : 'application/octet-stream');
-      const file = new File([blob], it.name, { type: mime });
-      // the app (newer versions): its own share sheet through the native bridge
-      const saver = window.AndroidPdfSaver;
-      if (saver && typeof saver.shareBegin === 'function') {
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        saver.shareBegin(it.name, mime);
-        const chunk = 96 * 1024;
-        for (let i = 0; i < bytes.length; i += chunk) {
-          let bin = '';
-          const part = bytes.subarray(i, Math.min(i + chunk, bytes.length));
-          for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode.apply(null, part.subarray(j, j + 0x8000));
-          saver.shareAppend(btoa(bin));
-          if (i > 0 && i % (chunk * 8) === 0) await new Promise((r) => setTimeout(r, 0)); // eslint-disable-line no-await-in-loop
-        }
-        saver.shareFinish();
-        return;
-      }
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: it.name });
-          return;
-        } catch (e) {
-          if (e?.name === 'AbortError') return; // the student closed the share sheet
-        }
-      }
-      await saveFile(await blob.arrayBuffer(), it.name, mime);
-      flash('Sharing is not available here yet, so the file was saved to Downloads. Share it from there.');
+      const msgText = await shareOrSave(blob, it.name, blob.type || (isPdf(it) ? 'application/pdf' : 'application/octet-stream'));
+      if (msgText) flash(msgText);
     } catch (e) {
       flash(e.message || 'Could not share the file.', true);
+    }
+  };
+
+  const noteAsPdf = (n) =>
+    makeNotePdf({ name: n.name, html: n.html ? sanitizeNoteHtml(n.html) : htmlFromText(n.text), written: fmtStamp(n.created || n.updated) });
+  const shareNotePdf = async (n) => {
+    flash('Making the PDF…');
+    try {
+      const msgText = await shareOrSave(await noteAsPdf(n), `${pdfName(n.name)}.pdf`, 'application/pdf');
+      if (msgText) flash(msgText);
+      else setMsg(null);
+    } catch (e) {
+      flash(e.message || 'Could not make the PDF.', true);
     }
   };
 
@@ -775,8 +793,8 @@ export default function MyStore() {
                       <p>{(n.text || '').trim() || 'Empty note'}</p>
                     </button>
                     <footer>
-                      <span title={`Written ${fmtStamp(n.created || n.updated)}`}>
-                        {fmtStamp(n.updated)}
+                      <span>
+                        {fmtStamp(n.created || n.updated)}
                         {wordCount(n.text) > 0 ? ` · ${wordCount(n.text)} ${wordCount(n.text) === 1 ? 'word' : 'words'}` : ''}
                       </span>
                       <button type="button" className="mys-dots" aria-label={`Options for ${n.name}`} onClick={() => setSheet({ kind: 'noteMenu', item: n })}>
@@ -828,6 +846,9 @@ export default function MyStore() {
             <button type="button" onClick={() => { const n = sheet.item; setSheet(null); setOpenNote(n); }}>
               <ion-icon name="open-outline"></ion-icon> Open
             </button>
+            <button type="button" onClick={() => { const n = sheet.item; setSheet(null); shareNotePdf(n); }}>
+              <ion-icon name="paper-plane-outline"></ion-icon> Share as PDF
+            </button>
             <button
               type="button"
               onClick={async () => {
@@ -837,10 +858,10 @@ export default function MyStore() {
                 if (m) flash(m, m.startsWith('Could not'));
               }}
             >
-              <ion-icon name="paper-plane-outline"></ion-icon> Share
+              <ion-icon name="document-text-outline"></ion-icon> Share as text
             </button>
             <button type="button" onClick={() => { const n = sheet.item; setSheet(null); downloadNote(n); }}>
-              <ion-icon name="download-outline"></ion-icon> Download
+              <ion-icon name="download-outline"></ion-icon> Download PDF
             </button>
             <button type="button" className="is-bad" onClick={() => setSheet({ kind: 'delete', item: sheet.item })}>
               <ion-icon name="trash-outline"></ion-icon> Delete
@@ -949,21 +970,67 @@ function MoveSheet({ item, onClose, onPick }) {
 /** the notepad: a title and the text, saved as you type */
 function NoteEditor({ note, onClose, onDelete }) {
   const [title, setTitle] = useState(note.name === 'Untitled' && !note.text ? '' : note.name);
-  const [text, setText] = useState(note.text || '');
-  const [state, setState] = useState('saved'); // saved | saving | error
+  const [body, setBody] = useState({ html: note.html || htmlFromText(note.text), text: note.text || '' });
+  const [state, setState] = useState('saved'); // saved | saving | error (only an error is shown)
   const first = useRef(true);
-  const latest = useRef({ title, text });
-  latest.current = { title, text };
+  const latest = useRef({ title, body });
+  latest.current = { title, body };
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [shareSheet, setShareSheet] = useState(false);
   const [shared, setShared] = useState('');
-  const [edited, setEdited] = useState(note.updated);
-  const textRef = useRef(null);
+  const [fmt, setFmt] = useState({});
+  const editorRef = useRef(null);
 
-  const shareNote = async () => {
-    const m = await shareText(title.trim(), noteBody({ name: title.trim(), text }));
-    if (!m) return;
-    setShared(m);
-    setTimeout(() => setShared(''), 3000);
+  // the writing area is filled once; after that the browser owns it
+  useEffect(() => {
+    const el = editorRef.current;
+    if (!el) return;
+    el.innerHTML = sanitizeNoteHtml(note.html || htmlFromText(note.text));
+    if (!note.text && !note.html) el.focus();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const readBody = () => {
+    const el = editorRef.current;
+    return { html: sanitizeNoteHtml(el.innerHTML), text: el.innerText.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim() };
+  };
+  const onInput = () => setBody(readBody());
+
+  const refreshFmt = () => {
+    try {
+      setFmt({
+        b: document.queryCommandState('bold'),
+        i: document.queryCommandState('italic'),
+        u: document.queryCommandState('underline'),
+        h: String(document.queryCommandValue('formatBlock')).toLowerCase() === 'h2',
+        ul: document.queryCommandState('insertUnorderedList'),
+        ol: document.queryCommandState('insertOrderedList'),
+      });
+    } catch {
+      /* the buttons just stay as they are */
+    }
+  };
+  useEffect(() => {
+    const onSel = () => {
+      if (editorRef.current && editorRef.current.contains(document.getSelection()?.anchorNode)) refreshFmt();
+    };
+    document.addEventListener('selectionchange', onSel);
+    return () => document.removeEventListener('selectionchange', onSel);
+  }, []);
+
+  const run = (cmd, value) => {
+    editorRef.current?.focus();
+    document.execCommand(cmd, false, value);
+    onInput();
+    refreshFmt();
+  };
+  const heading = () => run('formatBlock', fmt.h ? 'div' : 'h2');
+  // a toolbar button must not take the cursor away from the text
+  const keepFocus = (e) => e.preventDefault();
+
+  const onPaste = (e) => {
+    e.preventDefault();
+    const t = (e.clipboardData || window.clipboardData)?.getData('text/plain') || '';
+    document.execCommand('insertText', false, t);
   };
 
   useEffect(() => {
@@ -973,24 +1040,44 @@ function NoteEditor({ note, onClose, onDelete }) {
     }
     setState('saving');
     const t = setTimeout(() => {
-      saveNote(note.id, title, text)
-        .then((saved) => {
-          if (saved) setEdited(saved.updated);
-          setState('saved');
-        })
+      saveNote(note.id, title, body.text, body.html)
+        .then(() => setState('saved'))
         .catch(() => setState('error'));
     }, 500);
     return () => clearTimeout(t);
-  }, [title, text, note.id]);
+  }, [title, body, note.id]);
 
   // leaving: write the last change at once
   const leave = async () => {
     try {
-      await saveNote(note.id, latest.current.title, latest.current.text);
+      await saveNote(note.id, latest.current.title, latest.current.body.text, latest.current.body.html);
     } catch {
       /* the message below already told the student */
     }
     onClose();
+  };
+
+  const asNote = () => ({ name: title.trim() || 'Untitled', html: body.html, text: body.text, created: note.created, updated: note.updated });
+  const flashHere = (m) => {
+    setShared(m);
+    window.setTimeout(() => setShared(''), 3500);
+  };
+  const sharePdf = async () => {
+    setShareSheet(false);
+    flashHere('Making the PDF…');
+    try {
+      const n = asNote();
+      const blob = await makeNotePdf({ name: n.name, html: sanitizeNoteHtml(n.html), written: fmtStamp(n.created || n.updated) });
+      const m = await shareOrSave(blob, `${pdfName(n.name)}.pdf`, 'application/pdf');
+      flashHere(m);
+    } catch (e) {
+      flashHere(e.message || 'Could not make the PDF.');
+    }
+  };
+  const shareAsText = async () => {
+    setShareSheet(false);
+    const m = await shareText(title.trim(), noteBody({ name: title.trim(), text: body.text }));
+    if (m) flashHere(m);
   };
 
   return (
@@ -1001,9 +1088,9 @@ function NoteEditor({ note, onClose, onDelete }) {
         </button>
         <div>
           <h1>Notepad</h1>
-          <p>{shared || (state === 'saving' ? 'Saving…' : state === 'error' ? 'Could not save. The device may be out of space.' : 'Saved on this device')}</p>
+          {(shared || state === 'error') && <p>{shared || 'Could not save. The device may be out of space.'}</p>}
         </div>
-        <button type="button" className="mys-dots" aria-label="Share this note" onClick={shareNote}>
+        <button type="button" className="mys-dots" aria-label="Share this note" onClick={() => setShareSheet(true)}>
           <ion-icon name="paper-plane-outline"></ion-icon>
         </button>
         <button type="button" className="mys-dots" aria-label="Delete this note" onClick={() => setConfirmDelete(true)}>
@@ -1012,18 +1099,55 @@ function NoteEditor({ note, onClose, onDelete }) {
       </header>
       <main className="tl-wrap mys-wrap mys-note-wrap">
         <input className="mys-note-title" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
-        <div className="mys-note-meta">
-          <span>
-            <b>Written</b> {fmtStamp(note.created || note.updated)}
-          </span>
-          {edited - (note.created || edited) > 60000 && (
-            <span>
-              <b>Edited</b> {fmtStamp(edited)}
-            </span>
-          )}
+        <p className="mys-note-date">Written {fmtStamp(note.created || note.updated)}</p>
+        <div className="mys-fmt" role="toolbar" aria-label="Text style">
+          <button type="button" className={fmt.h ? 'on' : ''} aria-label="Heading" aria-pressed={!!fmt.h} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={heading}>
+            H
+          </button>
+          <button type="button" className={`is-b ${fmt.b ? 'on' : ''}`} aria-label="Bold" aria-pressed={!!fmt.b} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => run('bold')}>
+            B
+          </button>
+          <button type="button" className={`is-i ${fmt.i ? 'on' : ''}`} aria-label="Italic" aria-pressed={!!fmt.i} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => run('italic')}>
+            I
+          </button>
+          <button type="button" className={`is-u ${fmt.u ? 'on' : ''}`} aria-label="Underline" aria-pressed={!!fmt.u} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => run('underline')}>
+            U
+          </button>
+          <span className="mys-fmt-sep" aria-hidden="true" />
+          <button type="button" className={fmt.ul ? 'on' : ''} aria-label="Bullet list" aria-pressed={!!fmt.ul} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => run('insertUnorderedList')}>
+            <span className="mys-fmt-ul" aria-hidden="true" />
+          </button>
+          <button type="button" className={fmt.ol ? 'on' : ''} aria-label="Numbered list" aria-pressed={!!fmt.ol} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => run('insertOrderedList')}>
+            1.
+          </button>
         </div>
-        <textarea ref={textRef} className="mys-note-text" placeholder="Write here…" value={text} onChange={(e) => setText(e.target.value)} autoFocus={!note.text} />
+        <div
+          ref={editorRef}
+          className="mys-editor"
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-multiline="true"
+          aria-label="Note"
+          data-placeholder="Write here…"
+          spellCheck
+          onInput={onInput}
+          onPaste={onPaste}
+          onKeyUp={refreshFmt}
+        />
       </main>
+      {shareSheet && (
+        <Sheet title="Share this note" onClose={() => setShareSheet(false)}>
+          <div className="mys-menu">
+            <button type="button" onClick={sharePdf}>
+              <ion-icon name="paper-plane-outline"></ion-icon> Share as PDF
+            </button>
+            <button type="button" onClick={shareAsText}>
+              <ion-icon name="document-text-outline"></ion-icon> Share as text
+            </button>
+          </div>
+        </Sheet>
+      )}
       {confirmDelete && (
         <Sheet title="Delete this note?" onClose={() => setConfirmDelete(false)}>
           <p className="mys-sure">It will be removed from this device for good.</p>

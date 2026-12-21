@@ -305,12 +305,12 @@ export async function createNote() {
   return item;
 }
 
-export async function saveNote(id, name, text) {
+export async function saveNote(id, name, text, html) {
   const db = await openDb();
   try {
     const item = await asPromise(db.transaction(ITEMS, 'readonly').objectStore(ITEMS).get(id));
     if (!item) return null;
-    const next = { ...item, name: cleanName(name, 'Untitled'), text: String(text || '').slice(0, 200000), updated: Date.now() };
+    const next = { ...item, name: cleanName(name, 'Untitled'), text: String(text || '').slice(0, 200000), html: typeof html === 'string' ? html.slice(0, 400000) : item.html, updated: Date.now() };
     await withTx(ITEMS, 'readwrite', (tx) => tx.objectStore(ITEMS).put(next));
     return next;
   } finally {
