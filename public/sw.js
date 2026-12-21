@@ -1,6 +1,6 @@
 /* PREMium Mind service worker - keeps the app opening fast / offline-friendly. It NEVER touches the API,
    PDFs, payments or login: only this site's own page shell and its hashed /assets files. */
-const CACHE = 'pm-shell-v2';
+const CACHE = 'pm-shell-v3'; // v3 wipes the copies the old worker kept by mistake (a page saved in place of a script)
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/pm-logo.png'])).then(() => self.skipWaiting()));
 });
@@ -24,7 +24,9 @@ self.addEventListener('fetch', (e) => {
     // hashed files never change: cache first
     e.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+        // keep only real files: a missing script can come back as an HTML page, which must never be kept
+        const type = res.headers.get('content-type') || '';
+        if (res.ok && !/text\/html/i.test(type)) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;
       }))
     );

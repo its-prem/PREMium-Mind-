@@ -44,6 +44,14 @@
   status = 200
   force = true
 
+# A built file that no longer exists (an old version) must answer 404, never the app page: otherwise the browser
+# and the service worker keep that page as if it were the script, and every page that needs it shows an error.
+[[redirects]]
+  from = "/assets/*"
+  to = "/assets-not-found"
+  status = 404
+  force = false
+
 # Single-page app: every other address opens the React app
 [[redirects]]
   from = "/*"
