@@ -1,0 +1,522 @@
+/**
+ * My Store (/my-store): the student's own PDFs and photos in folders, and a notepad.
+ * Everything stays on this phone (see lib/myStore.js); PDFs open inside the app.
+ */
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { goBackOrHome } from '../lib/goBack';
+import { getStoredEmail } from '../lib/session';
+import {
+  ROOT_ID,
+  addFile,
+  createFolder,
+  createNote,
+  deleteItem,
+  folderChoices,
+  getBlob,
+  keepMyStore,
+  listFolder,
+  listNotes,
+  moveItem,
+  myStoreSupported,
+  renameItem,
+  saveNote,
+  usedBytes,
+} from '../lib/myStore';
+import PdfViewer from '../tools/PdfViewer';
+import './Tools.css'; // the same page header and buttons as the Free Tools
+import './MyStore.css';
+
+const MAX_FILE = 80 * 1024 * 1024; // one file bigger than this is refused (keeps the phone's storage healthy)
+
+const fmtSize = (n) => {
+  const b = Number(n) || 0;
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
+  return `${(b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+};
+const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+const isPdf = (it) => it.mime === 'application/pdf' || /\.pdf$/i.test(it.name);
+const isImage = (it) => /^image\//.test(it.mime) || /\.(png|jpe?g|webp|gif)$/i.test(it.name);
+
+/** a small bottom sheet */
+function Sheet({ title, onClose, children }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="mys-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="mys-sheet" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="mys-sheet-head">
+          <h2>{title}</h2>
+          <button type="button" className="mys-x" aria-label="Close" onClick={onClose}>
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function NameSheet({ title, initial, button, onSave, onClose }) {
+  const [text, setText] = useState(initial || '');
+  const submit = (e) => {
+    e.preventDefault();
+    if (text.trim()) onSave(text.trim());
+  };
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <form onSubmit={submit} className="mys-form">
+        <input className="mys-input" value={text} onChange={(e) => setText(e.target.value)} maxLength={80} autoFocus onFocus={(e) => e.target.select()} />
+        <button type="submit" className="tl-btn" disabled={!text.trim()}>
+          {button}
+        </button>
+      </form>
+    </Sheet>
+  );
+}
+
+export default function MyStore() {
+  const navigate = useNavigate();
+  const email = getStoredEmail();
+  const [tab, setTab] = useState('files');
+  const [trail, setTrail] = useState([]); // folders we are inside: [{ id, name }]
+  const here = trail.length ? trail[trail.length - 1].id : ROOT_ID;
+  const [items, setItems] = useState([]);
+  const [notes, setNotes] = useState([]);
+  const [used, setUsed] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState(null); // { error, text }
+  const [sheet, setSheet] = useState(null); // { kind: 'folder' | 'rename' | 'menu' | 'move' | 'delete', item }
+  const [viewPdf, setViewPdf] = useState(null); // { blob, name }
+  const [viewImg, setViewImg] = useState(null); // { url, name }
+  const [openNote, setOpenNote] = useState(null); // the note being written
+  const fileInput = useRef(null);
+  const supported = myStoreSupported();
+
+  useEffect(() => {
+    document.title = 'My Store | PREMium Mind';
+    window.scrollTo(0, 0);
+    keepMyStore();
+  }, []);
+
+  const flash = useCallback((text, error = false) => {
+    setMsg({ text, error });
+    window.clearTimeout(flash.t);
+    flash.t = window.setTimeout(() => setMsg(null), 3500);
+  }, []);
+
+  const reload = useCallback(async () => {
+    if (!supported) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const [list, ns, bytes] = await Promise.all([listFolder(here), listNotes(), usedBytes()]);
+      setItems(list);
+      setNotes(ns);
+      setUsed(bytes);
+    } catch (e) {
+      flash(e.message || 'Could not open My Store.', true);
+    } finally {
+      setLoading(false);
+    }
+  }, [here, supported, flash]);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  useEffect(() => () => viewImg && URL.revokeObjectURL(viewImg.url), [viewImg]);
+
+  const run = async (fn, okText) => {
+    try {
+      await fn();
+      if (okText) flash(okText);
+      await reload();
+      return true;
+    } catch (e) {
+      flash(e.message || 'Something went wrong.', true);
+      return false;
+    }
+  };
+
+  const onPick = async (e) => {
+    const files = [...(e.target.files || [])];
+    e.target.value = '';
+    if (!files.length) return;
+    let ok = 0;
+    for (const f of files) {
+      if (!(f.type === 'application/pdf' || /^image\//.test(f.type) || /\.(pdf|png|jpe?g|webp|gif)$/i.test(f.name))) {
+        flash(`${f.name} is not a PDF or a photo.`, true);
+        continue; // eslint-disable-line no-continue
+      }
+      if (f.size > MAX_FILE) {
+        flash(`${f.name} is bigger than ${fmtSize(MAX_FILE)}.`, true);
+        continue; // eslint-disable-line no-continue
+      }
+      try {
+        await addFile(here, f, f.name); // eslint-disable-line no-await-in-loop
+        ok += 1;
+      } catch (err) {
+        flash(err.message || 'Could not save the file.', true);
+      }
+    }
+    if (ok) flash(ok === 1 ? 'Saved to My Store.' : `${ok} files saved to My Store.`);
+    reload();
+  };
+
+  const open = async (it) => {
+    if (it.type === 'folder') {
+      setTrail((t) => [...t, { id: it.id, name: it.name }]);
+      return;
+    }
+    try {
+      const blob = await getBlob(it.id);
+      if (!blob) {
+        flash('This file could not be found on the phone.', true);
+        return;
+      }
+      if (isPdf(it)) setViewPdf({ blob: blob.type ? blob : new Blob([blob], { type: 'application/pdf' }), name: it.name });
+      else if (isImage(it)) setViewImg({ url: URL.createObjectURL(blob), name: it.name });
+      else flash('This file type cannot be opened here.', true);
+    } catch (e) {
+      flash(e.message || 'Could not open the file.', true);
+    }
+  };
+
+  const goUp = (index) => setTrail((t) => t.slice(0, index)); // index 0 = My Store (main)
+
+  const startNote = async () => {
+    try {
+      const n = await createNote();
+      setOpenNote(n);
+    } catch (e) {
+      flash(e.message || 'Could not create the note.', true);
+    }
+  };
+
+  const crumbs = useMemo(() => [{ name: 'My Store' }, ...trail], [trail]);
+
+  if (openNote) {
+    return (
+      <NoteEditor
+        note={openNote}
+        onClose={() => {
+          setOpenNote(null);
+          reload();
+        }}
+        onDelete={async () => {
+          await deleteItem(openNote.id);
+          setOpenNote(null);
+          flash('Note deleted.');
+          reload();
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="tl-page mys-page">
+      <header className="tl-top">
+        <button type="button" className="tl-back" aria-label="Back" onClick={() => (trail.length && tab === 'files' ? goUp(trail.length - 1) : goBackOrHome(navigate))}>
+          <ion-icon name="arrow-back-outline"></ion-icon>
+        </button>
+        <div>
+          <h1>My Store</h1>
+          <p>Your own files, saved on this phone</p>
+        </div>
+        <img className="tl-logo" src="/small-logo.png" alt="" />
+      </header>
+
+      <main className="tl-wrap mys-wrap">
+        {!email && (
+          <p className="mys-note">
+            You are not logged in. Files you save now stay on this phone, but log in so they are kept under your account.
+          </p>
+        )}
+        {!supported && <p className="mys-note is-bad">This phone does not allow saving files in the app. My Store cannot be used here.</p>}
+
+        <div className="mys-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'files'} className={tab === 'files' ? 'on' : ''} onClick={() => setTab('files')}>
+            <ion-icon name="folder-outline"></ion-icon> Files
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'notes'} className={tab === 'notes' ? 'on' : ''} onClick={() => setTab('notes')}>
+            <ion-icon name="create-outline"></ion-icon> Notepad
+            {notes.length > 0 && <em>{notes.length}</em>}
+          </button>
+        </div>
+
+        {tab === 'files' && (
+          <>
+            <nav className="mys-crumbs" aria-label="Folders">
+              {crumbs.map((c, i) => (
+                <React.Fragment key={`${c.id || 'root'}-${i}`}>
+                  {i > 0 && <ion-icon name="chevron-forward-outline"></ion-icon>}
+                  <button type="button" className={i === crumbs.length - 1 ? 'is-here' : ''} onClick={() => goUp(i)} disabled={i === crumbs.length - 1}>
+                    {c.name}
+                  </button>
+                </React.Fragment>
+              ))}
+            </nav>
+
+            <div className="mys-bar">
+              <button type="button" className="tl-btn" disabled={!supported} onClick={() => fileInput.current?.click()}>
+                <ion-icon name="cloud-upload-outline"></ion-icon> Add PDF / photo
+              </button>
+              <button type="button" className="tl-btn is-ghost" disabled={!supported} onClick={() => setSheet({ kind: 'folder' })}>
+                <ion-icon name="folder-outline"></ion-icon> New folder
+              </button>
+              <input ref={fileInput} type="file" accept="application/pdf,image/*" multiple hidden onChange={onPick} />
+            </div>
+
+            {loading ? (
+              <p className="mys-empty">Opening…</p>
+            ) : items.length === 0 ? (
+              <div className="mys-empty-card">
+                <ion-icon name="folder-outline"></ion-icon>
+                <b>{trail.length ? 'This folder is empty' : 'Nothing saved yet'}</b>
+                <span>Add a PDF or a photo, or make a folder to keep things in order.</span>
+              </div>
+            ) : (
+              <ul className="mys-list">
+                {items.map((it, idx) => (
+                  <li key={it.id} className="mys-row" style={{ '--i': Math.min(idx, 10) }}>
+                    <button type="button" className="mys-main" onClick={() => open(it)}>
+                      <span className={`mys-ico ${it.type === 'folder' ? 'is-folder' : isPdf(it) ? 'is-pdf' : 'is-img'}`}>
+                        <ion-icon name={it.type === 'folder' ? 'folder-outline' : isPdf(it) ? 'document-text-outline' : 'image-outline'}></ion-icon>
+                      </span>
+                      <span className="mys-text">
+                        <b>{it.name}</b>
+                        <small>{it.type === 'folder' ? 'Folder' : `${isPdf(it) ? 'PDF' : 'Photo'} · ${fmtSize(it.size)}`} · {fmtDate(it.updated)}</small>
+                      </span>
+                    </button>
+                    <button type="button" className="mys-dots" aria-label={`Options for ${it.name}`} onClick={() => setSheet({ kind: 'menu', item: it })}>
+                      <span className="mys-dots-ico" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mys-foot">{fmtSize(used)} used on this phone. Files are never sent to anyone.</p>
+          </>
+        )}
+
+        {tab === 'notes' && (
+          <>
+            <div className="mys-bar">
+              <button type="button" className="tl-btn" disabled={!supported} onClick={startNote}>
+                <ion-icon name="add-outline"></ion-icon> New note
+              </button>
+            </div>
+            {notes.length === 0 ? (
+              <div className="mys-empty-card">
+                <ion-icon name="create-outline"></ion-icon>
+                <b>No notes yet</b>
+                <span>Write anything you want to remember. It is saved on this phone as you type.</span>
+              </div>
+            ) : (
+              <ul className="mys-list">
+                {notes.map((n, idx) => (
+                  <li key={n.id} className="mys-row" style={{ '--i': Math.min(idx, 10) }}>
+                    <button type="button" className="mys-main" onClick={() => setOpenNote(n)}>
+                      <span className="mys-ico is-note">
+                        <ion-icon name="create-outline"></ion-icon>
+                      </span>
+                      <span className="mys-text">
+                        <b>{n.name}</b>
+                        <small>{(n.text || '').replace(/\s+/g, ' ').slice(0, 70) || 'Empty note'}</small>
+                        <small>{fmtDate(n.updated)}</small>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </main>
+
+      {msg && (
+        <div className={`mys-toast ${msg.error ? 'is-bad' : ''}`} role="status">
+          {msg.text}
+        </div>
+      )}
+
+      {sheet?.kind === 'folder' && (
+        <NameSheet
+          title="New folder"
+          button="Create folder"
+          initial=""
+          onClose={() => setSheet(null)}
+          onSave={(name) => {
+            setSheet(null);
+            run(() => createFolder(here, name), 'Folder created.');
+          }}
+        />
+      )}
+      {sheet?.kind === 'rename' && (
+        <NameSheet
+          title="Rename"
+          button="Save name"
+          initial={sheet.item.name}
+          onClose={() => setSheet(null)}
+          onSave={(name) => {
+            const id = sheet.item.id;
+            setSheet(null);
+            run(() => renameItem(id, name), 'Renamed.');
+          }}
+        />
+      )}
+      {sheet?.kind === 'menu' && (
+        <Sheet title={sheet.item.name} onClose={() => setSheet(null)}>
+          <div className="mys-menu">
+            <button type="button" onClick={() => { const it = sheet.item; setSheet(null); open(it); }}>
+              <ion-icon name="open-outline"></ion-icon> Open
+            </button>
+            <button type="button" onClick={() => setSheet({ kind: 'rename', item: sheet.item })}>
+              <ion-icon name="create-outline"></ion-icon> Rename
+            </button>
+            <button type="button" onClick={() => setSheet({ kind: 'move', item: sheet.item })}>
+              <ion-icon name="arrow-forward-outline"></ion-icon> Move to a folder
+            </button>
+            <button type="button" className="is-bad" onClick={() => setSheet({ kind: 'delete', item: sheet.item })}>
+              <ion-icon name="trash-outline"></ion-icon> Delete
+            </button>
+          </div>
+        </Sheet>
+      )}
+      {sheet?.kind === 'move' && <MoveSheet item={sheet.item} onClose={() => setSheet(null)} onPick={(to) => { const id = sheet.item.id; setSheet(null); run(() => moveItem(id, to), 'Moved.'); }} />}
+      {sheet?.kind === 'delete' && (
+        <Sheet title="Delete this?" onClose={() => setSheet(null)}>
+          <p className="mys-sure">
+            <b>{sheet.item.name}</b>
+            {sheet.item.type === 'folder' ? ' and everything inside it' : ''} will be removed from this phone for good.
+          </p>
+          <div className="mys-form">
+            <button type="button" className="tl-btn is-ghost" onClick={() => setSheet(null)}>
+              Keep it
+            </button>
+            <button
+              type="button"
+              className="tl-btn mys-danger"
+              onClick={() => {
+                const id = sheet.item.id;
+                setSheet(null);
+                run(() => deleteItem(id), 'Deleted.');
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        </Sheet>
+      )}
+
+      {viewPdf && <PdfViewer file={viewPdf.blob} name={viewPdf.name} onClose={() => setViewPdf(null)} />}
+      {viewImg && (
+        <div className="mys-lightbox" onClick={() => setViewImg(null)} role="presentation">
+          <button type="button" className="mys-x is-light" aria-label="Close" onClick={() => setViewImg(null)}>
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+          <img src={viewImg.url} alt={viewImg.name} />
+          <span>{viewImg.name}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MoveSheet({ item, onClose, onPick }) {
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    folderChoices(item.type === 'folder' ? item.id : null).then(setList).catch(() => setList([]));
+  }, [item]);
+  return (
+    <Sheet title="Move to" onClose={onClose}>
+      {!list ? (
+        <p className="mys-empty">Loading…</p>
+      ) : (
+        <div className="mys-menu">
+          {list.map((f) => (
+            <button key={f.id} type="button" disabled={f.id === item.parent} onClick={() => onPick(f.id)}>
+              <ion-icon name={f.id === ROOT_ID ? 'home-outline' : 'folder-outline'}></ion-icon> {f.path}
+              {f.id === item.parent && <em>here</em>}
+            </button>
+          ))}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+/** the notepad: a title and the text, saved as you type */
+function NoteEditor({ note, onClose, onDelete }) {
+  const [title, setTitle] = useState(note.name === 'Untitled' && !note.text ? '' : note.name);
+  const [text, setText] = useState(note.text || '');
+  const [state, setState] = useState('saved'); // saved | saving | error
+  const first = useRef(true);
+  const latest = useRef({ title, text });
+  latest.current = { title, text };
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return undefined;
+    }
+    setState('saving');
+    const t = setTimeout(() => {
+      saveNote(note.id, title, text)
+        .then(() => setState('saved'))
+        .catch(() => setState('error'));
+    }, 500);
+    return () => clearTimeout(t);
+  }, [title, text, note.id]);
+
+  // leaving: write the last change at once
+  const leave = async () => {
+    try {
+      await saveNote(note.id, latest.current.title, latest.current.text);
+    } catch {
+      /* the message below already told the student */
+    }
+    onClose();
+  };
+
+  return (
+    <div className="tl-page mys-page">
+      <header className="tl-top">
+        <button type="button" className="tl-back" aria-label="Back to My Store" onClick={leave}>
+          <ion-icon name="arrow-back-outline"></ion-icon>
+        </button>
+        <div>
+          <h1>Notepad</h1>
+          <p>{state === 'saving' ? 'Saving…' : state === 'error' ? 'Could not save. The phone may be out of space.' : 'Saved on this phone'}</p>
+        </div>
+        <button type="button" className="mys-dots" aria-label="Delete this note" onClick={() => setConfirmDelete(true)}>
+          <ion-icon name="trash-outline"></ion-icon>
+        </button>
+      </header>
+      <main className="tl-wrap mys-wrap mys-note-wrap">
+        <input className="mys-note-title" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
+        <textarea className="mys-note-text" placeholder="Write here…" value={text} onChange={(e) => setText(e.target.value)} autoFocus={!note.text} />
+      </main>
+      {confirmDelete && (
+        <Sheet title="Delete this note?" onClose={() => setConfirmDelete(false)}>
+          <p className="mys-sure">It will be removed from this phone for good.</p>
+          <div className="mys-form">
+            <button type="button" className="tl-btn is-ghost" onClick={() => setConfirmDelete(false)}>
+              Keep it
+            </button>
+            <button type="button" className="tl-btn mys-danger" onClick={onDelete}>
+              Delete
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </div>
+  );
+}

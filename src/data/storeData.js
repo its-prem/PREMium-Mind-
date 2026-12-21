@@ -90,6 +90,17 @@ export const CATEGORIES = [
     badge: '4 tools',
     tint: '#4ade80',
   },
+  {
+    id: 'my-store',
+    title: 'My Store',
+    icon: 'folder-outline',
+    desc: 'Your own PDFs, photos, folders and notes, kept on this phone',
+    kind: 'link',
+    to: '/my-store',
+    badge: 'On your phone',
+    tint: '#2dd4bf',
+    appOnly: true, // shown in the Android app only (Store.jsx)
+  },
 ];
 
 export const getCategory = (id) => CATEGORIES.find((c) => c.id === id);

@@ -176,6 +176,9 @@
   border-radius: 12px;
   background: #09090b;
   color: #fff;
-  font: 700 0.95rem/1 inherit;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1;
   cursor: pointer;
 }

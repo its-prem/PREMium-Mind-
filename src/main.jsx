@@ -43,6 +43,7 @@ const Login = lazy(() => import('./pages/Login.jsx'))
 // Important Questions: the text reader and the micro format (A4 boxes) page
 const QaReader = lazy(() => import('./pages/QaReader.jsx'))
 const MicroSheetPage = lazy(() => import('./pages/MicroSheetPage.jsx'))
+const MyStore = lazy(() => import('./pages/MyStore.jsx'))
 // The admin panel (src/admin) is its own download, opened only at /admin
 const Admin = lazy(() => import('./admin/Admin.jsx'))
 
@@ -123,6 +124,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/login" element={<Login />} />
             <Route path="/qa/:id" element={<QaReader />} />
             <Route path="/microsheet/:id" element={<MicroSheetPage />} />
+            <Route path="/my-store" element={<MyStore />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/:tab" element={<Admin />} />
             {/* addresses of the old HTML website (the query of a payment return is kept) */}

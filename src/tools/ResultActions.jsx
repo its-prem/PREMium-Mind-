@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { downloadBlob } from '../lib/cdn';
 import PdfViewer from './PdfViewer';
+import { isNativeApp } from '../lib/session';
+import { myStoreSupported, saveToMyStore } from '../lib/myStore';
 
 /**
  * Open / Download buttons for one or more finished files.
@@ -19,6 +21,17 @@ export default function ResultActions({ files, onMessage, onRename }) {
     onMessage?.(many ? `${files.length} files downloaded.` : `${files[0].name} downloaded.`);
   };
 
+  // inside the app: keep the finished file on this phone in My Store
+  const saveHere = async () => {
+    try {
+      for (const f of files) await saveToMyStore(f.blob, f.name); // eslint-disable-line no-await-in-loop
+      setNote('');
+      onMessage?.(many ? `${files.length} files saved to My Store.` : `${files[0].name} saved to My Store.`);
+    } catch (e) {
+      onMessage?.(e.message || 'Could not save to My Store.');
+    }
+  };
+
   return (
     <div className="tl-actions">
       <div className="tl-row">
@@ -30,6 +43,11 @@ export default function ResultActions({ files, onMessage, onRename }) {
         <button type="button" className="tl-btn" onClick={downloadAll}>
           <ion-icon name="download-outline"></ion-icon> {many ? `Download all (${files.length})` : 'Download'}
         </button>
+        {isNativeApp() && myStoreSupported() && (
+          <button type="button" className="tl-btn is-ghost" onClick={saveHere}>
+            <ion-icon name="folder-outline"></ion-icon> Save to My Store
+          </button>
+        )}
       </div>
       {note && <p className="tl-help" style={{ margin: '6px 0 0' }}>{note}</p>}
       {viewing && (

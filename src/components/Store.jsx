@@ -4,6 +4,7 @@ import ProductCard from './ProductCard';
 import { CATEGORIES, PRODUCTS, getCategory } from '../data/storeData';
 import './Store.css';
 import { loadCatalog, useCatalog } from '../lib/catalog';
+import { isNativeApp } from '../lib/session';
 
 /**
  * The store: first 4 big category cards (Notes, E-Books, Resume Templates,
@@ -38,7 +39,7 @@ export default function Store({
   if (!category) {
     return (
       <div className="st-cats">
-        {CATEGORIES.map((cat) => {
+        {CATEGORIES.filter((cat) => !cat.appOnly || isNativeApp()).map((cat) => {
           const items = PRODUCTS.filter((p) => live && p.category === cat.id);
           const ownedCount = items.filter((p) => owns(p.id)).length;
           return (

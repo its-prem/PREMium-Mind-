@@ -1634,7 +1634,10 @@ button.adm-x-tile {
   border-radius: 10px;
   background: transparent;
   color: var(--a-muted);
-  font: 700 0.84rem/1 inherit;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.84rem;
+  line-height: 1;
   cursor: pointer;
   transition: background 0.15s, color 0.15s, box-shadow 0.15s;
 }
