@@ -9,6 +9,7 @@ import { getStoredEmail } from '../lib/session';
 import { saveFile } from '../lib/saveFile';
 import { sanitizeNoteHtml, htmlFromText } from '../lib/noteHtml';
 import { makeNotePdf } from '../lib/notePdf';
+import { askLock, isUnlocked, lockAvailable, lockEnabled, lockSupported, relock, setLockEnabled } from '../lib/myStoreLock';
 import {
   ROOT_ID,
   addFile,
@@ -187,6 +188,49 @@ export default function MyStore() {
   const [noteQ, setNoteQ] = useState('');
   const fileInput = useRef(null);
   const supported = myStoreSupported();
+
+  // screen lock (the phone's own), only in the newer app
+  const canLock = lockSupported();
+  const [lockOn, setLockOn] = useState(() => canLock && lockEnabled());
+  const [locked, setLocked] = useState(() => canLock && lockEnabled() && !isUnlocked());
+  const [asking, setAsking] = useState(false);
+  const unlock = useCallback(async () => {
+    setAsking(true);
+    const ok = await askLock();
+    setAsking(false);
+    if (ok) setLocked(false);
+  }, []);
+  useEffect(() => {
+    if (locked) unlock();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // coming back to the app after a while asks again
+  useEffect(() => {
+    if (!lockOn) return undefined;
+    const onVis = () => {
+      if (!document.hidden && !isUnlocked()) setLocked(true);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [lockOn]);
+  const toggleLock = async () => {
+    if (lockOn) {
+      if (await askLock()) {
+        setLockEnabled(false);
+        setLockOn(false);
+        flash('Screen lock is off.');
+      }
+      return;
+    }
+    if (!lockAvailable()) {
+      flash('Set a screen lock (PIN, pattern or fingerprint) in your phone settings first.', true);
+      return;
+    }
+    if (await askLock()) {
+      setLockEnabled(true);
+      setLockOn(true);
+      flash('Screen lock is on. My Store will ask for it when you open it.');
+    }
+  };
 
   useEffect(() => {
     document.title = 'My Store | PREMium Mind';
@@ -658,6 +702,21 @@ export default function MyStore() {
 
   return (
     <div className="tl-page mys-page">
+      {locked && (
+        <div className="mys-lock" role="dialog" aria-label="My Store is locked">
+          <div className="mys-lock-card">
+            <span className="mys-lock-ico" aria-hidden="true" />
+            <h2>My Store is locked</h2>
+            <p>Unlock with your phone screen lock.</p>
+            <button type="button" className="tl-btn" onClick={unlock} disabled={asking}>
+              Unlock
+            </button>
+            <button type="button" className="mys-lock-back" onClick={() => goBackOrHome(navigate)}>
+              Go back
+            </button>
+          </div>
+        </div>
+      )}
       <header className="tl-top">
         <button type="button" className="tl-back" aria-label="Back" onClick={() => (trail.length && tab === 'files' ? goUp(trail.length - 1) : goBackOrHome(navigate))}>
           <ion-icon name="arrow-back-outline"></ion-icon>
@@ -666,6 +725,11 @@ export default function MyStore() {
           <h1>My Store</h1>
           <p>Your own files, saved on this device</p>
         </div>
+        {canLock && (
+          <button type="button" className={`mys-lockbtn ${lockOn ? 'on' : ''}`} aria-label={lockOn ? 'Turn off screen lock' : 'Turn on screen lock'} aria-pressed={lockOn} onClick={toggleLock}>
+            <span className="mys-lock-ico" aria-hidden="true" />
+          </button>
+        )}
         <img className="tl-logo" src="/small-logo.png" alt="" />
       </header>
 
