@@ -36,6 +36,7 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
   const [oneTitle, setOneTitle] = useState('');
   const [oneUrl, setOneUrl] = useState('');
   const [manyText, setManyText] = useState('');
+  const [loaded, setLoaded] = useState(false); // the box holds the existing list: pressing the button replaces it
   const [listUrl, setListUrl] = useState('');
   const [fetching, setFetching] = useState(false);
   const ch = useChapters(rows, onChange, toast);
@@ -145,11 +146,17 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
           </div>
           <div className="adm-vr-box">
             <b>Many at once</b>
-            <textarea className="adm-textarea adm-vr-many" rows={6} spellCheck={false} value={manyText} onChange={(e) => setManyText(e.target.value)} aria-label="Many lectures" placeholder={'Introduction | https://youtu.be/xxxxxxxxxxx\nLoops | https://www.youtube.com/watch?v=yyyyyyyyyyy | Chapter 2\nhttps://youtu.be/zzzzzzzzzzz'} />
-            <span className="adm-hint">One lecture on each line: Title | YouTube link | Chapter (the chapter is optional). A line with only a link gets the title “Lecture N”.</span>
-            <button type="button" className="adm-btn" disabled={!manyText.trim()} onClick={() => { const lines = manyText.split('\n').map((l) => l.trim().replace(/^\d+\s*[|.)]\s*/, '')).filter(Boolean); const parsed = fromLines(lines).map((r, n) => ({ ...r, title: r.title.startsWith('Lecture ') && /^Lecture \d+$/.test(r.title) ? `Lecture ${rows.length + n + 1}` : r.title, chapter: r.chapter || newChapter })); onChange([...rows, ...parsed]); setManyText(''); setPage('existing'); }}>
-              <Icon name="plus" size={16} /> Add these lectures
-            </button>
+            <textarea className="adm-textarea adm-vr-many" rows={6} spellCheck={false} value={manyText} onChange={(e) => setManyText(e.target.value)} aria-label="Many lectures" placeholder={'1 | Introduction | https://youtu.be/xxxxxxxxxxx\n2 | Loops | https://www.youtube.com/watch?v=yyyyyyyyyyy | Chapter 2\n3 | https://youtu.be/zzzzzzzzzzz'} />
+            <span className="adm-hint">One lecture on each line: Order | Title | YouTube link | Chapter (the chapter is optional; the order is the order of the lines). A line with only a link gets the title “Lecture N”.</span>
+            <div className="adm-vl-actions">
+              <button type="button" className="adm-btn" disabled={!manyText.trim()} onClick={() => { const lines = manyText.split('\n').map((l) => l.trim().replace(/^\d+\s*[|.)]\s*/, '')).filter(Boolean); const parsed = fromLines(lines).map((r, n) => ({ ...r, title: /^Lecture \d+$/.test(r.title) ? `Lecture ${(loaded ? 0 : rows.length) + n + 1}` : r.title, chapter: r.chapter || newChapter })); if (loaded) changeText(parsed); else onChange([...rows, ...parsed]); setManyText(''); setLoaded(false); setPage('existing'); }}>
+                <Icon name="plus" size={16} /> {loaded ? 'Save this list' : 'Add these lectures'}
+              </button>
+              <button type="button" className="adm-btn" disabled={!textRows.length} onClick={() => { setManyText(textRows.map((r, k) => `${k + 1} | ${toLine(r)}`).join('\n')); setLoaded(true); }}>
+                Load existing ({textRows.length})
+              </button>
+            </div>
+            {loaded && <span className="adm-hint">The existing list is loaded. Change, add or delete lines, then press “Save this list”: it replaces the list shown in Existing.</span>}
           </div>
         </div>
       )}

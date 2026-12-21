@@ -68,7 +68,10 @@ export default function VideoResourcesEditor({ items, onChange, kind, toast }) {
   const [mode, setMode] = useState('list'); // list | text (inside Existing)
   const [page, setPage] = useState('existing'); // existing | new
   const [oneUrl, setOneUrl] = useState('');
+  const [oneTitle, setOneTitle] = useState('');
+  const [oneChapter, setOneChapter] = useState(null); // null = the chapter open above
   const [manyText, setManyText] = useState('');
+  const [loaded, setLoaded] = useState(false); // the box holds the existing list: pressing the button replaces it
   const [dropNew, setDropNew] = useState(false);
   const [doc, setDoc] = useState(null); // { name, file } the PDF the admin is looking at
   const drag = useRowDrag((from, to) => onChange(moveItem(latest.current, from, to)));
@@ -171,16 +174,24 @@ export default function VideoResourcesEditor({ items, onChange, kind, toast }) {
   const addDrive = () => {
     const url = oneUrl.trim();
     if (!okLink(url)) return say('Paste a link that starts with https://', 'error');
-    onChange([...all, { title: '', url, file: '', drive: '', chapter: ch.newChapter, type }]);
+    onChange([...all, { title: oneTitle.trim(), url, file: '', drive: '', chapter: oneChapter === null ? ch.newChapter : oneChapter, type }]);
     setOneUrl('');
+    setOneTitle('');
+    setOneChapter(null);
     setPage('existing');
     setTimeout(fillNames, 300);
+  };
+  const loadExisting = () => {
+    setManyText(textRows.map((r, k) => `${k + 1} | ${toLine(r)}`).join('\n'));
+    setLoaded(true);
   };
   const addMany = () => {
     const lines = manyText.split('\n').map((l) => l.trim().replace(/^\d+\s*[|.)]\s*/, '')).filter(Boolean);
     const parsed = fromLines(kind || 'notes')(lines).map((r) => ({ ...r, chapter: r.chapter || ch.newChapter, type }));
-    onChange([...all, ...parsed]);
+    if (loaded) changeText(parsed);
+    else onChange([...all, ...parsed]);
     setManyText('');
+    setLoaded(false);
     setPage('existing');
     setTimeout(fillNames, 300);
   };
@@ -229,11 +240,12 @@ export default function VideoResourcesEditor({ items, onChange, kind, toast }) {
       {page === 'new' && (
         <div className="adm-vr-new">
           <div className="adm-vr-box">
-            <b>Google Drive link</b>
+            <b>{kind === 'book' ? 'One book' : 'One note'}</b>
+            <input className="adm-input" placeholder={kind === 'book' ? 'Book name (leave empty to use the Drive file name)' : 'Title (leave empty to use the Drive file name)'} value={oneTitle} maxLength={150} onChange={(e) => setOneTitle(e.target.value)} aria-label="New title" />
             <input className="adm-input" placeholder="Paste the Drive link of the PDF (Anyone with the link)" value={oneUrl} onChange={(e) => setOneUrl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addDrive(); } }} aria-label="New Drive link" />
-            <span className="adm-hint">The title is filled in from the Drive file name.</span>
+            <ChapterSelect ch={ch} value={oneChapter === null ? ch.newChapter : oneChapter} onPick={(name) => setOneChapter(name)} label="New chapter" />
             <button type="button" className="adm-btn" disabled={!oneUrl.trim() || !!busy} onClick={addDrive}>
-              <Icon name="plus" size={16} /> Add this link
+              <Icon name="plus" size={16} /> Add
             </button>
           </div>
           <div className="adm-vr-box">
@@ -253,11 +265,17 @@ export default function VideoResourcesEditor({ items, onChange, kind, toast }) {
           </div>
           <div className="adm-vr-box">
             <b>Many at once</b>
-            <textarea className="adm-textarea adm-vr-many" rows={6} spellCheck={false} value={manyText} onChange={(e) => setManyText(e.target.value)} aria-label="Many at once" placeholder={'Unit 1 notes | https://drive.google.com/file/d/xxxxxxxx/view\nUnit 2 notes | https://drive.google.com/file/d/yyyyyyyy/view | Chapter 2\nhttps://drive.google.com/file/d/zzzzzzzz/view'} />
-            <span className="adm-hint">One on each line: Title | Drive link | Chapter (the chapter is optional). A line with only a link gets the Drive file name.</span>
-            <button type="button" className="adm-btn" disabled={!manyText.trim() || !!busy} onClick={addMany}>
-              <Icon name="plus" size={16} /> Add these
-            </button>
+            <textarea className="adm-textarea adm-vr-many" rows={6} spellCheck={false} value={manyText} onChange={(e) => setManyText(e.target.value)} aria-label="Many at once" placeholder={'1 | Unit 1 notes | https://drive.google.com/file/d/xxxxxxxx/view\nUnit 2 notes | https://drive.google.com/file/d/yyyyyyyy/view | Chapter 2\n3 | https://drive.google.com/file/d/zzzzzzzz/view'} />
+            <span className="adm-hint">One on each line: Order | Title | Drive link | Chapter (the chapter is optional; the order is the order of the lines). A line with only a link gets the Drive file name.</span>
+            <div className="adm-vl-actions">
+              <button type="button" className="adm-btn" disabled={!manyText.trim() || !!busy} onClick={addMany}>
+                <Icon name="plus" size={16} /> {loaded ? 'Save this list' : 'Add these'}
+              </button>
+              <button type="button" className="adm-btn" onClick={loadExisting} disabled={!textRows.length}>
+                Load existing ({textRows.length})
+              </button>
+            </div>
+            {loaded && <span className="adm-hint">The existing list is loaded. Change, add or delete lines, then press “Save this list”: it replaces the list shown in Existing.</span>}
           </div>
         </div>
       )}
