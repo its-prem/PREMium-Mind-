@@ -1278,9 +1278,6 @@ function NoteEditor({ note, onClose, onDelete }) {
             </section>
           ))}
         </div>
-        <button type="button" className="mys-addpage" onClick={addPage}>
-          <ion-icon name="add-outline"></ion-icon> Add page
-        </button>
       </main>
       {shareSheet && (
         <Sheet title="Share this note" onClose={() => setShareSheet(false)}>

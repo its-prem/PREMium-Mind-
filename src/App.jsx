@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import './lib/scrollKeeper'; // going Back puts a page exactly where it was, without sliding down from the top
+import './lib/updateGuard'; // an old open page reloads itself once after an update instead of showing a 404 / 500
 import HomeSeo from './components/HomeSeo';
 import {
   clearStoredSession,

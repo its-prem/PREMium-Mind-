@@ -1500,29 +1500,7 @@ html[data-theme='dark'] .mys-editor:focus { border-color: #dc2626; }
   color: #52525b;
   cursor: pointer;
 }
-.mys-addpage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  margin-top: 14px;
-  padding: 12px;
-  border: 1.5px dashed #d4d4d8;
-  border-radius: 14px;
-  background: transparent;
-  color: #52525b;
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-.mys-addpage:hover {
-  border-color: #dc2626;
-  color: #dc2626;
-}
 html[data-theme='dark'] .mys-leaf-top button { background: #26262f; color: #d4d4d8; }
-html[data-theme='dark'] .mys-addpage { border-color: #3f3f4a; color: #d4d4d8; }
 
 /* screen lock */
 .mys-lock-ico {
