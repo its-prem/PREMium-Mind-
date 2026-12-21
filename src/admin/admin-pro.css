@@ -1940,7 +1940,9 @@ html[data-adm-theme='dark'] .adm-sm-hero.is-blocked { background: rgba(220, 38, 
 .tch-page input { width: 52px; height: 38px; text-align: center; border: 1px solid var(--a-line); border-radius: 10px; background: var(--a-card); color: inherit; font: inherit; }
 .tch-zoom { min-width: 44px; text-align: center; font-size: 0.78rem; font-weight: 700; color: var(--a-muted); }
 .tch-stage { flex: 1; min-height: 0; display: flex; overflow: hidden; background: #27272a; touch-action: pan-y; }
-.tch-stage.is-zoomed { overflow: auto; touch-action: auto; }
+.tch-stage.is-zoomed { overflow: auto; touch-action: pan-x pan-y; cursor: grab; }
+.tch.is-full.is-idle .tch-stage { cursor: none; }
+.tch-stage { user-select: none; }
 .tch-stage canvas { display: block; flex-shrink: 0; margin: auto; background: #ffffff; }
 @media (max-width: 640px) {
   .tch:not(.is-full) { height: calc(100vh - 240px); height: calc(100dvh - 240px); min-height: 320px; }
@@ -1951,12 +1953,12 @@ html[data-adm-theme='dark'] .adm-sm-hero.is-blocked { background: rgba(220, 38, 
   .tch-zoom { display: none; }
   .tch-bar .tch-pick { height: 34px; padding: 0 12px; font-size: 0.8rem; }
 }
-/* full screen: the page alone on black; the buttons float over it and hide when nothing moves */
+/* full screen: the page alone on black, no buttons and no scrollbars; the mouse pointer hides when it rests */
 .tch.is-full { background: #000000; }
-.tch.is-full .tch-stage { background: #000000; }
-.tch.is-full .tch-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; background: var(--a-card); border-top: 1px solid var(--a-line); border-bottom: 0; transition: opacity 0.25s; }
+.tch.is-full .tch-stage { background: #000000; scrollbar-width: none; }
+.tch.is-full .tch-stage::-webkit-scrollbar { display: none; }
+.tch.is-full .tch-bar { display: none; }
 .tch.is-full.is-idle { cursor: none; }
-.tch.is-full.is-idle .tch-bar { opacity: 0; pointer-events: none; }
 /* a PowerPoint slide: the site's own text styles must not leak into it */
 .tch-slide { position: relative; flex-shrink: 0; margin: auto; overflow: hidden; background: #ffffff; color: #000000; text-align: left; line-height: normal; letter-spacing: normal; font-family: Calibri, Carlito, Arial, sans-serif; font-synthesis: style weight; }
 .tch-slide > div { position: absolute; left: 0; top: 0; transform-origin: 0 0; }

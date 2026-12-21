@@ -4,7 +4,8 @@
  * until deleted. Nothing is uploaded.
  * A .pptx is drawn by the pptx-preview library: no animations, and some fonts can differ from PowerPoint.
  * Keys: arrows / PageUp / PageDown / Space / Enter / Backspace change the page, Home / End jump, F is full screen,
- * + and - zoom. In full screen only the page is seen; the buttons come back when the mouse moves or on a tap.
+ * + and - zoom, 0 resets. Zoom also with Ctrl+wheel, pinch or double click; a zoomed page is dragged around.
+ * In full screen only the page is seen: Esc or F leaves it (on a phone: swipe down, or the back button).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { loadPdfJs, PDF_FONTS } from '../../lib/pdfViewer';
@@ -14,7 +15,8 @@ import { useUi } from '../ui';
 import '../admin-pro.css';
 import TeachingThumb from './TeachingThumb';
 
-const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3];
+const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3, 4];
+const clampZoom = (z) => Math.min(ZOOMS[ZOOMS.length - 1], Math.max(1, Math.round(z * 20) / 20));
 const MAX_PIXELS = 12e6; // a very large canvas stays blank on phones
 const SLIDE_W = 960; // slides are drawn at this width, then scaled to the screen
 const CAN_OPEN = /\.(pdf|pptx)$/i;
@@ -61,12 +63,40 @@ export default function Teaching() {
   const slide = useRef(null);
   const touch = useRef(null);
   const hideTimer = useRef(0);
+  const pinch = useRef(null);
+  const anchor = useRef(null); // the spot that must stay in place while the size changes
+  const zoomNow = useRef(1);
+  zoomNow.current = zoom;
   const opening = useRef(0); // only the newest chosen file may finish opening
   const total = doc?.numPages || 0;
 
   const go = useCallback((n) => setPage((cur) => Math.min(Math.max(1, Number(n) || cur), total || 1)), [total]);
   const step = useCallback((d) => setPage((cur) => Math.min(Math.max(1, cur + d), total || 1)), [total]);
-  const zoomBy = useCallback((d) => setZoom((z) => ZOOMS[Math.min(Math.max(0, ZOOMS.indexOf(z) + d), ZOOMS.length - 1)]), []);
+  // zoom to a value, keeping the spot at (x, y) of the screen where it is (the middle when not given)
+  const zoomTo = useCallback((value, x, y) => {
+    const next = clampZoom(value);
+    const el = stage.current;
+    if (!el || next === zoomNow.current) return;
+    const r = el.getBoundingClientRect();
+    const ax = x === undefined ? r.width / 2 : x - r.left;
+    const ay = y === undefined ? r.height / 2 : y - r.top;
+    anchor.current = { fx: (el.scrollLeft + ax) / el.scrollWidth, fy: (el.scrollTop + ay) / el.scrollHeight, ax, ay };
+    zoomNow.current = next;
+    setZoom(next);
+  }, []);
+  const zoomBy = useCallback((d) => {
+    const z = zoomNow.current;
+    const next = d > 0 ? ZOOMS.find((v) => v > z + 0.001) : [...ZOOMS].reverse().find((v) => v < z - 0.001);
+    if (next) zoomTo(next);
+  }, [zoomTo]);
+  const settle = useCallback(() => {
+    const el = stage.current;
+    const a = anchor.current;
+    if (!el || !a) return;
+    anchor.current = null;
+    el.scrollLeft = a.fx * el.scrollWidth - a.ax;
+    el.scrollTop = a.fy * el.scrollHeight - a.ay;
+  }, []);
 
   useEffect(() => setTyped(String(page)), [page]);
   useEffect(() => () => { doc?.destroy(); }, [doc]); // free the old PDF
@@ -137,6 +167,7 @@ export default function Teaching() {
     el.style.height = `${Math.floor(doc.height * fit)}px`;
     if (el.firstChild !== doc.holder) el.replaceChildren(doc.holder);
     doc.holder.style.transform = `scale(${fit})`;
+    settle();
     if (doc.shown === page) return;
     try {
       doc.viewer.renderSingleSlide(page - 1);
@@ -177,6 +208,7 @@ export default function Teaching() {
         out.style.width = `${Math.floor(base.width * fit)}px`;
         out.style.height = `${Math.floor(base.height * fit)}px`;
         out.getContext('2d').drawImage(draft, 0, 0);
+        settle();
         setError('');
       } catch (e) {
         if (!dead && e?.name !== 'RenderingCancelledException') setError('Could not show this page.');
@@ -234,25 +266,64 @@ export default function Teaching() {
       else if (k === 'f' || k === 'F') toggleFull();
       else if (k === '+' || k === '=') zoomBy(1);
       else if (k === '-') zoomBy(-1);
+      else if (k === '0') zoomTo(1);
       else if (k === 'Escape' && full) toggleFull();
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [doc, step, go, total, toggleFull, zoomBy, full]);
+  }, [doc, step, go, total, toggleFull, zoomBy, zoomTo, full]);
 
-  // swipe changes the page (only when not zoomed in, so a zoomed page can be moved around)
+  // Ctrl + wheel (and a laptop's pinch) zooms at the pointer instead of zooming the whole website
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return undefined;
+    const onWheel = (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoomTo(zoomNow.current * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) / 300), e.clientX, e.clientY);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [doc, zoomTo]);
+
+  // a zoomed page is dragged around with the mouse
+  const onMouseDown = (e) => {
+    const el = stage.current;
+    if (e.button !== 0 || zoom <= 1) return;
+    e.preventDefault();
+    const from = { x: e.clientX + el.scrollLeft, y: e.clientY + el.scrollTop };
+    const move = (ev) => el.scrollTo(from.x - ev.clientX, from.y - ev.clientY);
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+
+  // two fingers zoom; one finger swipes to the next page (not while zoomed, so the page can be moved)
+  const spread = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const onTouchStart = (e) => {
-    touch.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    const t = e.touches;
+    pinch.current = t.length === 2 ? { dist: spread(t), zoom } : null;
+    touch.current = t.length === 1 ? { x: t[0].clientX, y: t[0].clientY } : null;
+  };
+  const onTouchMove = (e) => {
+    const t = e.touches;
+    if (!pinch.current || t.length !== 2) return;
+    zoomTo((pinch.current.zoom * spread(t)) / pinch.current.dist, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
   };
   const onTouchEnd = (e) => {
     const from = touch.current;
     touch.current = null;
+    pinch.current = null;
     if (!from || zoom > 1) return;
     const dx = e.changedTouches[0].clientX - from.x;
     const dy = e.changedTouches[0].clientY - from.y;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+    else if (full && dy > 90 && dy > Math.abs(dx) * 1.5) toggleFull();
   };
 
   const picker = (label) => (
@@ -345,7 +416,7 @@ export default function Teaching() {
             {!full && picker('Change file')}
           </div>
         </div>
-        <div ref={stage} className={`tch-stage ${zoom > 1 ? 'is-zoomed' : ''}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        <div ref={stage} className={`tch-stage ${zoom > 1 ? 'is-zoomed' : ''}`} onMouseDown={onMouseDown} onDoubleClick={(e) => zoomTo(zoom > 1 ? 1 : 2, e.clientX, e.clientY)} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
           {doc.kind === 'pdf' ? <canvas ref={canvas} /> : <div ref={slide} className="tch-slide" />}
         </div>
       </div>
