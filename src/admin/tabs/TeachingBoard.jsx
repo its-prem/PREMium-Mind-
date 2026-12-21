@@ -1,14 +1,23 @@
 /**
- * The white board beside a Teaching page: paper as wide and shaped like that page, which grows downwards as it is
- * written on. It has its own zoom (Ctrl+wheel or two fingers); wheel, two fingers or dragging (hand tool) move it.
+ * The board beside a Teaching page: paper in pieces the size and shape of that page, going on to the right and
+ * downwards: there is always blank room ahead, and moving to the edge adds more. It has its own zoom (Ctrl+wheel or
+ * two fingers); wheel, two fingers or dragging (hand tool) move it.
  */
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-const MORE = 0.75; // blank room kept below the lowest writing, in pages
-export const lowestInk = (lines) =>
-  lines.reduce((low, l) => Math.max(low, l.text ? l.y : l.points.reduce((t, p) => Math.max(t, p.y), 0)), 0);
+const MORE = 0.75; // blank room kept beyond the writing, in pages
+const STEP = 0.5; // added when the edge is reached
+/** How far to the right and down the writing goes, in pages. */
+export const inkReach = (lines) =>
+  lines.reduce(
+    (far, l) => ({
+      right: Math.max(far.right, l.text ? l.x + l.width : l.points.reduce((t, p) => Math.max(t, p.x), 0)),
+      low: Math.max(far.low, l.text ? l.y : l.points.reduce((t, p) => Math.max(t, p.y), 0)),
+    }),
+    { right: 0, low: 0 }
+  );
 
-export default function TeachingBoard({ size, zoom, onZoom, gap, lines, tool, style, scroller, onActive, onMenu, children }) {
+export default function TeachingBoard({ size, page: number, color, zoom, onZoom, gap, lines, tool, style, scroller, onActive, onMenu, children }) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const anchor = useRef(null);
   const pinch = useRef(null);
@@ -25,7 +34,19 @@ export default function TeachingBoard({ size, zoom, onZoom, gap, lines, tool, st
   const fit = size && box.w ? Math.max(0.05, Math.min((box.w - gap) / size.w, (box.h - gap) / size.h)) * zoom : 0;
   const width = fit ? Math.floor(size.w * fit) : 0;
   const page = fit ? Math.floor(size.h * fit) : 0;
-  const height = Math.round(page * Math.max(1, lowestInk(lines) + MORE));
+  // how far the paper has been moved on this page, beyond what the writing needs
+  const [more, setMore] = useState({ page: number, x: 0, y: 0 });
+  const extra = more.page === number ? more : { x: 0, y: 0 };
+  const reach = inkReach(lines);
+  const across = Math.max(extra.x, Math.max(1, reach.right) + MORE);
+  const down = Math.max(extra.y, Math.max(1, reach.low) + MORE);
+  const onScroll = () => {
+    const el = scroller.current;
+    if (!width || !page) return;
+    const atRight = el.scrollLeft > 0 && el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+    const atBottom = el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+    if (atRight || atBottom) setMore({ page: number, x: atRight ? across + STEP : across, y: atBottom ? down + STEP : down });
+  };
 
   // zoom around the point under the fingers or the pointer
   const zoomAt = useCallback((value, x, y) => {
@@ -84,8 +105,8 @@ export default function TeachingBoard({ size, zoom, onZoom, gap, lines, tool, st
   };
 
   return (
-    <div ref={scroller} className="tch-board" style={style} onPointerDown={onActive} onContextMenu={onMenu} onMouseDown={onMouseDown} onTouchStart={onTouchStart} onTouchMove={onTouchMove}>
-      <div className="tch-paper" style={{ width, height, '--page': `${page}px` }}>
+    <div ref={scroller} className="tch-board" style={style} onScroll={onScroll} onPointerDown={onActive} onContextMenu={onMenu} onMouseDown={onMouseDown} onTouchStart={onTouchStart} onTouchMove={onTouchMove}>
+      <div className="tch-paper" style={{ width: Math.round(width * across), height: Math.round(page * down), '--wide': `${width}px`, '--page': `${page}px`, '--sheet': color.bg, '--rule': color.rule }}>
         {children}
       </div>
     </div>

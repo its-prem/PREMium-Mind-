@@ -125,8 +125,8 @@ function near(p, a, b) {
   return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 }
 
-/** Draws pen lines and texts on a page that is w by h pixels. */
-export function paintInk(ctx, lines, w, h) {
+/** Draws pen lines and texts on a page that is w by h pixels. `shades` swaps pen colours (on a dark board). */
+export function paintInk(ctx, lines, w, h, shades) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   for (const line of lines) {
@@ -134,10 +134,10 @@ export function paintInk(ctx, lines, w, h) {
       ctx.font = FONT(line.size * w);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = line.color;
+      ctx.fillStyle = shades?.[line.color] || line.color;
       ctx.fillText(line.text, line.x * w, line.y * h);
     } else {
-      ctx.strokeStyle = line.color;
+      ctx.strokeStyle = shades?.[line.color] || line.color;
       curve(ctx, line.points, w, h, (p) => Math.max(1, PEN * w * (p.k || 1)));
     }
   }
@@ -145,11 +145,11 @@ export function paintInk(ctx, lines, w, h) {
 /** Waits for the handwriting font, when some of the lines are text. */
 export const inkFont = (lines) => (lines.some((l) => l.text) ? loadFont(lines.map((l) => l.text || '').join('')) : Promise.resolve());
 
-export default function TeachingInk({ book, page, tool, color, version, lang, onProblem, onChange, ratio }) {
+export default function TeachingInk({ book, page, tool, color, version, lang, onProblem, onChange, ratio, shades }) {
   const canvas = useRef(null);
   const state = useRef({ view: { left: 0, top: 0 }, line: null, down: new Set(), beams: [], beam: null, dot: null, last: null, frame: 0, pending: null, timer: 0 });
   const props = useRef({});
-  props.current = { book, page, tool, color, lang, onProblem, onChange, ratio };
+  props.current = { book, page, tool, color, lang, onProblem, onChange, ratio, shades };
 
   // the size of one page on screen, in CSS pixels
   const units = () => {
@@ -169,7 +169,7 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     ctx.setTransform(sharp, 0, 0, sharp, -s.view.left * sharp, -s.view.top * sharp);
     const { w, h } = units();
     const waiting = s.pending && s.pending.book === props.current.book && s.pending.page === props.current.page ? s.pending.lines : [];
-    paintInk(ctx, [...(props.current.book.lines[props.current.page] || []), ...waiting], w, h);
+    paintInk(ctx, [...(props.current.book.lines[props.current.page] || []), ...waiting], w, h, props.current.shades);
     // the laser: a red glow with a white heart
     const now = performance.now();
     s.beams = s.beams.filter((b) => !b.end || now - b.end < HOLD_MS + FADE_MS);
@@ -238,6 +238,7 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     state.current.down.clear();
     draw();
   }, [book, page, tool, version]);
+  useEffect(() => draw(), [shades]);
 
   // the handwriting is finished: read it and put typed text where it was written
   const read = async () => {
@@ -261,7 +262,7 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     }));
     let text = '';
     try {
-      text = await readHandwriting(strokes, job.lang, w, Math.max(h, top + tall));
+      text = await readHandwriting(strokes, job.lang, Math.max(w, wide), Math.max(h, tall));
     } catch {
       /* no internet, or the service did not answer */
     }
