@@ -27,7 +27,7 @@ import {
   setThumb,
   usedBytes,
 } from '../lib/myStore';
-import PdfViewer from '../tools/PdfViewer';
+import SyllabusViewer from './SyllabusViewer'; // the PREMium Mind reader (same header, zoom and dark mode as the course reader)
 import './Tools.css'; // the same page header and buttons as the Free Tools
 import './MyStore.css';
 
@@ -38,6 +38,10 @@ const fmtSize = (n) => {
   if (b < 1024) return `${b} B`;
   if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
   return `${(b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+};
+const fmtStamp = (t) => {
+  const d = new Date(t);
+  return `${d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
 };
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
 const tintOf = (id) => {
@@ -282,40 +286,59 @@ export default function MyStore() {
         }
       : {};
 
-  // ---- press an item (a mouse drags at once, a finger holds for a moment) and slide it to a new place; the order is remembered ----
+  // ---- press an item: hold it still to peek at it; slide it to a new place to change the order (remembered) ----
   const [dragId, setDragId] = useState(null);
+  const [peek, setPeek] = useState(null); // { name, src }
   const itemsRef = useRef(items);
   itemsRef.current = items;
+  const showPeek = async (it) => {
+    if (it.type !== 'file') return;
+    setPeek({ name: it.name, src: it.thumb && it.thumb !== '-' ? it.thumb : '', loading: true, id: it.id });
+    try {
+      const blob = await getBlob(it.id);
+      const src = blob ? await makeThumb(blob, it.name, 640) : '';
+      setPeek((p) => (p && p.id === it.id ? { ...p, src: src || p.src, loading: false } : p));
+    } catch {
+      setPeek((p) => (p && p.id === it.id ? { ...p, loading: false } : p));
+    }
+  };
   const startPress = (e, it) => {
     if (e.button !== undefined && e.button !== 0) return;
     if (e.target.closest?.('.mys-dots')) return;
     const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
     const sx = e.clientX;
     const sy = e.clientY;
+    let held = false;
     let active = false;
     let moved = false;
     let timer = 0;
     const stopScroll = (ev) => {
-      if (active && ev.cancelable) ev.preventDefault();
+      if ((held || active) && ev.cancelable) ev.preventDefault();
     };
-    const begin = () => {
+    const beginDrag = () => {
       active = true;
+      setPeek(null);
       setDragId(it.id);
+    };
+    const onHold = () => {
+      held = true;
       try {
         navigator.vibrate?.(15);
       } catch {
         /* no vibration */
       }
+      showPeek(it);
     };
     const move = (ev) => {
       if (!active) {
         const far = Math.abs(ev.clientX - sx) > 8 || Math.abs(ev.clientY - sy) > 8;
         if (!far) return;
-        if (touch) {
+        window.clearTimeout(timer);
+        if (touch && !held) {
           cleanup(); // the finger moved before the hold: it is a scroll, not a drag
           return;
         }
-        begin();
+        beginDrag();
       }
       const y = ev.clientY;
       if (y < 90) window.scrollBy(0, -14);
@@ -342,9 +365,10 @@ export default function MyStore() {
     }
     function end() {
       cleanup();
-      if (!active) return;
+      setPeek(null);
+      if (!held && !active) return;
       setDragId(null);
-      // the tap that ends a drag must not open the item
+      // the tap that ends a hold or a drag must not open the item
       const eat = (ev) => {
         ev.stopPropagation();
         ev.preventDefault();
@@ -357,11 +381,13 @@ export default function MyStore() {
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
     window.addEventListener('touchmove', stopScroll, { passive: false });
-    if (touch) timer = window.setTimeout(begin, 380);
+    timer = window.setTimeout(onHold, 420);
   };
 
   const open = async (it) => {
     if (it.type === 'folder') {
+      // one history entry per folder, so the phone's Back button goes up one folder at a time
+      window.history.pushState({ ...window.history.state, mysDepth: trail.length + 1 }, '');
       setTrail((t) => [...t, { id: it.id, name: it.name }]);
       return;
     }
@@ -420,7 +446,20 @@ export default function MyStore() {
     }
   };
 
-  const goUp = (index) => setTrail((t) => t.slice(0, index)); // index 0 = My Store (main)
+  // index 0 = My Store (main). Goes through the browser history when the folders were opened that way.
+  const goUp = (index) => {
+    const steps = trail.length - index;
+    if (steps > 0 && window.history.state?.mysDepth === trail.length) window.history.go(-steps);
+    else setTrail((t) => t.slice(0, index));
+  };
+  useEffect(() => {
+    const onPop = () => {
+      const d = window.history.state?.mysDepth || 0;
+      setTrail((t) => (d < t.length ? t.slice(0, d) : t));
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   const startNote = async () => {
     try {
@@ -585,15 +624,16 @@ export default function MyStore() {
               <div className="mys-notes">
                 {shownNotes.map((n, idx) => (
                   <article key={n.id} className={`mys-notecard t${tintOf(n.id)}`} style={{ '--i': Math.min(idx, 10) }}>
-                    <span className="mys-tape" aria-hidden="true" />
                     <button type="button" className="mys-notebody" onClick={() => setOpenNote(n)}>
-                      <span className="mys-bubble" aria-hidden="true">{(n.name || 'N').trim().charAt(0).toUpperCase() || 'N'}</span>
+                      <span className="mys-notechip" aria-hidden="true">
+                        <ion-icon name="create-outline"></ion-icon>
+                      </span>
                       <b>{n.name}</b>
                       <p>{(n.text || '').trim() || 'Empty note'}</p>
                     </button>
                     <footer>
-                      <span>
-                        {rel(n.updated)}
+                      <span title={`Written ${fmtStamp(n.created || n.updated)}`}>
+                        {fmtStamp(n.updated)}
                         {wordCount(n.text) > 0 ? ` · ${wordCount(n.text)} ${wordCount(n.text) === 1 ? 'word' : 'words'}` : ''}
                       </span>
                       <button type="button" className="mys-dots" aria-label={`Options for ${n.name}`} onClick={() => setSheet({ kind: 'noteMenu', item: n })}>
@@ -711,16 +751,16 @@ export default function MyStore() {
         </Sheet>
       )}
 
-      {viewPdf && <PdfViewer file={viewPdf.blob} name={viewPdf.name} onClose={() => setViewPdf(null)} />}
-      {viewImg && (
-        <div className="mys-lightbox" onClick={() => setViewImg(null)} role="presentation">
-          <button type="button" className="mys-x is-light" aria-label="Close" onClick={() => setViewImg(null)}>
-            <ion-icon name="close-outline"></ion-icon>
-          </button>
-          <img src={viewImg.url} alt={viewImg.name} />
-          <span>{viewImg.name}</span>
+      {viewPdf && <SyllabusViewer file={viewPdf.blob} name={viewPdf.name} backLabel="My Store" onClose={() => setViewPdf(null)} />}
+      {peek && (
+        <div className="mys-peek" aria-hidden="true">
+          <div className="mys-peek-card">
+            {peek.src ? <img src={peek.src} alt="" /> : <p>Opening…</p>}
+            <b>{peek.name}</b>
+          </div>
         </div>
       )}
+      {viewImg && <SyllabusViewer image={viewImg.url} name={viewImg.name} backLabel="My Store" onClose={() => setViewImg(null)} />}
     </div>
   );
 }
@@ -758,6 +798,19 @@ function NoteEditor({ note, onClose, onDelete }) {
   latest.current = { title, text };
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [shared, setShared] = useState('');
+  const [edited, setEdited] = useState(note.updated);
+  const textRef = useRef(null);
+
+  // puts the current date and time into the text, where the cursor is
+  const addStamp = () => {
+    const el = textRef.current;
+    const mark = `[${fmtStamp(Date.now())}]\n`;
+    const at = el ? el.selectionStart : text.length;
+    const before = text.slice(0, at);
+    const lead = before && !before.endsWith('\n') ? '\n' : '';
+    setText(`${before}${lead}${mark}${text.slice(el ? el.selectionEnd : at)}`);
+    window.setTimeout(() => el?.focus(), 0);
+  };
 
   const shareNote = async () => {
     const m = await shareText(title.trim(), noteBody({ name: title.trim(), text }));
@@ -774,7 +827,10 @@ function NoteEditor({ note, onClose, onDelete }) {
     setState('saving');
     const t = setTimeout(() => {
       saveNote(note.id, title, text)
-        .then(() => setState('saved'))
+        .then((saved) => {
+          if (saved) setEdited(saved.updated);
+          setState('saved');
+        })
         .catch(() => setState('error'));
     }, 500);
     return () => clearTimeout(t);
@@ -809,7 +865,20 @@ function NoteEditor({ note, onClose, onDelete }) {
       </header>
       <main className="tl-wrap mys-wrap mys-note-wrap">
         <input className="mys-note-title" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
-        <textarea className="mys-note-text" placeholder="Write here…" value={text} onChange={(e) => setText(e.target.value)} autoFocus={!note.text} />
+        <div className="mys-note-meta">
+          <span>
+            <b>Written</b> {fmtStamp(note.created || note.updated)}
+          </span>
+          {edited - (note.created || edited) > 60000 && (
+            <span>
+              <b>Edited</b> {fmtStamp(edited)}
+            </span>
+          )}
+          <button type="button" onClick={addStamp}>
+            Add date &amp; time
+          </button>
+        </div>
+        <textarea ref={textRef} className="mys-note-text" placeholder="Write here…" value={text} onChange={(e) => setText(e.target.value)} autoFocus={!note.text} />
       </main>
       {confirmDelete && (
         <Sheet title="Delete this note?" onClose={() => setConfirmDelete(false)}>

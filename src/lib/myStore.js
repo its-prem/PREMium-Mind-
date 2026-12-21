@@ -105,7 +105,7 @@ export async function listAll() {
 const THUMB_W = 140; // width of the small picture kept with each file
 
 /** a small picture of a photo or of the first page of a PDF (a data address of a JPEG), or '' if it cannot be made */
-export async function makeThumb(blob, name = '') {
+export async function makeThumb(blob, name = '', width = THUMB_W) {
   try {
     const canvas = document.createElement('canvas');
     const isPdfFile = blob.type === 'application/pdf' || /\.pdf$/i.test(name);
@@ -115,7 +115,7 @@ export async function makeThumb(blob, name = '') {
       const doc = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
       const page = await doc.getPage(1);
       const base = page.getViewport({ scale: 1 });
-      const view = page.getViewport({ scale: (THUMB_W * 1.5) / base.width }); // a little sharper than needed
+      const view = page.getViewport({ scale: (width * 1.5) / base.width }); // a little sharper than needed
       canvas.width = Math.floor(view.width);
       canvas.height = Math.floor(view.height);
       const ctx = canvas.getContext('2d');
@@ -132,7 +132,7 @@ export async function makeThumb(blob, name = '') {
           el.onerror = reject;
           el.src = url;
         });
-        const scale = Math.min(1, (THUMB_W * 1.5) / img.naturalWidth);
+        const scale = Math.min(1, (width * 1.5) / img.naturalWidth);
         canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
         canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);

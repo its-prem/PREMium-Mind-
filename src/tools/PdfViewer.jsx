@@ -1,16 +1,23 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { loadPdfJs } from '../lib/pdfViewer';
 import { downloadBlob } from '../lib/cdn';
 import { baseName, safeName } from './shared';
 import { createPortal } from 'react-dom';
 
-const ZOOMS = [1, 1.5, 2, 3]; // 1 = whole page fits the screen
+const ZOOMS = [1, 1.5, 2, 3, 4]; // 1 = whole page fits the screen
+const ZOOM_MAX = 4;
 
 /** One page, drawn sharply (device pixel ratio) only when it is near the screen. */
 function Page({ doc, n, size, cssW, root }) {
   const holder = useRef(null);
   const canvasRef = useRef(null);
   const [near, setNear] = useState(false);
+  // while the zoom is still changing the page is only stretched; the sharp picture is drawn once it settles
+  const [drawW, setDrawW] = useState(cssW);
+  useEffect(() => {
+    const t = setTimeout(() => setDrawW(cssW), 160);
+    return () => clearTimeout(t);
+  }, [cssW]);
 
   useEffect(() => {
     const el = holder.current;
@@ -27,7 +34,7 @@ function Page({ doc, n, size, cssW, root }) {
     (async () => {
       const page = await doc.getPage(n);
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
-      const pixelW = Math.min(4000, Math.round(cssW * dpr));
+      const pixelW = Math.min(4000, Math.round(drawW * dpr));
       const view = page.getViewport({ scale: pixelW / size.w });
       const canvas = canvasRef.current;
       if (!canvas || dead) return;
@@ -47,7 +54,7 @@ function Page({ doc, n, size, cssW, root }) {
       dead = true;
       task?.cancel?.();
     };
-  }, [near, doc, n, size, cssW]);
+  }, [near, doc, n, size, drawW]);
 
   return (
     <div
@@ -141,6 +148,96 @@ export default function PdfViewer({ file, name, onRename, onClose, startPage = 1
       dead = true;
     };
   }, [file]);
+
+  // Zoom: pinch with two fingers, double-tap, or Ctrl + mouse wheel. The point under the fingers stays where it is.
+  const anchor = useRef(null);
+  const zoomRef = useRef(1);
+  zoomRef.current = zoom;
+  const zoomAt = (next, cx, cy) => {
+    const el = scroller.current;
+    const z = Math.max(1, Math.min(ZOOM_MAX, next));
+    if (!el || z === zoomRef.current) return;
+    const r = el.getBoundingClientRect();
+    anchor.current = {
+      fx: (el.scrollLeft + cx - r.left) / Math.max(1, el.scrollWidth),
+      fy: (el.scrollTop + cy - r.top) / Math.max(1, el.scrollHeight),
+      cx: cx - r.left,
+      cy: cy - r.top,
+    };
+    zoomRef.current = z;
+    setZoom(z);
+  };
+  useLayoutEffect(() => {
+    const a = anchor.current;
+    const el = scroller.current;
+    if (!a || !el) return;
+    anchor.current = null;
+    el.scrollLeft = a.fx * el.scrollWidth - a.cx;
+    el.scrollTop = a.fy * el.scrollHeight - a.cy;
+  }, [zoom]);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return undefined;
+    let startDist = 0;
+    let startZoom = 1;
+    let lastTap = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let multi = false;
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const onStart = (e) => {
+      if (e.touches.length === 2) {
+        multi = true;
+        startDist = dist(e.touches);
+        startZoom = zoomRef.current;
+      }
+    };
+    const onMove = (e) => {
+      if (e.touches.length !== 2 || startDist <= 0) return;
+      e.preventDefault();
+      const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      zoomAt(startZoom * (dist(e.touches) / startDist), cx, cy);
+    };
+    const onEnd = (e) => {
+      if (e.touches.length < 2) startDist = 0;
+      if (e.touches.length === 0) {
+        if (multi) {
+          multi = false;
+          lastTap = 0;
+          return;
+        }
+        const t = e.changedTouches[0];
+        const now = Date.now();
+        if (now - lastTap < 320 && Math.hypot(t.clientX - lastX, t.clientY - lastY) < 30) {
+          zoomAt(zoomRef.current > 1.05 ? 1 : 2.5, t.clientX, t.clientY);
+          lastTap = 0;
+        } else {
+          lastTap = now;
+          lastX = t.clientX;
+          lastY = t.clientY;
+        }
+      }
+    };
+    const onWheel = (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      zoomAt(zoomRef.current * Math.exp(-Math.max(-30, Math.min(30, e.deltaY)) * 0.01), e.clientX, e.clientY);
+    };
+    const onDbl = (e) => zoomAt(zoomRef.current > 1.05 ? 1 : 2.5, e.clientX, e.clientY);
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('dblclick', onDbl);
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('dblclick', onDbl);
+    };
+  }, []);
 
   // Measure the reading area
   useEffect(() => {
@@ -244,18 +341,24 @@ export default function PdfViewer({ file, name, onRename, onClose, startPage = 1
         <button
           type="button"
           className="tl-vw-btn"
-          disabled={zoom <= ZOOMS[0]}
-          onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])}
+          disabled={zoom <= 1.001}
+          onClick={() => {
+            const r = scroller.current?.getBoundingClientRect();
+            zoomAt([...ZOOMS].reverse().find((z) => z < zoom - 0.05) || 1, r ? r.left + r.width / 2 : 0, r ? r.top + r.height / 2 : 0);
+          }}
           aria-label="Zoom out"
         >
           <ion-icon name="remove-outline"></ion-icon>
         </button>
-        <span className="tl-vw-count">{zoom === 1 ? 'Fit' : `${Math.round(zoom * 100)}%`}</span>
+        <span className="tl-vw-count">{zoom < 1.02 ? 'Fit' : `${Math.round(zoom * 100)}%`}</span>
         <button
           type="button"
           className="tl-vw-btn"
-          disabled={zoom >= ZOOMS[ZOOMS.length - 1]}
-          onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])}
+          disabled={zoom >= ZOOM_MAX - 0.001}
+          onClick={() => {
+            const r = scroller.current?.getBoundingClientRect();
+            zoomAt(ZOOMS.find((z) => z > zoom + 0.05) || ZOOM_MAX, r ? r.left + r.width / 2 : 0, r ? r.top + r.height / 2 : 0);
+          }}
           aria-label="Zoom in"
         >
           <ion-icon name="add-outline"></ion-icon>

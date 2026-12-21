@@ -1158,3 +1158,170 @@ html[data-theme='dark'] .mys-tile .mys-ico.has-thumb {
   z-index: 5;
   opacity: 0.95;
 }
+
+/* hold an item to peek at it */
+.mys-peek {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(9, 9, 11, 0.6);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  animation: mysPeekIn 0.18s ease backwards;
+}
+.mys-peek-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  max-width: min(92vw, 520px);
+  padding: 12px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+.mys-peek-card img {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: 12px;
+  background: #f4f4f5;
+}
+.mys-peek-card b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  color: #09090b;
+}
+.mys-peek-card p {
+  margin: 30px 40px;
+  color: #52525b;
+  font-weight: 700;
+}
+html[data-theme='dark'] .mys-peek-card { background: #1b1b22; }
+html[data-theme='dark'] .mys-peek-card b { color: #fafafa; }
+@keyframes mysPeekIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.mys-row,
+.mys-tile {
+  -webkit-touch-callout: none;
+}
+
+/* notepad cards: same family as the course cards (chip, title, preview, date and time) */
+.mys-notes {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+.mys-notes .mys-notecard,
+html[data-theme='dark'] .mys-notes .mys-notecard {
+  min-height: 0;
+  border-radius: 14px;
+  border: 1px solid #e4e4e7;
+  border-top: 1px solid #e4e4e7;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(9, 9, 11, 0.04);
+  overflow: hidden;
+}
+.mys-notes .mys-notecard::before {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: auto;
+  width: auto;
+  height: 3px;
+  background: linear-gradient(90deg, #09090b, #dc2626);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+  z-index: 2;
+}
+.mys-notes .mys-notecard:hover {
+  transform: translateY(-4px);
+  border-color: rgba(220, 38, 38, 0.35);
+  background: #ffffff;
+  box-shadow: 0 14px 28px rgba(9, 9, 11, 0.1);
+}
+.mys-notes .mys-notecard:hover::before {
+  transform: scaleX(1);
+}
+.mys-notechip {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: rgba(var(--c), 0.14);
+  color: rgb(var(--c));
+}
+.mys-notechip ion-icon {
+  font-size: 21px;
+}
+.mys-notes .mys-notebody {
+  padding: 14px 14px 4px;
+}
+.mys-notes .mys-notebody b {
+  border: 0;
+  padding: 0;
+  font-size: 1rem;
+}
+.mys-notes .mys-notebody p {
+  -webkit-line-clamp: 3;
+}
+.mys-notes .mys-notecard footer {
+  margin: 4px 8px 8px 14px;
+  padding-top: 8px;
+  border-top: 1px dashed #e4e4e7;
+  color: #71717a;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+html[data-theme='dark'] .mys-notes .mys-notecard { background: #1b1b22; border-color: #2f2f3a; box-shadow: none; }
+html[data-theme='dark'] .mys-notes .mys-notecard:hover { background: #1b1b22; border-color: rgba(220, 38, 38, 0.5); }
+html[data-theme='dark'] .mys-notes .mys-notecard footer { border-color: #2f2f3a; color: #a1a1aa; }
+
+/* note page: when it was written */
+.mys-note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  color: #52525b;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.mys-note-meta b {
+  color: #09090b;
+  font-weight: 800;
+  margin-right: 3px;
+}
+.mys-note-meta button {
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid #e4e4e7;
+  border-radius: 999px;
+  background: #09090b;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+html[data-theme='dark'] .mys-note-meta { background: #1b1b22; border-color: #2f2f3a; color: #a1a1aa; }
+html[data-theme='dark'] .mys-note-meta b { color: #fafafa; }
+html[data-theme='dark'] .mys-note-meta button { background: #dc2626; border-color: #dc2626; }

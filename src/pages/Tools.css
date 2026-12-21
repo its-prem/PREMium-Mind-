@@ -1242,17 +1242,20 @@ details.tl-math {
   display: flex;
   flex: 1;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
   padding: 12px;
   overflow: auto;
   overscroll-behavior: contain;
   scroll-snap-type: y proximity;
+  -webkit-overflow-scrolling: touch;
 }
 
 .tl-vw-page {
   position: relative;
   flex-shrink: 0;
+  margin-left: auto; /* centres a page that fits; a zoomed page grows to the right and can be scrolled */
+  margin-right: auto;
   background: #ffffff;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
   scroll-snap-align: center;
