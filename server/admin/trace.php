@@ -2,7 +2,7 @@
 /**
  * Upload to Hostinger premind/admin/ as: trace.php
  *
- * Admin only: who does a leak code belong to?   POST { code: "K7M2-9QXA-TR4B" }
+ * Admin only: who does a leak code belong to?   POST { code: "K7M2-9QXA-TR4B" }   (or codes: [ ...readings ] from a picture)
  *   -> { status, student: { id, name, email, phone, blocked } }
  * (Blocking itself is students.php action=block_user.)
  */
@@ -10,7 +10,16 @@ require_once __DIR__ . '/_boot.php';
 require_once __DIR__ . '/../pm_trace.php';
 pm_admin_require();
 
-$id = pm_trace_decode((string)pm_in('code', ''));
+// one code, or a list of readings (from a picture: some letters may be misread): the first one that is really ours counts
+$codes = pm_in('codes', []);
+$codes = is_array($codes) ? array_slice(array_values($codes), 0, 400) : [];
+array_unshift($codes, (string)pm_in('code', ''));
+$id = 0;
+foreach ($codes as $c) {
+    if (!is_string($c) || $c === '') continue;
+    $id = pm_trace_decode($c);
+    if ($id > 0) break;
+}
 if ($id <= 0) pm_admin_fail('This code is not one of ours. Check every letter and number.');
 
 $st = $conn->prepare('SELECT id, name, email, phone FROM users WHERE id = ? LIMIT 1');

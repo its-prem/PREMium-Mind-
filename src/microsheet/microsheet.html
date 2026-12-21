@@ -20,7 +20,7 @@
       { source: 'pm-microsheet-host', type: 'download', canDownload, lockedMessage }
       { source: 'pm-microsheet-host', type: 'getText' }          -> this page answers with { type: 'text', text, subject }
       { source: 'pm-microsheet-host', type: 'theme', dark }      (viewer) dark / light background
-      { source: 'pm-microsheet-host', type: 'trace', code }  (viewer) the student's small code, shown in the corners
+      { source: 'pm-microsheet-host', type: 'trace', code }  (viewer) the student's small code, printed in the margin of every page
       { source: 'pm-microsheet-host', type: 'watermark', text }  (viewer) the buyer's own details shown faintly over the pages
       { source: 'pm-microsheet-host', type: 'blur', on }         (viewer) blur the pages while the window is not in focus
       { source: 'pm-microsheet-host', type: 'export', format }   'docx' or 'pdf' (only works while the download is open)
@@ -835,10 +835,13 @@
     font: 700 13px/1 'Poppins', sans-serif;
     color: rgba(110, 110, 110, .2);
   }
-  /* the student's small code in the corners (kept in the printed / downloaded file too): only the admin can read it back */
-  .tr { position: fixed; inset: 0; z-index: 2001; pointer-events: none; user-select: none; -webkit-user-select: none; }
-  .tr span { position: absolute; font: 600 8px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; color: rgba(110, 110, 110, .5); }
-  body.vdark .tr span { color: rgba(190, 190, 190, .45); }
+  /* the student's small code, printed on the page itself (in the margin, like the page number): it is in the downloaded PDF too.
+     Only the admin can read it back. */
+  .page-code { position: absolute; font: 600 6.5pt/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; color: #777; user-select: none; -webkit-user-select: none; pointer-events: none; }
+  .page-code.a { left: 8mm; bottom: 2.5mm; }
+  .page-code.b { right: 8mm; top: 2.2mm; }
+  /* rows of very faint dots over the page: invisible to the eye, readable by the admin in a sharp picture of the page */
+  .page-dots { position: absolute; width: 195px; height: 4px; background-size: 100% 100%; background-repeat: no-repeat; pointer-events: none; }
   @media print {
     .wm { display: none !important; }
     body.viewer { height: auto; overflow: visible; background: #fff; }
@@ -1165,7 +1168,74 @@
       badge.textContent = "Page " + pageNo + " / " + pageTotal;
       sheet.appendChild(badge);
     }
+    putTrace(sheet);
     return sheet;
+  }
+
+  // the student's own small code, printed in the margin of every page (so it is in the downloaded PDF too)
+  var traceCode = "";
+  function putTrace(sheet) {
+    var old = sheet.querySelectorAll(".page-code, .page-dots");
+    for (var k = 0; k < old.length; k++) old[k].parentNode.removeChild(old[k]);
+    if (!traceCode) return;
+    var cls = ["a", "b"];
+    for (var j = 0; j < cls.length; j++) {
+      var el = document.createElement("div");
+      el.className = "page-code " + cls[j];
+      el.textContent = traceCode;
+      sheet.appendChild(el);
+    }
+    var url = traceDotsUrl();
+    var at = [["left:12mm", "top:2.4mm"], ["right:14mm", "bottom:1.2mm"], ["left:60mm", "top:99mm"], ["left:110mm", "top:198mm"], ["left:30mm", "top:270mm"]];
+    for (var r = 0; r < at.length; r++) {
+      var dots = document.createElement("div");
+      dots.className = "page-dots";
+      dots.style.cssText = at[r][0] + ";" + at[r][1] + ";background-image:url(" + url + ")";
+      sheet.appendChild(dots);
+    }
+  }
+
+  // the code as 60 bits (same alphabet and rules as src/lib/traceMark.js)
+  var TRACE_ALPHA = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  function traceBits() {
+    var c = String(traceCode || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+    if (c.length !== 12) return "";
+    var bits = "";
+    for (var i = 0; i < 12; i++) {
+      var p = TRACE_ALPHA.indexOf(c.charAt(i));
+      if (p < 0) return "";
+      bits += ("00000" + p.toString(2)).slice(-5);
+    }
+    return bits;
+  }
+  // the invisible mark that goes into the text: joiner + 60 x (0 = zero-width space, 1 = zero-width non-joiner) + joiner
+  function traceZw() {
+    var bits = traceBits();
+    if (!bits) return "";
+    return "\u200D" + bits.replace(/0/g, "\u200B").replace(/1/g, "\u200C") + "\u200D";
+  }
+  // one row of 65 places 3px apart: 1,1,0,1 + the 60 bits + 1; a dot = 1 (drawn 4x big, shown small)
+  var dotsUrlCache = "", dotsUrlFor = "";
+  function traceDotsUrl() {
+    if (dotsUrlFor === traceCode && dotsUrlCache) return dotsUrlCache;
+    var bits = traceBits();
+    var slots = [1, 1, 0, 1];
+    for (var i = 0; i < 60; i++) slots.push(bits.charAt(i) === "1" ? 1 : 0);
+    slots.push(1);
+    var S = 4, P = 3 * S;
+    var cv = document.createElement("canvas");
+    cv.width = 65 * P; cv.height = 4 * S;
+    var cx = cv.getContext("2d");
+    cx.fillStyle = "rgba(0,0,0,0.12)";
+    for (var k = 0; k < slots.length; k++) {
+      if (!slots[k]) continue;
+      cx.beginPath();
+      cx.arc(k * P + 1.5 * S, 2 * S, 0.75 * S, 0, Math.PI * 2);
+      cx.fill();
+    }
+    dotsUrlFor = traceCode;
+    dotsUrlCache = cv.toDataURL("image/png");
+    return dotsUrlCache;
   }
 
   function fillBoxes(items) {
@@ -1192,8 +1262,8 @@
         if (item.isSummary) cell.classList.add("cell-summary");
         cell.innerHTML =
           '<div class="cell-inner">' +
-            '<span class="q">' + escapeHtml(item.q) + " <\/span>" +
-            '<span class="a">' + formatAnswer(item.a || "") + "<\/span>" +
+            '<span class="q">' + escapeHtml(item.q) + traceZw() + " <\/span>" +
+            '<span class="a">' + formatAnswer(item.a || "") + traceZw() + "<\/span>" +
           "<\/div>";
       }
       stage.appendChild(sheet);
@@ -1849,6 +1919,7 @@
 
       for (var i = 0; i < sheets.length; i++) {
         var copy = sheets[i].cloneNode(true);
+        copy.innerHTML = copy.innerHTML.replace(/[\u200B-\u200D]/g, ""); // a font may draw a box for them
         copy.style.transform = "none";
         copy.style.margin = "0";
         copy.style.boxShadow = "none";
@@ -2070,6 +2141,7 @@
       document.body.appendChild(host);
       for (var i = 0; i < sheets.length; i++) {
         var copy = sheets[i].cloneNode(true);
+        copy.innerHTML = copy.innerHTML.replace(/[\u200B-\u200D]/g, ""); // a font may draw a box for them
         copy.style.transform = "none";
         copy.style.margin = "0";
         copy.style.boxShadow = "none";
@@ -2341,19 +2413,12 @@
     document.body.appendChild(wm);
   }
 
-  // the student's own small code, in the corners of the screen
   function setTrace(code) {
-    var old = document.getElementById("tr");
-    if (old) old.parentNode.removeChild(old);
-    if (!code) return;
-    var tr = document.createElement("div");
-    tr.id = "tr";
-    tr.className = "tr";
-    var at = ["right:6px;bottom:5px", "left:6px;bottom:5px", "left:46%;bottom:5px", "right:6px;top:46%"];
-    var html = "";
-    for (var i = 0; i < at.length; i++) html += '<span style="' + at[i] + '">' + escapeHtml(code) + "<\/span>";
-    tr.innerHTML = html;
-    document.body.appendChild(tr);
+    traceCode = String(code || "");
+    // the text carries the invisible mark too: draw the boxes again
+    if (lastItems && lastItems.length) fillBoxes(lastItems);
+    var sheets = document.querySelectorAll(".sheet");
+    for (var i = 0; i < sheets.length; i++) putTrace(sheets[i]);
   }
 
   window.addEventListener("message", function (ev) {

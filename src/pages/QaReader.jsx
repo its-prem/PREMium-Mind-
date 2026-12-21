@@ -10,6 +10,7 @@ import { SITE_API } from '../lib/api';
 import { DEFAULT_MICRO_TNC } from '../lib/defaultTerms';
 import { downloadState, formatWhen } from '../lib/downloadMode';
 import { parseQuestions, splitLine } from '../lib/qaParse';
+import { zwEncode } from '../lib/traceMark';
 import { getPdfSession } from '../lib/session';
 import { goBack } from '../lib/goBack';
 import { openWatch } from '../lib/watchLink';
@@ -73,7 +74,7 @@ export default function QaReader() {
         setState({ status: 'error', code: data.code || '', message: data.message || 'Could not open this page.' });
         return;
       }
-      setState({ status: 'ready', title: data.title, text: data.text, pdf: data.pdf || '', micro: data.micro });
+      setState({ status: 'ready', title: data.title, text: data.text, pdf: data.pdf || '', micro: data.micro, trace: data.trace || '' });
     } catch {
       setState({ status: 'error', message: 'Could not reach the server. Check your internet and try again.' });
     }
@@ -84,6 +85,7 @@ export default function QaReader() {
     load();
   }, [load]);
 
+  const zw = useMemo(() => zwEncode(state.trace), [state.trace]); // invisible mark of the student, goes along when the text is copied
   const questions = useMemo(() => (state.status === 'ready' ? parseQuestions(state.text) : []), [state]);
 
   // highlight the chip of the question that is on screen: the last card whose top has passed the header
@@ -294,7 +296,7 @@ export default function QaReader() {
           <article key={i} id={`q-${i + 1}`} className="qa-card">
             <div className="qa-q">
               {q.label && <span className="qa-no">{q.label}</span>}
-              <h2>{q.title}</h2>
+              <h2>{q.title}{zw}</h2>
             </div>
             <div className="qa-a">
               {q.lines.map((line, j) => {
@@ -305,6 +307,7 @@ export default function QaReader() {
                     <span>
                       {p.head && <strong>{p.head} </strong>}
                       {p.body}
+                      {zw}
                     </span>
                   </p>
                 );

@@ -7,7 +7,7 @@
  *                   Without it the full tool is shown (the admin Microsheet dashboard).
  *   dark            viewer background: dark / light
  *   watermark       the buyer's own details, shown faintly over the pages (viewer)
- *   trace           the buyer's small code in the corners of the screen (viewer)
+ *   trace           the buyer's small code printed in the margin of every page (viewer)
  *   blurred         blur the pages (viewer), for example while the window is not in focus
  *
  *   ref.current.requestText()        -> { text, subject }: what is in the tool's text box right now
