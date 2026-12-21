@@ -26,5 +26,6 @@ export const TABS = [
   { id: 'errors', desc: 'See what broke for visitors and check that the server is answering', label: 'Error report', icon: 'bolt', component: lazy(() => import('./tabs/Errors.jsx')) },
   { id: 'maintenance', desc: 'Close the website for everyone while you update it', label: 'Maintenance', icon: 'tools', component: lazy(() => import('./tabs/Maintenance.jsx')) },
   { id: 'd2d-pyq', desc: 'Open every D2D PYQ year for a student by Gmail', label: 'D2D PYQ Access', icon: 'lock', component: lazy(() => import('./tabs/D2dAccess.jsx')) },
+  { id: 'teaching', desc: 'Open a PDF or PowerPoint and show it page by page in class', label: 'Teaching', icon: 'book', component: lazy(() => import('./tabs/Teaching.jsx')) },
   { id: 'guide', desc: 'Notes and help', label: 'Guide', icon: 'book', component: lazy(() => import('./tabs/Dashboard.jsx')) },
 ];

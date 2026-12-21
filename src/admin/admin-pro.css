@@ -1917,3 +1917,47 @@ html[data-adm-theme='dark'] .adm-sm-hero.is-blocked { background: rgba(220, 38, 
   .adm-sm-hero { flex-wrap: wrap; }
   .adm-sm-hero .adm-x-foot-actions { margin-left: auto; }
 }
+
+/* ---------- Teaching: a PDF shown page by page ---------- */
+.tch-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 20px; text-align: center; border-style: dashed; }
+.tch-empty h3, .tch-empty p { margin: 0; }
+.tch-error { color: #dc2626; font-weight: 600; }
+.tch-pick { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; position: relative; }
+.tch-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.tch { display: flex; flex-direction: column; height: calc(100vh - 190px); height: calc(100dvh - 190px); min-height: 420px; border: 1px solid var(--a-line); border-radius: 15px; overflow: hidden; background: var(--a-card); }
+.tch.is-full { position: fixed; inset: 0; z-index: 2000; height: 100vh; height: 100dvh; border: 0; border-radius: 0; }
+/* the tab's entry animation would trap the fixed full-screen box inside it */
+.adm-tab-enter:has(.tch.is-full) { animation: none; }
+.tch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 9px 12px; border-bottom: 1px solid var(--a-line); }
+.tch-name { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 0.85rem; }
+.tch-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tch-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 38px; border: 1px solid var(--a-line); border-radius: 10px; background: var(--a-card); color: inherit; font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.tch-btn:hover:not(:disabled) { border-color: var(--a-line-strong); }
+.tch-btn:disabled { opacity: 0.35; cursor: default; }
+.tch-wide { padding: 0 14px; font-size: 0.82rem; }
+.tch-flip { transform: scaleX(-1); }
+.tch-page { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.85rem; font-weight: 700; }
+.tch-page input { width: 52px; height: 38px; text-align: center; border: 1px solid var(--a-line); border-radius: 10px; background: var(--a-card); color: inherit; font: inherit; }
+.tch-zoom { min-width: 44px; text-align: center; font-size: 0.78rem; font-weight: 700; color: var(--a-muted); }
+.tch-stage { flex: 1; min-height: 0; display: flex; overflow: hidden; background: #27272a; touch-action: pan-y; }
+.tch-stage.is-zoomed { overflow: auto; touch-action: auto; }
+.tch-stage canvas { display: block; flex-shrink: 0; margin: auto; background: #ffffff; }
+@media (max-width: 640px) {
+  .tch:not(.is-full) { height: calc(100vh - 240px); height: calc(100dvh - 240px); min-height: 320px; }
+  .tch-bar { padding: 8px; gap: 6px; justify-content: center; }
+  .tch-name { flex-basis: 100%; text-align: center; }
+  .tch-btn { min-width: 34px; height: 34px; }
+  .tch-page input { width: 44px; height: 34px; }
+  .tch-zoom { display: none; }
+  .tch-bar .tch-pick { height: 34px; padding: 0 12px; font-size: 0.8rem; }
+}
+/* full screen: the page alone on black; the buttons float over it and hide when nothing moves */
+.tch.is-full { background: #000000; }
+.tch.is-full .tch-stage { background: #000000; }
+.tch.is-full .tch-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; background: var(--a-card); border-top: 1px solid var(--a-line); border-bottom: 0; transition: opacity 0.25s; }
+.tch.is-full.is-idle { cursor: none; }
+.tch.is-full.is-idle .tch-bar { opacity: 0; pointer-events: none; }
+/* a PowerPoint slide: the site's own text styles must not leak into it */
+.tch-slide { position: relative; flex-shrink: 0; margin: auto; overflow: hidden; background: #ffffff; color: #000000; text-align: left; line-height: normal; letter-spacing: normal; font-family: Calibri, Carlito, Arial, sans-serif; font-synthesis: style weight; }
+.tch-slide > div { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.tch-slide img { max-width: none; }

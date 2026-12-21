@@ -12,6 +12,7 @@
     "security:unit": "node scripts/unit-security.mjs"
   },
   "dependencies": {
+    "pptx-preview": "^1.0.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.6"
