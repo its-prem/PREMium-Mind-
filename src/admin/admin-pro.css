@@ -1270,3 +1270,7 @@ button.adm-x-tile {
 .adm-vl-chrow .adm-input { flex: 1; min-width: 0; }
 .adm-vl-chsel { max-width: 260px; }
 .adm-vp-warn { margin: 0; padding: 10px 14px; border: 1px solid #f59e0b; border-radius: 12px; background: rgba(245, 158, 11, 0.12); font-weight: 600; }
+.adm-vr-add { flex: 1; min-width: 200px; }
+.adm-vr-mode { flex: none; }
+.adm-vl-text { display: grid; gap: 8px; }
+.adm-vl-text .adm-textarea { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; line-height: 1.5; white-space: pre; overflow-x: auto; }

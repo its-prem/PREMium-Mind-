@@ -227,6 +227,14 @@ if ($action === 'save_video') {
     pm_admin_ok(['count' => count($lectures)]);
 }
 
+/* ---------- Video lectures page: one PDF uploaded from the computer (a note or a book); returns its stored path ---------- */
+if ($action === 'upload_pdf') {
+    $path = pm_save_upload('pdf_file', 'pdfs', ['pdf'], 60 * 1048576);
+    if ($path === '') pm_admin_fail('Choose a PDF file.');
+    $orig = isset($_FILES['pdf_file']['name']) ? pathinfo((string)$_FILES['pdf_file']['name'], PATHINFO_FILENAME) : '';
+    pm_admin_ok(['file' => $path, 'name' => $orig]);
+}
+
 if ($action === 'qa_save') {
     $id = pm_course_id();
     pm_ensure_course_columns($conn);

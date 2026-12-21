@@ -9,6 +9,7 @@ import Icon from '../../Icon';
 import { youtubeId } from '../../../lib/youtube';
 import { adminPost } from '../../api';
 import { ChapterBar, ChapterSelect, useChapters } from './ChapterTools';
+import TextListView from './TextListView';
 import '../../admin-pro.css';
 
 // the server stores { title, id }: the form works with { title, url }
@@ -29,8 +30,7 @@ export const checkRows = (rows) => {
 
 export default function VideoLecturesEditor({ lectures, onChange, toast }) {
   const rows = toRows(lectures);
-  const [bulk, setBulk] = useState('');
-  const [bulkOpen, setBulkOpen] = useState(false);
+  const [mode, setMode] = useState('list'); // list | text
   const [listUrl, setListUrl] = useState('');
   const [fetching, setFetching] = useState(false);
   const ch = useChapters(rows, onChange, toast);
@@ -68,29 +68,22 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
   };
   const add = () => onChange([...rows, { title: '', url: '', chapter: newChapter }]);
 
-  // many at once: one lecture on each line, "Title | link" (or only the link: the title is then "Lecture 5")
-  const addBulk = () => {
-    const out = [];
-    let bad = 0;
-    bulk
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .forEach((line) => {
-        const cut = line.lastIndexOf('|');
-        const title = cut >= 0 ? line.slice(0, cut).trim() : '';
-        const link = cut >= 0 ? line.slice(cut + 1).trim() : line;
-        if (!youtubeId(link)) {
-          bad += 1;
-          return;
-        }
-        out.push({ title: title || `Lecture ${rows.length + out.length + 1}`, url: link, chapter: newChapter });
+  // the text form: Title | YouTube link | Chapter  (one lecture on each line; a line with only a link gets the title "Lecture N")
+  const toLine = (r) => [r.title.trim(), r.url.trim(), r.chapter.trim()].filter((x, i) => i < 2 || x).join(' | ').replace(/ \| $/, '');
+  const fromLines = (lines) =>
+    lines.map((line, n) => {
+      const parts = line.split('|').map((p) => p.trim());
+      let k = -1;
+      parts.forEach((p, i) => {
+        if (/^(https?:\/\/|(www\.|m\.)?(youtube\.com|youtu\.be)\/)\S+$/i.test(p)) k = i;
       });
-    if (!out.length) return toast('No valid YouTube link found. Write one lecture on each line: Title | link', 'error');
-    onChange([...rows, ...out]);
-    setBulk('');
-    setBulkOpen(false);
-    toast(`${out.length} lecture(s) added${bad ? `, ${bad} line(s) skipped (not a YouTube link)` : ''}.`);
+      if (k < 0) return { title: parts.join(' | '), url: '', chapter: '' };
+      return { title: parts.slice(0, k).join(' | ') || `Lecture ${n + 1}`, url: parts[k], chapter: parts[k + 1] || '' };
+    });
+  const textRows = visible.map(({ r }) => r);
+  const changeText = (parsed) => {
+    const keepAll = rows.filter((r, i) => !visible.some((v) => v.i === i));
+    onChange([...keepAll, ...parsed.map((r) => (r.chapter || !newChapter ? r : { ...r, chapter: newChapter }))]);
   };
 
   return (
@@ -114,6 +107,30 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
         </button>
       </div>
       <ChapterBar ch={ch} />
+      <div className="adm-vl-actions">
+        <button type="button" className="adm-btn" onClick={() => { setMode('list'); add(); }}>
+          <Icon name="plus" size={16} /> Add lecture
+        </button>
+        <div className="adm-vp-tabs adm-vr-mode" role="tablist" aria-label="View">
+          <button type="button" role="tab" aria-selected={mode === 'list'} className={`adm-vp-tab${mode === 'list' ? ' is-on' : ''}`} onClick={() => setMode('list')}>
+            List
+          </button>
+          <button type="button" role="tab" aria-selected={mode === 'text'} className={`adm-vp-tab${mode === 'text' ? ' is-on' : ''}`} onClick={() => setMode('text')}>
+            Text (add many)
+          </button>
+        </div>
+      </div>
+      {mode === 'text' ? (
+        <TextListView
+          rows={textRows}
+          toLine={toLine}
+          fromLines={fromLines}
+          onChange={changeText}
+          placeholder={'Introduction | https://youtu.be/xxxxxxxxxxx\nLoops | https://www.youtube.com/watch?v=yyyyyyyyyyy | Chapter 2\nhttps://youtu.be/zzzzzzzzzzz'}
+          hint="One lecture on each line: Title | YouTube link | Chapter (the chapter is optional). Change a line to edit it, write a new line to add one, delete a line to remove it."
+        />
+      ) : (
+        <>
       {rows.length === 0 && <p className="adm-hint adm-vl-empty">No lecture yet. Press “Add lecture”, or paste many at once.</p>}
       {rows.length > 0 && visible.length === 0 && <p className="adm-hint adm-vl-empty">No lecture in this chapter yet. Press “Add lecture”, or choose this chapter in a lecture's list.</p>}
       {visible.map(({ r, i }) => {
@@ -150,29 +167,7 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
         );
       })}
 
-      <div className="adm-vl-actions">
-        <button type="button" className="adm-btn" onClick={add}>
-          <Icon name="plus" size={16} /> Add lecture
-        </button>
-        <button type="button" className="adm-btn ghost" onClick={() => setBulkOpen((o) => !o)} aria-expanded={bulkOpen}>
-          Paste many at once
-        </button>
-      </div>
-      {bulkOpen && (
-        <div className="adm-vl-bulk">
-          <textarea
-            className="adm-textarea"
-            rows={6}
-            spellCheck={false}
-            placeholder={'Introduction | https://youtu.be/xxxxxxxxxxx\nChapter 1 - Basics | https://www.youtube.com/watch?v=xxxxxxxxxxx'}
-            value={bulk}
-            onChange={(e) => setBulk(e.target.value)}
-            aria-label="Lectures, one on each line"
-          />
-          <button type="button" className="adm-btn" onClick={addBulk}>
-            Add these lectures
-          </button>
-        </div>
+        </>
       )}
       <span className="adm-hint">
         <b>{rows.length}</b> lecture(s). Students see them in this order (grouped by chapter), with the title and the video picture. Use videos that allow playing on other websites
