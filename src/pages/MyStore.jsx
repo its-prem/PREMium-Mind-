@@ -1,6 +1,6 @@
 /**
  * My Store (/my-store): the student's own PDFs and photos in folders, and a notepad.
- * Everything stays on this phone (see lib/myStore.js); PDFs open inside the app.
+ * Everything stays on this device (see lib/myStore.js); PDFs open inside the app.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -177,7 +177,7 @@ export default function MyStore() {
     try {
       const blob = await getBlob(it.id);
       if (!blob) {
-        flash('This file could not be found on the phone.', true);
+        flash('This file could not be found on the device.', true);
         return;
       }
       if (isPdf(it)) setViewPdf({ blob: blob.type ? blob : new Blob([blob], { type: 'application/pdf' }), name: it.name });
@@ -227,7 +227,7 @@ export default function MyStore() {
         </button>
         <div>
           <h1>My Store</h1>
-          <p>Your own files, saved on this phone</p>
+          <p>Your own files, saved on this device</p>
         </div>
         <img className="tl-logo" src="/small-logo.png" alt="" />
       </header>
@@ -235,10 +235,10 @@ export default function MyStore() {
       <main className="tl-wrap mys-wrap">
         {!email && (
           <p className="mys-note">
-            You are not logged in. Files you save now stay on this phone, but log in so they are kept under your account.
+            You are not logged in. Files you save now stay on this device, but log in so they are kept under your account.
           </p>
         )}
-        {!supported && <p className="mys-note is-bad">This phone does not allow saving files in the app. My Store cannot be used here.</p>}
+        {!supported && <p className="mys-note is-bad">This browser does not allow saving files here. My Store cannot be used.</p>}
 
         <div className="mys-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'files'} className={tab === 'files' ? 'on' : ''} onClick={() => setTab('files')}>
@@ -301,7 +301,7 @@ export default function MyStore() {
                 ))}
               </ul>
             )}
-            <p className="mys-foot">{fmtSize(used)} used on this phone. Files are never sent to anyone.</p>
+            <p className="mys-foot">{fmtSize(used)} used on this device. Files are never sent to anyone.</p>
           </>
         )}
 
@@ -316,7 +316,7 @@ export default function MyStore() {
               <div className="mys-empty-card">
                 <ion-icon name="create-outline"></ion-icon>
                 <b>No notes yet</b>
-                <span>Write anything you want to remember. It is saved on this phone as you type.</span>
+                <span>Write anything you want to remember. It is saved on this device as you type.</span>
               </div>
             ) : (
               <ul className="mys-list">
@@ -394,7 +394,7 @@ export default function MyStore() {
         <Sheet title="Delete this?" onClose={() => setSheet(null)}>
           <p className="mys-sure">
             <b>{sheet.item.name}</b>
-            {sheet.item.type === 'folder' ? ' and everything inside it' : ''} will be removed from this phone for good.
+            {sheet.item.type === 'folder' ? ' and everything inside it' : ''} will be removed from this device for good.
           </p>
           <div className="mys-form">
             <button type="button" className="tl-btn is-ghost" onClick={() => setSheet(null)}>
@@ -494,7 +494,7 @@ function NoteEditor({ note, onClose, onDelete }) {
         </button>
         <div>
           <h1>Notepad</h1>
-          <p>{state === 'saving' ? 'Saving…' : state === 'error' ? 'Could not save. The phone may be out of space.' : 'Saved on this phone'}</p>
+          <p>{state === 'saving' ? 'Saving…' : state === 'error' ? 'Could not save. The device may be out of space.' : 'Saved on this device'}</p>
         </div>
         <button type="button" className="mys-dots" aria-label="Delete this note" onClick={() => setConfirmDelete(true)}>
           <ion-icon name="trash-outline"></ion-icon>
@@ -506,7 +506,7 @@ function NoteEditor({ note, onClose, onDelete }) {
       </main>
       {confirmDelete && (
         <Sheet title="Delete this note?" onClose={() => setConfirmDelete(false)}>
-          <p className="mys-sure">It will be removed from this phone for good.</p>
+          <p className="mys-sure">It will be removed from this device for good.</p>
           <div className="mys-form">
             <button type="button" className="tl-btn is-ghost" onClick={() => setConfirmDelete(false)}>
               Keep it

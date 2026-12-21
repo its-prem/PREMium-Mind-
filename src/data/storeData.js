@@ -94,12 +94,11 @@ export const CATEGORIES = [
     id: 'my-store',
     title: 'My Store',
     icon: 'folder-outline',
-    desc: 'Your own PDFs, photos, folders and notes, kept on this phone',
+    desc: 'Your own PDFs, photos, folders and notes, kept on this device',
     kind: 'link',
     to: '/my-store',
-    badge: 'On your phone',
+    badge: 'On your device',
     tint: '#2dd4bf',
-    appOnly: true, // shown in the Android app only (Store.jsx)
   },
 ];
 

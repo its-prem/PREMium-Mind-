@@ -4,7 +4,6 @@ import CatAvatar from './CatAvatar';
 import { useAvatar } from '../lib/avatar';
 import { useSiteTheme } from '../lib/siteTheme';
 import { useIsAdmin } from '../lib/adminCheck';
-import { isNativeApp } from '../lib/session';
 import './Sidebar.css';
 
 const STORE_CATEGORIES = [
@@ -341,28 +340,26 @@ export default function Sidebar({
               </a>
             </li>
 
-            {isNativeApp() && (
-              <li className="pm-sb-row" style={{ '--delay': '0.16s' }}>
-                <a
-                  href="/my-store"
-                  className="pm-sb-nav-btn"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (onClose) onClose();
-                    if (onNavigate) onNavigate('/my-store');
-                  }}
-                >
-                  <span className="pm-sb-icon-circle">
-                    <ion-icon name="folder-outline"></ion-icon>
-                  </span>
-                  <span className="pm-sb-nav-text">My Store</span>
-                  <ion-icon
-                    name="chevron-forward-outline"
-                    className="pm-sb-arrow-right"
-                  ></ion-icon>
-                </a>
-              </li>
-            )}
+            <li className="pm-sb-row" style={{ '--delay': '0.16s' }}>
+              <a
+                href="/my-store"
+                className="pm-sb-nav-btn"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (onClose) onClose();
+                  if (onNavigate) onNavigate('/my-store');
+                }}
+              >
+                <span className="pm-sb-icon-circle">
+                  <ion-icon name="folder-outline"></ion-icon>
+                </span>
+                <span className="pm-sb-nav-text">My Store</span>
+                <ion-icon
+                  name="chevron-forward-outline"
+                  className="pm-sb-arrow-right"
+                ></ion-icon>
+              </a>
+            </li>
 
             <li className="pm-sb-row" style={{ '--delay': '0.18s' }}>
               <a

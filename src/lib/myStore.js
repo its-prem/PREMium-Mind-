@@ -3,7 +3,7 @@
  * Nothing is sent to the server. It uses the browser storage (IndexedDB) of the app, so it also
  * works in older versions of the Android app (no new native part is needed).
  *
- * Each student (email) has a store of his own on the phone, so two accounts on one phone do not see each other's files.
+ * Each student (email) has a store of his own on the device, so two accounts on one phone do not see each other's files.
  *
  * Items: { id, type: 'folder' | 'file' | 'note', parent: 'root' | folderId, name, mime, size, created, updated, text }
  * The file bytes are kept in a second table (blobs) so a list of items stays light.
@@ -57,11 +57,11 @@ async function withTx(stores, mode, fn) {
     };
     tx.onabort = () => {
       db.close();
-      reject(tx.error || new Error('Could not save. The phone may be out of space.'));
+      reject(tx.error || new Error('Could not save. The device may be out of space.'));
     };
     tx.onerror = () => {
       db.close();
-      reject(tx.error || new Error('Could not save. The phone may be out of space.'));
+      reject(tx.error || new Error('Could not save. The device may be out of space.'));
     };
   });
 }
