@@ -41,6 +41,11 @@ export default function LecturePlayer({ videoId, autoPlay = false, onEnded }) {
   const [levels, setLevels] = useState([]);
   const [quality, setQuality] = useState('auto');
   const [full, setFull] = useState(false); // our box is in full screen
+  const [fake, setFake] = useState(false); // "full screen" made by our own page (the phone / app does not give a real one)
+  const fullRef = useRef(false);
+  const fakeRef = useRef(false);
+  fullRef.current = full;
+  fakeRef.current = fake;
   const [idle, setIdle] = useState(false); // in full screen the buttons hide after a few seconds
   const [center, setCenter] = useState(false); // the round Pause / Play button in the middle of the picture (shown by a tap)
   const [flash, setFlash] = useState(null); // { side, key } the +10 / -10 hint on the picture
@@ -154,17 +159,22 @@ export default function LecturePlayer({ videoId, autoPlay = false, onEnded }) {
   // double tap on the left / right side = -10 / +10 seconds, more quick taps on the same side keep jumping,
   // double tap in the middle = full screen, swipe up = full screen (turned to the side), swipe down = leave full screen
   const swipe = useRef({ x: 0, y: 0, done: false });
+  // the pointer in the picture's own directions: when our own full screen is turned to the side on a phone held upright,
+  // the picture's right is the screen's down and its up is the screen's right
+  const turned = () => fakeRef.current && window.matchMedia && window.matchMedia('(orientation: portrait)').matches;
+  const local = (x, y) => (turned() ? { x: y, y: -x } : { x, y });
   const onPictureDown = (e) => {
-    swipe.current = { x: e.clientX, y: e.clientY, done: false };
+    swipe.current = { ...local(e.clientX, e.clientY), done: false };
   };
   const onPictureUp = (e) => {
-    const dy = e.clientY - swipe.current.y;
-    const dx = e.clientX - swipe.current.x;
+    const p = local(e.clientX, e.clientY);
+    const dy = p.y - swipe.current.y;
+    const dx = p.x - swipe.current.x;
     if (Math.abs(dy) < 50 || Math.abs(dy) < Math.abs(dx) * 1.5) return;
     swipe.current.done = true; // the click that follows this swipe is not a tap
     clearTimeout(tap.current.timer);
     tap.current.at = 0;
-    const isFull = document.fullscreenElement === stage.current;
+    const isFull = fullRef.current;
     if (dy < 0 && !isFull) fullscreen();
     if (dy > 0 && isFull) fullscreen();
   };
@@ -176,7 +186,7 @@ export default function LecturePlayer({ videoId, autoPlay = false, onEnded }) {
       return;
     }
     const r = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
+    const x = turned() ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
     const side = x < 0.35 ? -1 : x > 0.65 ? 1 : 0;
     const t = tap.current;
     const now = Date.now();
@@ -211,21 +221,55 @@ export default function LecturePlayer({ videoId, autoPlay = false, onEnded }) {
       else p.mute();
       setMuted(p.isMuted());
     });
+  const leaveFake = () => {
+    setFake(false);
+    setFull(false);
+    setIdle(false);
+    document.documentElement.style.overflow = '';
+  };
+  const enterFake = () => {
+    setFake(true);
+    setFull(true);
+    setIdle(false);
+    document.documentElement.style.overflow = 'hidden';
+  };
   const fullscreen = () => {
     const el = stage.current;
     if (!el) return;
+    if (fakeRef.current) {
+      leaveFake();
+      return;
+    }
     if (document.fullscreenElement) {
       document.exitFullscreen();
       return;
     }
-    const open = el.requestFullscreen ? el.requestFullscreen() : null;
-    // a phone is turned to the side for a video
-    if (open && open.then && window.screen.orientation && window.screen.orientation.lock) {
-      open.then(() => window.screen.orientation.lock('landscape')).catch(() => {});
+    // the real full screen where the browser gives one (a phone is turned to the side for a video); where it does not
+    // (many app WebViews, iPhone) our page fills the screen itself
+    let open = null;
+    try {
+      open = el.requestFullscreen ? el.requestFullscreen() : null;
+    } catch {
+      open = null;
     }
+    if (!open || !open.then) {
+      enterFake();
+      return;
+    }
+    open
+      .then(() => {
+        if (window.screen.orientation && window.screen.orientation.lock) window.screen.orientation.lock('landscape').catch(() => {});
+      })
+      .catch(() => {
+        if (!document.fullscreenElement) enterFake();
+      });
+    setTimeout(() => {
+      if (!document.fullscreenElement && !fakeRef.current && !fullRef.current) enterFake(); // it said yes but nothing happened
+    }, 500);
   };
   useEffect(() => {
     const on = () => {
+      if (fakeRef.current) return;
       const f = document.fullscreenElement === stage.current;
       setFull(f);
       setIdle(false);
@@ -237,8 +281,16 @@ export default function LecturePlayer({ videoId, autoPlay = false, onEnded }) {
         }
       }
     };
+    const key = (e) => {
+      if (e.key === 'Escape' && fakeRef.current) leaveFake();
+    };
     document.addEventListener('fullscreenchange', on);
-    return () => document.removeEventListener('fullscreenchange', on);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('fullscreenchange', on);
+      document.removeEventListener('keydown', key);
+      document.documentElement.style.overflow = '';
+    };
   }, []);
   // in full screen the buttons fade out 3 seconds after the last touch while the video plays
   // the middle button stays while the video is paused; while it plays it hides 3 seconds after the last tap
@@ -270,7 +322,7 @@ export default function LecturePlayer({ videoId, autoPlay = false, onEnded }) {
   const shown = seeking ?? now;
 
   return (
-    <div className={`vp-stage${full ? ' is-full' : ''}${full && idle ? ' is-idle' : ''}`} ref={stage} onPointerMove={poke} onPointerDown={poke}>
+    <div className={`vp-stage${full ? ' is-full' : ''}${fake ? ' is-fake' : ''}${full && idle ? ' is-idle' : ''}`} ref={stage} onPointerMove={poke} onPointerDown={poke}>
       <div className="vp-screen">
         <div className="vp-frame" ref={holder} />
         {/* our own layer on the picture: taps and double taps (see onPicture); the host's right-click menu is not offered */}

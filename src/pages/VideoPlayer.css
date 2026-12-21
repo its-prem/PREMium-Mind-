@@ -16,10 +16,15 @@
 .vp-error { background: rgba(0, 0, 0, 0.85); color: #fecaca; }
 /* full screen: the picture is as large as the screen allows at 16:9 (so the cut edges stay outside); the buttons lie on its bottom
    and fade out after a few seconds */
-.vp-stage:fullscreen { --vp-crop: 80px; display: grid; place-items: center; width: 100vw; height: 100vh; height: 100dvh; margin: 0; border-radius: 0; background: #000000; }
-.vp-stage:fullscreen .vp-screen, .vp-stage:fullscreen .vp-bar { border-radius: 0; }
-.vp-stage:fullscreen .vp-screen { width: min(100vw, calc(100dvh * 16 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); aspect-ratio: auto; }
-.vp-stage:fullscreen .vp-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding-bottom: max(14px, env(safe-area-inset-bottom)); background: linear-gradient(0deg, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0)); transition: opacity 0.25s; }
+.vp-stage:fullscreen, .vp-stage.is-full { --vp-crop: 80px; --fw: 100vw; --fh: 100vh; --fh: 100dvh; display: grid; place-items: center; width: var(--fw); height: var(--fh); margin: 0; border-radius: 0; background: #000000; }
+.vp-stage.is-fake { position: fixed; inset: 0; z-index: 2147483000; }
+/* our own full screen on a phone held upright: the box is turned to the side, so the picture is as large as the screen allows */
+@media (orientation: portrait) {
+  .vp-stage.is-fake { --fw: 100dvh; --fh: 100vw; inset: auto; top: 0; left: 100vw; transform-origin: top left; transform: rotate(90deg); }
+}
+.vp-stage:fullscreen .vp-screen, .vp-stage:fullscreen .vp-bar, .vp-stage.is-full .vp-screen, .vp-stage.is-full .vp-bar { border-radius: 0; }
+.vp-stage:fullscreen .vp-screen, .vp-stage.is-full .vp-screen { width: min(var(--fw), calc(var(--fh) * 16 / 9)); height: min(var(--fh), calc(var(--fw) * 9 / 16)); aspect-ratio: auto; max-height: none; }
+.vp-stage:fullscreen .vp-bar, .vp-stage.is-full .vp-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding-bottom: max(14px, env(safe-area-inset-bottom)); background: linear-gradient(0deg, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0)); transition: opacity 0.25s; }
 .vp-stage.is-idle .vp-bar { opacity: 0; pointer-events: none; }
 .vp-stage.is-idle .vp-hit { cursor: none; }
 
@@ -101,7 +106,7 @@
 }
 /* a phone held sideways (not in full screen): the picture must not push the buttons out of sight */
 @media (max-height: 480px) and (orientation: landscape) {
-  .vp-stage:not(:fullscreen) .vp-screen { max-height: 60vh; margin: 0 auto; }
+  .vp-stage:not(:fullscreen):not(.is-full) .vp-screen { max-height: 60vh; margin: 0 auto; }
 }
 
 /* the round Pause / Play button in the middle of the picture: a tap on the picture shows it, it fades out after 3 seconds
