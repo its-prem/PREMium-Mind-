@@ -6,6 +6,8 @@ import { ImageViewer, Modal, Switch, useUi } from '../../ui';
 import { CATEGORIES, FIELDS, FLAGS, SECTIONS, emptyCourse, normalizeCategory } from './fields';
 import QaFormatHelp from './QaFormatHelp';
 import QaAddOne from './QaAddOne';
+import VideoLecturesEditor, { checkRows, toRows } from './VideoLecturesEditor';
+import VideoResourcesEditor, { checkResources } from './VideoResourcesEditor';
 
 // how many questions the text has (a new one starts with Q.1, Q.2 …)
 const countQuestions = (t) => (String(t || '').match(/^\s*(Q\.?\s*\d+|Question\s*\d+)/gim) || []).length;
@@ -32,6 +34,7 @@ export default function CourseForm({ course, options, allCourses = [], onClose, 
   });
   const [imageFile, setImageFile] = useState(null);
   const [pdfFile, setPdfFile] = useState(null);
+  const [driveLink, setDriveLink] = useState(''); // a Google Drive link of the PDF (the server copies it when saved)
   const [saving, setSaving] = useState(false);
   const [viewer, setViewer] = useState(null); // picture shown big
   const [imgUrl, setImgUrl] = useState(''); // preview of the picture picked now
@@ -83,6 +86,7 @@ export default function CourseForm({ course, options, allCourses = [], onClose, 
   const dlMode = modeOf('allow_download', 'download_at');
   const microDlMode = modeOf('micro_allow_download', 'micro_download_at');
   const isImportant = v.category === 'important';
+  const isVideos = v.category === 'videos';
 
   // "Copy from existing card": fills the whole form from another product (new product only)
   const copyFrom = (id) => {
@@ -108,6 +112,24 @@ export default function CourseForm({ course, options, allCourses = [], onClose, 
     try {
       const fd = new FormData();
       fd.append('action', 'save');
+      if (isVideos) {
+        const rows = toRows(v.video_lectures);
+        const problem = checkRows(rows);
+        if (problem) {
+          setSaving(false);
+          toast(problem, 'error');
+          return;
+        }
+        const res = Array.isArray(v.video_resources) ? v.video_resources : [];
+        const resProblem = checkResources(res);
+        if (resProblem) {
+          setSaving(false);
+          toast(resProblem, 'error');
+          return;
+        }
+        fd.append('video_resources', JSON.stringify(res.map((r) => ({ title: String(r.title || '').trim(), url: String(r.url || '').trim(), type: r.type === 'book' ? 'book' : 'notes' }))));
+        fd.append('video_lectures', JSON.stringify(rows.map((r) => ({ title: r.title.trim(), url: r.url.trim() }))));
+      }
       if (editing) fd.append('id', course.id);
       FIELDS.forEach((f) => fd.append(f.name, v[f.name] ?? ''));
       fd.append('download_at', dlMode === 'timed' ? toLocalInput(v.download_at) : '');
@@ -118,6 +140,7 @@ export default function CourseForm({ course, options, allCourses = [], onClose, 
       fd.append('existing_pdf', v.pdf_file || '');
       if (imageFile) fd.append('image_file', imageFile);
       if (pdfFile) fd.append('pdf_file', pdfFile);
+      else if (driveLink.trim()) fd.append('drive_pdf_link', driveLink.trim());
       await adminPost('courses.php', fd);
       toast(editing ? 'Product updated' : 'Product added');
       onSaved();
@@ -269,6 +292,11 @@ export default function CourseForm({ course, options, allCourses = [], onClose, 
     </div>
   );
 
+  // ---- Video course: the lectures ----
+  const videosBlock = <VideoLecturesEditor lectures={v.video_lectures} onChange={(rows) => set('video_lectures', rows)} toast={toast} />;
+
+  const resourcesBlock = <VideoResourcesEditor items={v.video_resources} onChange={(rows) => set('video_resources', rows)} />;
+
   // ---- Important Questions: the paid micro format ----
   const microOn = v.micro_enabled == 1 || v.micro_enabled === true;
   const microBlock = microOn && (
@@ -343,6 +371,18 @@ export default function CourseForm({ course, options, allCourses = [], onClose, 
             <input type="file" accept="application/pdf" onChange={(e) => setPdfFile(e.target.files[0] || null)} />
           </div>
           <span className="adm-hint">max 60 MB</span>
+          {!pdfFile && (
+            <>
+              <input
+                className="adm-input"
+                placeholder="Or paste a Google Drive link of the PDF"
+                value={driveLink}
+                onChange={(e) => setDriveLink(e.target.value)}
+                aria-label="Google Drive link of the PDF"
+              />
+              <span className="adm-hint">Drive: Share, “Anyone with the link”, copy the link. When you save, the PDF is copied to our server; students never see the Drive link.</span>
+            </>
+          )}
           {(v.pdf_file || pdfFile) && (
             <div className="adm-row">
               {pdfFile && (
@@ -405,6 +445,8 @@ export default function CourseForm({ course, options, allCourses = [], onClose, 
             {sec.flags && <div className="adm-flagrows">{sec.flags.map(renderFlag)}</div>}
             {sec.download && downloadControl}
             {sec.qa && qaBlock}
+            {sec.videos && videosBlock}
+            {sec.resources && resourcesBlock}
             {sec.micro && microBlock}
             {sec.files && files}
             {sec.fields && <div className="adm-form-grid">{sec.fields.map(renderField)}</div>}

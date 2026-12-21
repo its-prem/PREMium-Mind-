@@ -26,6 +26,12 @@ const STORE_CATEGORIES = [
     desc: 'Exam-focused expected Qs',
     icon: 'help-circle-outline',
   },
+  {
+    id: 'videos',
+    title: 'Video Courses',
+    desc: 'Lectures you can watch here',
+    icon: 'play-circle-outline',
+  },
 ];
 
 export default function Navbar({

@@ -23,6 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
 
 include 'db_connect.php';
 require_once __DIR__ . '/pm_session_token.php';
+require_once __DIR__ . '/pm_video.php';
 
 // --- verified identity (signed token) ---
 $token = '';
@@ -86,6 +87,9 @@ if ($result) {
         // The public list just says whether the product has text.
         $row['has_qa'] = (isset($row['qa_text']) && trim((string)$row['qa_text']) !== '') ? 1 : 0;
         unset($row['qa_text']);
+        // Video course: the public list only says how many lectures there are; the lectures themselves are served to buyers only (video_lectures.php).
+        $row['video_count'] = count(pm_video_lectures_list($row['video_lectures'] ?? ''));
+        unset($row['video_lectures'], $row['video_resources']);
         $row['micro_enabled'] = !empty($row['micro_enabled']) ? 1 : 0;
         unset($row['micro_tnc_text']);
         // Reveal premium content locators ONLY when the caller owns the course

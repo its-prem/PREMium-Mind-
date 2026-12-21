@@ -20,6 +20,7 @@ export const CATEGORIES = [
   { id: 'important', label: 'Important Questions', icon: 'flag' },
   { id: 'projects', label: 'Projects & Reports', icon: 'tools' },
   { id: 'resume', label: 'Resume Templates', icon: 'box' },
+  { id: 'videos', label: 'Video Courses', icon: 'video' },
 ];
 export const normalizeCategory = (c) => {
   const v = String(c || '').trim().toLowerCase();
@@ -101,6 +102,8 @@ export const SECTIONS = [
   { title: 'Price', hint: 'Shown on the store card.', fields: ['price', 'old_price'] },
   { title: 'Card text', hint: 'The two short lines under the title.', fields: ['desc1', 'desc2'] },
   { title: 'Picture & PDF', hint: 'Upload the card picture and the file students read.', files: true },
+  { title: 'Video lectures', hint: 'Add the lectures of this course: a title and a YouTube link for each. The buyer sees them with their pictures and plays them on the website.', videos: true, showIf: (v) => v.category === 'videos' },
+  { title: 'Lecture notes and books', hint: 'Optional: links to notes or books (Google Drive, PDF link). The buyer sees them under the lectures.', resources: true, showIf: (v) => v.category === 'videos' },
   { title: 'Questions text', hint: 'Write or paste the questions here, instead of a PDF. The buyer reads this text on the website.', qa: true, showIf: (v) => v.category === 'important' },
   {
     title: 'Micro format (A4 boxes)',
@@ -110,7 +113,7 @@ export const SECTIONS = [
     showIf: (v) => v.category === 'important',
   },
   { title: 'Links & button', hint: 'Where the buy / preview button goes and how it looks.', fields: ['website_link', 'link', 'demo_link', 'btn_text', 'btn_type'] },
-  { title: 'Download', hint: 'When can the buyer download the PDF?', download: true, fields: ['download_msg'] },
+  { title: 'Download', hint: 'When can the buyer download the PDF?', download: true, fields: ['download_msg'], showIf: (v) => v.category !== 'videos' },
   { title: 'Behaviour', hint: 'Switch things on or off for this product.', flags: ['app_only', 'show_preview', 'grants_pyq', 'show_report_btn'] },
   { title: 'Terms & conditions', hint: 'Ask the buyer to accept terms before paying.', flags: ['show_tnc'], fields: ['tnc_text'] },
 ];
@@ -148,6 +151,8 @@ export const emptyCourse = {
   pdf_file: '',
   download_at: '',
   qa_text: '',
+  video_lectures: [],
+  video_resources: [],
   micro_price: '',
   micro_download_at: '',
   micro_download_msg: '',

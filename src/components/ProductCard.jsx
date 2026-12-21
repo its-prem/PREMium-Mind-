@@ -8,6 +8,7 @@ import './ProductCard.css';
 
 export default function ProductCard({ course, index, onPreview, onBuy, onOpen, owned = false }) {
   const isResume = course.category === 'resume';
+  const isVideos = course.category === 'videos';
   const appOnlyHere = !!course.appOnly && !isNativeApp(); // bought on the website, but it opens only in the Android app
   // built-in and HTML designs are drawn live; a dropped-in .jsx one is shown as a picture so its code is not loaded for visitors
   const free = isResume && Number(course.price) === 0; // a free template: nothing to pay
@@ -148,8 +149,8 @@ export default function ProductCard({ course, index, onPreview, onBuy, onOpen, o
                 className="pm-open-btn"
                 onClick={() => onOpen(course)}
               >
-                <ion-icon name={appOnlyHere ? 'phone-portrait-outline' : isResume ? 'create-outline' : 'book-outline'}></ion-icon>
-                <span>{appOnlyHere ? 'Open in App' : isResume ? 'Edit Template' : 'Open & Read'}</span>
+                <ion-icon name={appOnlyHere ? 'phone-portrait-outline' : isResume ? 'create-outline' : isVideos ? 'play-circle-outline' : 'book-outline'}></ion-icon>
+                <span>{appOnlyHere ? 'Open in App' : isResume ? 'Edit Template' : isVideos ? 'Watch Lectures' : 'Open & Read'}</span>
                 <span className="pm-buy-arrow">→</span>
               </button>
             ) : course.btnType === 'coming_soon' || course.btnType === 'disabled' ? (

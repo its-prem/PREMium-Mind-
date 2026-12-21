@@ -42,6 +42,15 @@ export const CATEGORIES = [
     after: 'Instant access after buying: read it in My Courses',
   },
   {
+    id: 'videos',
+    title: 'Video Courses',
+    icon: 'play-circle-outline',
+    desc: 'Video lectures with their own player',
+    kind: 'video',
+    tint: '#f87171',
+    after: 'Instant access after buying: watch the lectures in My Courses',
+  },
+  {
     id: 'syllabus',
     title: 'Diploma Syllabus',
     icon: 'school-outline',

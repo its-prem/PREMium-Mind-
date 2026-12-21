@@ -111,9 +111,11 @@ function CourseCard({ course, index, onOpen, onReport }) {
   const [imgSrc, setImgSrc] = useState(course.image || '/small-logo.png');
   const product = course._product; // something bought in the store
   const isResume = product?.category === 'resume';
+  const isVideos = product?.category === 'videos' || Number(course.video_count) > 0;
 
   let label = 'Continue Learning';
-  if (product) label = isResume ? 'Edit Template' : 'Open & Read';
+  if (isVideos) label = 'Watch Lectures';
+  else if (product) label = isResume ? 'Edit Template' : 'Open & Read';
   else if (appOnly && !inApp) label = 'Open in App';
   else if (!pickPdfPath(course) && safeWebsiteLink(course.website_link)) {
     label = 'Open';
@@ -242,6 +244,15 @@ export default function Lecture() {
 
   const openCourse = (course) => {
     const product = course._product;
+    if (product?.category === 'videos' || Number(course.video_count) > 0) {
+      // an app-only course does not open on the website at all
+      if (isAppOnlyCourse(course) && !isNativeApp()) {
+        navigate(`/app-download?from=gate&next=${encodeURIComponent(`lecture?open=${encodeURIComponent(course.id ?? '')}`)}`);
+        return;
+      }
+      navigate(`/course/${course.id ?? product.id}`); // Video course: the list of lectures
+      return;
+    }
     if (product) {
       if (product.category === 'resume') {
         navigate(`/resume-editor/${product.id}`);

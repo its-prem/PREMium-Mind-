@@ -11,6 +11,7 @@ const STORE_CATEGORIES = [
   { id: 'ebooks', label: 'E-Books', icon: 'book-outline' },
   { id: 'resume', label: 'Resume Templates', icon: 'briefcase-outline' },
   { id: 'important', label: 'Important Questions', icon: 'help-circle-outline' },
+  { id: 'videos', label: 'Video Courses', icon: 'play-circle-outline' },
 ];
 
 export default function Sidebar({

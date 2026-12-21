@@ -1,0 +1,78 @@
+/* Video course page (VideoCourse.jsx); the page frame comes from Tools.css and the player look from VideoPlayer.css */
+.vc-wrap { padding-top: 14px; }
+.vc-headtext { min-width: 0; flex: 1; }
+.vc-headtext h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-top { scroll-margin-top: 70px; }
+
+.vc-now { margin-bottom: 18px; }
+.vc-now .vp-stage { margin-top: 0; }
+.vc-nowinfo { padding: 14px 4px 0; }
+.vc-nowno { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #c81e32; }
+.vc-nowinfo h2 { margin: 4px 0 12px; font-family: 'Sora', 'Plus Jakarta Sans', sans-serif; font-size: 18px; line-height: 1.3; color: #09090b; }
+.vc-nav { display: flex; gap: 8px; }
+
+.vc-btn { display: inline-flex; align-items: center; justify-content: center; padding: 10px 18px; border: 1.5px solid #c81e32; border-radius: 12px; background: #c81e32; color: #ffffff; font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.vc-btn.ghost { background: transparent; color: #c81e32; }
+.vc-btn:disabled { opacity: 0.4; cursor: default; }
+
+.vc-resume { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 18px; padding: 14px 16px; border: 1.5px solid #c81e32; border-radius: 16px; background: #fff1f2; color: #09090b; font: inherit; text-align: left; cursor: pointer; }
+.vc-resume ion-icon { flex: none; font-size: 34px; color: #c81e32; }
+.vc-resume span { display: grid; gap: 2px; font-weight: 700; }
+.vc-resume small { overflow: hidden; font-size: 13px; font-weight: 500; color: #52525b; text-overflow: ellipsis; white-space: nowrap; }
+
+.vc-listhead { margin: 0 0 10px; font-family: 'Sora', 'Plus Jakarta Sans', sans-serif; font-size: 15px; color: #27272a; }
+.vc-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+
+.vc-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 1.5px solid #e4e4e7; border-radius: 16px; background: #ffffff; color: #09090b; font: inherit; text-align: left; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; -webkit-tap-highlight-color: transparent; }
+.vc-row:hover { border-color: #fca5a5; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06); }
+.vc-row:active { transform: scale(0.99); }
+.vc-row.is-on { border-color: #c81e32; background: #fff1f2; }
+
+.vc-thumb { position: relative; flex: none; width: 132px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: #e4e4e7; }
+.vc-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vc-play { position: absolute; right: 6px; bottom: 6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(0, 0, 0, 0.65); color: #ffffff; font-size: 14px; }
+
+.vc-text { display: grid; gap: 3px; min-width: 0; }
+.vc-no { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #71717a; }
+.vc-title { display: -webkit-box; overflow: hidden; font-size: 14.5px; font-weight: 700; line-height: 1.35; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.vc-tag { justify-self: start; padding: 2px 9px; border-radius: 999px; background: #c81e32; color: #ffffff; font-size: 11px; font-weight: 700; }
+.vc-tag.soft { background: #f4f4f5; color: #52525b; }
+
+.vc-skel { pointer-events: none; }
+.vc-skel .vc-thumb, .vc-skel .vc-lines i { background: linear-gradient(110deg, #ececee 30%, #f6f6f7 50%, #ececee 70%) 0 0 / 200% 100%; animation: vc-shimmer 1.3s linear infinite; }
+.vc-lines { display: grid; flex: 1; gap: 8px; }
+.vc-lines i { display: block; height: 12px; border-radius: 6px; }
+.vc-lines i:first-child { width: 70%; }
+.vc-lines i:last-child { width: 40%; }
+@keyframes vc-shimmer { to { background-position: -200% 0; } }
+
+.vc-msg { display: grid; justify-items: center; gap: 10px; padding: 36px 16px; border: 1.5px dashed #d4d4d8; border-radius: 18px; text-align: center; color: #52525b; }
+.vc-msg ion-icon { font-size: 40px; color: #c81e32; }
+.vc-msg p { margin: 0; font-size: 15px; }
+
+@media (max-width: 520px) {
+  .vc-wrap { padding-top: 10px; }
+  .vc-thumb { width: 112px; }
+  .vc-title { font-size: 14px; }
+  .vc-nowinfo h2 { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .vc-skel .vc-thumb, .vc-skel .vc-lines i { animation: none; } }
+
+.vc-res { margin-top: 22px; }
+.vc-reslist { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.vc-resrow { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1.5px solid #e4e4e7; border-radius: 16px; background: #ffffff; color: #09090b; text-decoration: none; transition: border-color 0.2s, box-shadow 0.2s; }
+.vc-resrow:hover { border-color: #fca5a5; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06); }
+.vc-resico { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #fff1f2; color: #c81e32; font-size: 22px; }
+.vc-resico.is-book { background: #eff6ff; color: #1d4ed8; }
+.vc-resgo { flex: none; margin-left: auto; font-size: 18px; color: #71717a; }
+
+.vc-tabs { position: sticky; top: 65px; z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 16px; padding: 8px 0; background: #f4f4f5; }
+.vc-tab { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 10px 6px; border: 1.5px solid #e4e4e7; border-radius: 14px; background: #ffffff; color: #3f3f46; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.vc-tab ion-icon { flex: none; font-size: 18px; }
+.vc-tab b { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #f4f4f5; color: #52525b; font-size: 11px; text-align: center; }
+.vc-tab.is-on { border-color: #c81e32; background: #c81e32; color: #ffffff; }
+.vc-tab.is-on b { background: rgba(255, 255, 255, 0.25); color: #ffffff; }
+.vc-res { margin-top: 0; }
+.vc-empty { margin: 0; padding: 32px 16px; border: 1.5px dashed #d4d4d8; border-radius: 16px; text-align: center; color: #71717a; font-size: 14px; }
+@media (max-width: 380px) { .vc-tab span { font-size: 12.5px; } .vc-tab ion-icon { display: none; } }
+

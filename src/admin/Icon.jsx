@@ -30,6 +30,7 @@ const PATHS = {
   bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
   block: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  video: 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
 };
 
 export default function Icon({ name, size = 18, className = '' }) {

@@ -28,6 +28,7 @@ const Profile = lazy(() => import('./pages/Profile.jsx'))
 const Tools = lazy(() => import('./pages/Tools.jsx'))
 const Help = lazy(() => import('./pages/Help.jsx'))
 const VideoPlayer = lazy(() => import('./pages/VideoPlayer.jsx'))
+const VideoCourse = lazy(() => import('./pages/VideoCourse.jsx'))
 const ErrorPage = lazy(() => import('./pages/ErrorPage.jsx'))
 const MockTests = lazy(() => import('./pages/MockTests.jsx'))
 const Syllabus = lazy(() => import('./pages/Syllabus.jsx'))
@@ -106,6 +107,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/tools" element={<Tools />} />
             <Route path="/help" element={<Help />} />
             <Route path="/video" element={<VideoPlayer />} />
+            <Route path="/course/:id" element={<VideoCourse />} />
             <Route path="/403" element={<ErrorPage code={403} />} />
             <Route path="/500" element={<ErrorPage code={500} />} />
             <Route path="/mock-tests" element={<MockTests />} />

@@ -122,8 +122,8 @@ export default function App() {
       mrp: product.oldPrice,
       showTnc: product.showTnc,
       tncText: product.tncText,
-      download: product.category === 'important' && !product.hasPdf ? undefined : { allow_download: product.allowDownload, download_at: product.downloadAt },
-      openLabel: product.appOnly && !isNativeApp() ? 'Get the app to open it' : product.category === 'resume' ? 'Open template editor' : 'Open & read now',
+      download: (product.category === 'important' && !product.hasPdf) || product.category === 'videos' ? undefined : { allow_download: product.allowDownload, download_at: product.downloadAt },
+      openLabel: product.appOnly && !isNativeApp() ? 'Get the app to open it' : product.category === 'resume' ? 'Open template editor' : product.category === 'videos' ? 'Watch the lectures' : 'Open & read now',
       doneText: product.appOnly && !isNativeApp() ? 'This product opens only in the PREMium Mind app. Install the app and log in with the same account.' : undefined,
       product,
     });
@@ -147,6 +147,10 @@ export default function App() {
     }
     if (product.category === 'resume') {
       navigate(`/resume-editor/${product.id}`);
+      return;
+    }
+    if (product.category === 'videos') {
+      navigate(`/course/${product.id}`); // Video course: the list of lectures
       return;
     }
     if (product.hasQa) {

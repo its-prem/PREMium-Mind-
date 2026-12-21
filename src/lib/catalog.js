@@ -12,7 +12,7 @@ import { setOwned } from './purchases';
  * cannot be reached or has no products yet.
  *
  * How a `courses` row becomes a product:
- *   category      notes | ebooks | resume | important | projects (report-writing counts as projects)
+ *   category      notes | ebooks | resume | important | videos | projects (report-writing counts as projects)
  *   demo_link     for resume rows:  template:modern | template:classic | template:compact
  *   pdf_file      only filled in by the server when THIS user owns the course
  *   btn_type      coming_soon / disabled  ->  shown, but cannot be bought
@@ -63,7 +63,7 @@ const safeLink = normalizeOpenLink; // see lib/openLink.js
 function rowToProduct(row) {
   const raw = String(row.category || '').trim().toLowerCase();
   let category = 'notes';
-  if (['notes', 'ebooks', 'resume', 'important'].includes(raw)) category = raw;
+  if (['notes', 'ebooks', 'resume', 'important', 'videos'].includes(raw)) category = raw;
   else if (raw === 'projects' || raw === 'report-writing') category = 'projects';
 
   const tpl = (/template:\s*([a-z0-9_-]+)/i.exec(String(row.demo_link || '')) || [])[1];
@@ -92,6 +92,7 @@ function rowToProduct(row) {
     allowDownload: Number(row.allow_download) === 1, // admin: download rule (see lib/downloadMode.js)
     downloadAt: String(row.download_at || ''),
     hasPdf: Number(row.has_pdf) === 1 || !!row.pdf_file,
+    videoCount: Number(row.video_count) || 0, // Video course: how many lectures it has (the lectures themselves are served to buyers only)
     hasQa: Number(row.has_qa) === 1, // Important Questions product with text to read (the text itself is served to buyers only)
     showTnc: Number(row.show_tnc) === 1, // admin switch: the buyer must accept the terms before paying
     tncText: String(row.tnc_text || ''),

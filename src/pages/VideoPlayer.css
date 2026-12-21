@@ -103,3 +103,10 @@
 @media (max-height: 480px) and (orientation: landscape) {
   .vp-stage:not(:fullscreen) .vp-screen { max-height: 60vh; margin: 0 auto; }
 }
+
+/* the round Pause / Play button in the middle of the picture: a tap on the picture shows it, it fades out after 3 seconds
+   while the video plays, and it stays while the video is paused */
+.vp-center { position: absolute; top: 50%; left: 50%; z-index: 3; display: grid; place-items: center; width: 64px; height: 64px; margin: -32px 0 0 -32px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #ffffff; font-size: 30px; cursor: pointer; opacity: 1; transition: opacity 0.25s; -webkit-tap-highlight-color: transparent; }
+.vp-center.is-hidden { opacity: 0; pointer-events: none; }
+.vp-center:hover { background: rgba(0, 0, 0, 0.75); }
+@media (max-width: 520px) { .vp-center { width: 58px; height: 58px; margin: -29px 0 0 -29px; font-size: 27px; } }

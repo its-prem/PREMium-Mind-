@@ -60,6 +60,10 @@ export default function PaymentReturn() {
       navigate(`/qa/${product.id}`, { replace: true });
       return;
     }
+    if (product && product.category === 'videos') {
+      navigate(`/course/${product.id}`, { replace: true });
+      return;
+    }
     if (!product) {
       navigate('/lecture', { replace: true });
       return;
