@@ -18,6 +18,7 @@ export const TABS = [
   { id: 'microsheet', desc: 'See and edit the A4-boxes micro format of Important Questions products', label: 'Microsheet', icon: 'sheet', component: lazy(() => import('./tabs/Microsheet.jsx')) },
   { id: 'micro-access', desc: 'Who has the micro format, filter by subject, switch access on or off', label: 'Micro access', icon: 'users', component: lazy(() => import('./tabs/MicroAccess.jsx')) },
   { id: 'syllabus', desc: 'Paste a subject syllabus as text and upload it to the website', label: 'Syllabus', icon: 'book', component: lazy(() => import('./tabs/Syllabus.jsx')) },
+  { id: 'leakcheck', desc: 'Found a shared Micro sheet? Type the small code from its corner to see whose it is and block that student', label: 'Leak check', icon: 'search', component: lazy(() => import('./tabs/LeakCheck.jsx')) },
   { id: 'ipblock', desc: 'Block a bad IP address from login, payments and PDFs', label: 'IP block', icon: 'lock', component: lazy(() => import('./tabs/IpBlock.jsx')) },
   { id: 'sitelook', desc: 'Change the home page photo and switch the ant and butterfly on or off', label: 'Site look', icon: 'sheet', component: lazy(() => import('./tabs/SiteLook.jsx')) },
   { id: 'notices', desc: 'Show or hide the notice board and admit card, and add your own notices', label: 'Notice board', icon: 'flag', component: lazy(() => import('./tabs/NoticeBoard.jsx')) },

@@ -59,7 +59,7 @@ Options -Indexes
 # PHP files are not for opening by hand
 # ---------------------------------------------------------------------------------------------------------------
 # 1. Helper and settings files: only other PHP files use them, so nobody may request them.
-<FilesMatch "^(db_connect|config|pm_admin_auth|pm_admin_emails|pm_cors|pm_errors|pm_firebase_verify|pm_ip_guard|pm_load_env|pm_load_secrets|pm_orders|pm_pdf_access|pm_rate_limit|pm_secrets|pm_session_token|pm_settings|pm_user_guard|pm_video|jut_lib|d2d_folders|d2d_pyq_check|ekalyan_config|jut_pdf_config|_boot)\.php$">
+<FilesMatch "^(db_connect|config|pm_admin_auth|pm_admin_emails|pm_cors|pm_errors|pm_firebase_verify|pm_ip_guard|pm_load_env|pm_load_secrets|pm_orders|pm_pdf_access|pm_rate_limit|pm_secrets|pm_session_token|pm_settings|pm_user_guard|pm_video|pm_trace|jut_lib|d2d_folders|d2d_pyq_check|ekalyan_config|jut_pdf_config|_boot)\.php$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

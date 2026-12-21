@@ -76,7 +76,7 @@ export default function MicroSheetPage() {
       }
       if (Number(data.micro?.serverTime) > 0) clockSkew.current = Number(data.micro.serverTime) - Date.now();
       setNow(Date.now() + clockSkew.current);
-      setState({ status: 'ready', title: data.title, text: data.text, micro: data.micro });
+      setState({ status: 'ready', title: data.title, text: data.text, micro: data.micro, trace: data.trace || '' });
     } catch {
       setState({ status: 'error', message: 'Could not reach the server. Check your internet and try again.' });
     }
@@ -217,7 +217,7 @@ export default function MicroSheetPage() {
       </header>
 
       <div className="ms-frame">
-        <MicroSheetFrame ref={frameRef} mode="viewer" subject={state.title} text={state.text} canDownload={canDownload} lockedMessage={lockedMessage} dark={dark} watermark={wm} blurred={away} onEvent={onFrameEvent} />
+        <MicroSheetFrame ref={frameRef} mode="viewer" subject={state.title} text={state.text} canDownload={canDownload} lockedMessage={lockedMessage} dark={dark} watermark={wm} trace={state.trace || ''} blurred={away} onEvent={onFrameEvent} />
       </div>
 
       {toast && (

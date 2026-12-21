@@ -7,6 +7,7 @@
  *                   Without it the full tool is shown (the admin Microsheet dashboard).
  *   dark            viewer background: dark / light
  *   watermark       the buyer's own details, shown faintly over the pages (viewer)
+ *   trace           the buyer's small code in the corners of the screen (viewer)
  *   blurred         blur the pages (viewer), for example while the window is not in focus
  *
  *   ref.current.requestText()        -> { text, subject }: what is in the tool's text box right now
@@ -19,7 +20,7 @@ import toolHtml from './microsheet.html?raw';
 import { saveFile } from '../lib/saveFile';
 
 const MicroSheetFrame = forwardRef(function MicroSheetFrame(
-  { subject = '', text = '', canDownload = false, lockedMessage = '', mode = 'editor', dark = false, watermark = '', blurred = false, className = '', onEvent },
+  { subject = '', text = '', canDownload = false, lockedMessage = '', mode = 'editor', dark = false, watermark = '', trace = '', blurred = false, className = '', onEvent },
   ref
 ) {
   const frameRef = useRef(null);
@@ -73,6 +74,10 @@ const MicroSheetFrame = forwardRef(function MicroSheetFrame(
     if (ready && mode === 'viewer') post({ type: 'watermark', text: watermark });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, watermark]);
+  useEffect(() => {
+    if (ready && mode === 'viewer') post({ type: 'trace', code: trace });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, trace]);
   useEffect(() => {
     if (ready && mode === 'viewer') post({ type: 'blur', on: blurred });
     // eslint-disable-next-line react-hooks/exhaustive-deps

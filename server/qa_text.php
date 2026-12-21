@@ -59,12 +59,14 @@ $pdf  = trim((string)($row['pdf_file'] ?? ''));   // the card may also have a PD
 if ($text === '') pm_qa_fail('The questions for this product are not added yet.', 404, 'no_text');
 
 $microOwned = $isAdmin || pm_user_owns_micro($conn, $email, $courseId);
+require_once __DIR__ . '/pm_trace.php';
 
 echo json_encode([
     'status' => 'success',
     'title'  => (string)($row['title'] ?? ''),
     'text'   => $text,
     'pdf'    => $pdf,
+    'trace'  => pm_trace_for_email($conn, $email),   // the small code in the corner of the Micro sheet (only the admin can read it back)
     'micro'  => [
         'enabled'       => !empty($row['micro_enabled']),
         'price'         => ($row['micro_price'] ?? null) === null ? 0 : (float)$row['micro_price'],

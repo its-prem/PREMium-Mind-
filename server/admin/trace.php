@@ -1,0 +1,31 @@
+<?php
+/**
+ * Upload to Hostinger premind/admin/ as: trace.php
+ *
+ * Admin only: who does a leak code belong to?   POST { code: "K7M2-9QXA-TR4B" }
+ *   -> { status, student: { id, name, email, phone, blocked } }
+ * (Blocking itself is students.php action=block_user.)
+ */
+require_once __DIR__ . '/_boot.php';
+require_once __DIR__ . '/../pm_trace.php';
+pm_admin_require();
+
+$id = pm_trace_decode((string)pm_in('code', ''));
+if ($id <= 0) pm_admin_fail('This code is not one of ours. Check every letter and number.');
+
+$st = $conn->prepare('SELECT id, name, email, phone FROM users WHERE id = ? LIMIT 1');
+$st->bind_param('i', $id);
+$st->execute();
+$row = $st->get_result()->fetch_assoc();
+$st->close();
+if (!$row) pm_admin_fail('This code belongs to a student who is no longer on the website.');
+
+$blocked = false;
+$st = $conn->prepare('SELECT 1 FROM pm_blocked_users WHERE email = ? LIMIT 1');
+if ($st) {
+    $st->bind_param('s', $row['email']);
+    $st->execute();
+    $blocked = (bool)$st->get_result()->fetch_row();
+    $st->close();
+}
+pm_admin_ok(['student' => ['id' => (int)$row['id'], 'name' => (string)$row['name'], 'email' => (string)$row['email'], 'phone' => (string)$row['phone'], 'blocked' => $blocked]]);

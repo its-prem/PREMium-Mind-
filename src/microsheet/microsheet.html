@@ -20,6 +20,7 @@
       { source: 'pm-microsheet-host', type: 'download', canDownload, lockedMessage }
       { source: 'pm-microsheet-host', type: 'getText' }          -> this page answers with { type: 'text', text, subject }
       { source: 'pm-microsheet-host', type: 'theme', dark }      (viewer) dark / light background
+      { source: 'pm-microsheet-host', type: 'trace', code }  (viewer) the student's small code, shown in the corners
       { source: 'pm-microsheet-host', type: 'watermark', text }  (viewer) the buyer's own details shown faintly over the pages
       { source: 'pm-microsheet-host', type: 'blur', on }         (viewer) blur the pages while the window is not in focus
       { source: 'pm-microsheet-host', type: 'export', format }   'docx' or 'pdf' (only works while the download is open)
@@ -834,6 +835,10 @@
     font: 700 13px/1 'Poppins', sans-serif;
     color: rgba(110, 110, 110, .2);
   }
+  /* the student's small code in the corners (kept in the printed / downloaded file too): only the admin can read it back */
+  .tr { position: fixed; inset: 0; z-index: 2001; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  .tr span { position: absolute; font: 600 8px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; color: rgba(110, 110, 110, .5); }
+  body.vdark .tr span { color: rgba(190, 190, 190, .45); }
   @media print {
     .wm { display: none !important; }
     body.viewer { height: auto; overflow: visible; background: #fff; }
@@ -2336,6 +2341,21 @@
     document.body.appendChild(wm);
   }
 
+  // the student's own small code, in the corners of the screen
+  function setTrace(code) {
+    var old = document.getElementById("tr");
+    if (old) old.parentNode.removeChild(old);
+    if (!code) return;
+    var tr = document.createElement("div");
+    tr.id = "tr";
+    tr.className = "tr";
+    var at = ["right:6px;bottom:5px", "left:6px;bottom:5px", "left:46%;bottom:5px", "right:6px;top:46%"];
+    var html = "";
+    for (var i = 0; i < at.length; i++) html += '<span style="' + at[i] + '">' + escapeHtml(code) + "<\/span>";
+    tr.innerHTML = html;
+    document.body.appendChild(tr);
+  }
+
   window.addEventListener("message", function (ev) {
     var d = ev.data;
     if (!d || d.source !== "pm-microsheet-host") return;
@@ -2360,6 +2380,8 @@
       document.body.classList.toggle("vdark", !!d.dark);
     } else if (d.type === "watermark") {
       setWatermark(d.text);
+    } else if (d.type === "trace") {
+      setTrace(d.code);
     } else if (d.type === "blur") {
       document.body.classList.toggle("secure-blur", !!d.on);
     } else if (d.type === "export") {
