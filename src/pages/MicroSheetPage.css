@@ -159,6 +159,8 @@
 }
 .ms-notice-card h2 {
   margin: 0 0 8px;
+  color: #09090b;
+  font-weight: 800;
   font-size: 1.15rem;
 }
 .ms-notice-card p {
