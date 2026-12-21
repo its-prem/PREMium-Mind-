@@ -1,0 +1,8 @@
+/* the public Teaching Board; it borrows the admin panel's look (admin.css) */
+.adm-app.tch-public { display: block; min-height: 100vh; min-height: 100dvh; }
+.tch-top { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--a-card); border-bottom: 1px solid var(--a-line); }
+.tch-top h1 { margin: 0; font-size: 1.05rem; line-height: 1.3; letter-spacing: normal; }
+.tch-top p { margin: 0; color: var(--a-muted); font-size: 0.78rem; }
+.tch-main { max-width: 1500px; margin: 0 auto; padding: 12px; }
+.tch-public .tch-privacy { color: var(--a-muted); font-size: 0.75rem; text-align: center; }
+.tch-public .tch:not(.is-full) { height: calc(100vh - 100px); height: calc(100dvh - 100px); }

@@ -361,6 +361,27 @@ export default function Sidebar({
               </a>
             </li>
 
+            <li className="pm-sb-row" style={{ '--delay': '0.17s' }}>
+              <a
+                href="/teaching"
+                className="pm-sb-nav-btn"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (onClose) onClose();
+                  if (onNavigate) onNavigate('/teaching');
+                }}
+              >
+                <span className="pm-sb-icon-circle">
+                  <ion-icon name="create-outline"></ion-icon>
+                </span>
+                <span className="pm-sb-nav-text">Teaching Board</span>
+                <ion-icon
+                  name="chevron-forward-outline"
+                  className="pm-sb-arrow-right"
+                ></ion-icon>
+              </a>
+            </li>
+
             <li className="pm-sb-row" style={{ '--delay': '0.18s' }}>
               <a
                 href="/app-download"
