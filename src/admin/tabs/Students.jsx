@@ -20,7 +20,7 @@ const hueOf = (s) => {
   let h = 0;
   const t = String(s.email || s.name || '');
   for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 360;
-  return h;
+  return [232, 262, 338, 172, 205, 352][h % 6]; // a small set of colours that sit well together
 };
 const passes = (s, f) =>
   f === 'all' ||

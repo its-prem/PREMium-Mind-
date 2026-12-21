@@ -1345,7 +1345,7 @@ button.adm-x-tile {
   width: 50px;
   height: 50px;
   border-radius: 16px;
-  background: linear-gradient(135deg, hsl(var(--h, 0) 70% 52%), hsl(calc(var(--h, 0) + 40) 75% 38%));
+  background: linear-gradient(135deg, hsl(var(--h, 0) 62% 56%), hsl(calc(var(--h, 0) + 24) 62% 42%));
   color: #fff;
   font-weight: 800;
   font-size: 1.08rem;
@@ -1571,29 +1571,19 @@ button.adm-x-tile {
   gap: 14px;
 }
 .adm-sm-hero {
+  --glow: 113, 113, 122;
   animation: admScIn 0.45s var(--a-ease) backwards;
   position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 16px 14px 16px 18px;
+  padding: 16px;
+  background-image: radial-gradient(120% 100px at 100% 0%, rgba(var(--glow), 0.16), transparent 70%);
   border-radius: 16px;
   background: var(--a-bg-subtle);
   border: 1px solid var(--a-line);
   overflow: hidden;
 }
-.adm-sm-hero::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: var(--a-line-strong);
-}
-.adm-sm-hero.is-ok::before { background: var(--a-ok); }
-.adm-sm-hero.is-pending::before { background: var(--a-warn); }
-.adm-sm-hero.is-blocked::before { background: var(--a-bad); }
 .adm-sm-hero.is-blocked { background: var(--a-brand-soft); border-color: var(--a-brand-border); }
 .adm-sm-av,
 .adm-sm-hero .adm-stu-av {
@@ -1601,7 +1591,7 @@ button.adm-x-tile {
   height: 58px;
   border-radius: 18px;
   font-size: 1.2rem;
-  background: linear-gradient(135deg, hsl(var(--h, 0) 70% 52%), hsl(calc(var(--h, 0) + 40) 75% 38%));
+  background: linear-gradient(135deg, hsl(var(--h, 0) 62% 56%), hsl(calc(var(--h, 0) + 24) 62% 42%));
   box-shadow: 0 6px 16px hsl(var(--h, 0) 70% 40% / 0.35);
 }
 .adm-sm-hero-main {
@@ -1754,11 +1744,11 @@ html[data-adm-theme='dark'] .adm-modal-body { background: var(--a-bg); }
   padding: 18px;
   margin-inline: -4px;
   border-radius: 26px;
-  background-color: #eef0fb;
+  background-color: #f1f0f4;
   background-image:
-    radial-gradient(420px 340px at 12% 8%, rgba(99, 102, 241, 0.42), transparent 70%),
-    radial-gradient(460px 380px at 92% 30%, rgba(236, 72, 153, 0.34), transparent 70%),
-    radial-gradient(420px 340px at 30% 78%, rgba(20, 184, 166, 0.34), transparent 70%);
+    radial-gradient(420px 340px at 10% 6%, rgba(220, 38, 38, 0.16), transparent 70%),
+    radial-gradient(460px 380px at 94% 32%, rgba(99, 102, 241, 0.2), transparent 70%),
+    radial-gradient(420px 340px at 28% 80%, rgba(100, 116, 139, 0.24), transparent 70%);
   background-size: 100% 760px;
   animation: admGlassDrift 18s ease-in-out infinite alternate;
 }
@@ -1801,7 +1791,7 @@ html[data-adm-theme='dark'] .adm-modal-body { background: var(--a-bg); }
   backdrop-filter: blur(8px);
 }
 .adm-sc-manage {
-  background: linear-gradient(135deg, rgba(24, 24, 27, 0.92), rgba(63, 63, 90, 0.92));
+  background: linear-gradient(135deg, #27272a, #09090b);
   box-shadow: 0 8px 20px rgba(24, 24, 27, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .adm-sm-hero {
@@ -1815,11 +1805,11 @@ html[data-adm-theme='dark'] .adm-modal-body { background: var(--a-bg); }
 }
 
 html[data-adm-theme='dark'] .adm-cards.adm-sc-grid {
-  background-color: #0d0d14;
+  background-color: #0e0e12;
   background-image:
-    radial-gradient(420px 340px at 12% 8%, rgba(99, 102, 241, 0.34), transparent 70%),
-    radial-gradient(460px 380px at 92% 30%, rgba(236, 72, 153, 0.26), transparent 70%),
-    radial-gradient(420px 340px at 30% 78%, rgba(20, 184, 166, 0.26), transparent 70%);
+    radial-gradient(420px 340px at 10% 6%, rgba(220, 38, 38, 0.2), transparent 70%),
+    radial-gradient(460px 380px at 94% 32%, rgba(99, 102, 241, 0.2), transparent 70%),
+    radial-gradient(420px 340px at 28% 80%, rgba(100, 116, 139, 0.2), transparent 70%);
 }
 html[data-adm-theme='dark'] .adm-cards .adm-card.adm-sc {
   background: rgba(30, 30, 44, 0.5);
@@ -1845,11 +1835,82 @@ html[data-adm-theme='dark'] .adm-cards .adm-card.adm-sc .adm-x-iconbtn {
 html[data-adm-theme='dark'] .adm-sc-stats { box-shadow: none; }
 html[data-adm-theme='dark'] .adm-sc-warn { background: rgba(217, 119, 6, 0.22); }
 html[data-adm-theme='dark'] .adm-sc-manage {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(168, 85, 247, 0.9));
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
 }
 html[data-adm-theme='dark'] .adm-sm-hero { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.14); }
 html[data-adm-theme='dark'] .adm-sm-hero.is-blocked { background: rgba(220, 38, 38, 0.16); }
 
 @media (prefers-reduced-motion: reduce) {
   .adm-cards.adm-sc-grid { animation: none; }
+}
+
+/* popup: even spacing, one box per group (the old rule that boxed the form grid is switched off here) */
+.adm-sm {
+  gap: 16px;
+}
+.adm-sm-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: admScPop 0.35s var(--a-ease) backwards;
+}
+.adm-sm-hero.is-ok { --glow: 22, 163, 74; }
+.adm-sm-hero.is-pending { --glow: 217, 119, 6; }
+.adm-sm-hero.is-blocked { --glow: 220, 38, 38; }
+.adm-modal-body .adm-sm .adm-form-grid {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  gap: 14px 16px;
+}
+.adm-sm .adm-x-minis {
+  gap: 10px;
+}
+.adm-sm .adm-x-mini {
+  padding: 14px 8px;
+  border-radius: 14px;
+}
+.adm-modal-body .adm-sm .adm-tog {
+  margin: 0;
+}
+.adm-sm-box .adm-row.end {
+  margin-top: 0;
+  padding-top: 0;
+  border: 0;
+}
+.adm-sm-box .adm-x-section {
+  padding-bottom: 2px;
+}
+.adm-sm .adm-pay-tabs {
+  margin: 0;
+}
+.adm-sm .adm-stu-list {
+  gap: 8px;
+  padding: 2px 4px 2px 0;
+}
+.adm-sm .adm-stu-course {
+  padding: 12px 14px;
+  border-radius: 14px;
+  animation: admScPop 0.4s var(--a-ease) backwards;
+}
+.adm-sm .adm-stu-danger {
+  margin-top: 2px;
+}
+.adm-sm .adm-activity {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.adm-sm .adm-activity .adm-row {
+  margin-top: 0 !important;
+}
+.adm-sm .adm-activity .adm-section-head {
+  margin-bottom: 0 !important;
+}
+@media (max-width: 520px) {
+  .adm-sm-hero { flex-wrap: wrap; }
+  .adm-sm-hero .adm-x-foot-actions { margin-left: auto; }
 }
