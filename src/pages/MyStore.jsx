@@ -15,12 +15,14 @@ import {
   folderChoices,
   getBlob,
   keepMyStore,
+  makeThumb,
   listFolder,
   listNotes,
   moveItem,
   myStoreSupported,
   renameItem,
   saveNote,
+  setThumb,
   usedBytes,
 } from '../lib/myStore';
 import PdfViewer from '../tools/PdfViewer';
@@ -131,6 +133,31 @@ export default function MyStore() {
   }, [reload]);
 
   useEffect(() => () => viewImg && URL.revokeObjectURL(viewImg.url), [viewImg]);
+
+  // files saved before pictures existed (or whose picture failed once): make them now, one by one
+  const making = useRef(new Set());
+  useEffect(() => {
+    const todo = items.filter((it) => it.type === 'file' && !it.thumb && !making.current.has(it.id));
+    if (!todo.length) return undefined;
+    let dead = false;
+    (async () => {
+      for (const it of todo) {
+        making.current.add(it.id);
+        try {
+          const blob = await getBlob(it.id); // eslint-disable-line no-await-in-loop
+          const thumb = blob ? await makeThumb(blob, it.name) : ''; // eslint-disable-line no-await-in-loop
+          await setThumb(it.id, thumb); // eslint-disable-line no-await-in-loop
+          if (dead) return;
+          setItems((cur) => cur.map((x) => (x.id === it.id ? { ...x, thumb: thumb || '-' } : x)));
+        } catch {
+          /* leave it without a picture */
+        }
+      }
+    })();
+    return () => {
+      dead = true;
+    };
+  }, [items]);
 
   const run = async (fn, okText) => {
     try {
@@ -286,8 +313,12 @@ export default function MyStore() {
                 {items.map((it, idx) => (
                   <li key={it.id} className="mys-row" style={{ '--i': Math.min(idx, 10) }}>
                     <button type="button" className="mys-main" onClick={() => open(it)}>
-                      <span className={`mys-ico ${it.type === 'folder' ? 'is-folder' : isPdf(it) ? 'is-pdf' : 'is-img'}`}>
-                        <ion-icon name={it.type === 'folder' ? 'folder-outline' : isPdf(it) ? 'document-text-outline' : 'image-outline'}></ion-icon>
+                      <span className={`mys-ico ${it.type === 'folder' ? 'is-folder' : isPdf(it) ? 'is-pdf' : 'is-img'} ${it.thumb && it.thumb !== '-' ? 'has-thumb' : ''}`}>
+                        {it.thumb && it.thumb !== '-' ? (
+                          <img src={it.thumb} alt="" loading="lazy" />
+                        ) : (
+                          <ion-icon name={it.type === 'folder' ? 'folder-outline' : isPdf(it) ? 'document-text-outline' : 'image-outline'}></ion-icon>
+                        )}
                       </span>
                       <span className="mys-text">
                         <b>{it.name}</b>

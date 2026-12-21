@@ -96,6 +96,62 @@ export async function listAll() {
   }
 }
 
+const THUMB_W = 140; // width of the small picture kept with each file
+
+/** a small picture of a photo or of the first page of a PDF (a data address of a JPEG), or '' if it cannot be made */
+export async function makeThumb(blob, name = '') {
+  try {
+    const canvas = document.createElement('canvas');
+    const isPdfFile = blob.type === 'application/pdf' || /\.pdf$/i.test(name);
+    if (isPdfFile) {
+      const { loadPdfJs } = await import('./pdfViewer');
+      const pdfjs = await loadPdfJs();
+      const doc = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+      const page = await doc.getPage(1);
+      const base = page.getViewport({ scale: 1 });
+      const view = page.getViewport({ scale: (THUMB_W * 1.5) / base.width }); // a little sharper than needed
+      canvas.width = Math.floor(view.width);
+      canvas.height = Math.floor(view.height);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: view }).promise;
+      doc.destroy?.();
+    } else {
+      const url = URL.createObjectURL(blob);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = url;
+        });
+        const scale = Math.min(1, (THUMB_W * 1.5) / img.naturalWidth);
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    return canvas.toDataURL('image/jpeg', 0.7);
+  } catch {
+    return '';
+  }
+}
+
+/** writes the small picture of a file that was saved without one */
+export async function setThumb(id, thumb) {
+  const db = await openDb();
+  try {
+    const item = await asPromise(db.transaction(ITEMS, 'readonly').objectStore(ITEMS).get(id));
+    if (!item) return;
+    await withTx(ITEMS, 'readwrite', (tx) => tx.objectStore(ITEMS).put({ ...item, thumb: thumb || '-' })); // '-' = tried, none possible
+  } finally {
+    db.close();
+  }
+}
+
 /** the folders and files inside one folder (folders first, then A to Z) */
 export async function listFolder(parent = ROOT) {
   const all = await listAll();
@@ -139,6 +195,7 @@ export async function addFile(parent, blob, name) {
     name: await freeName(parent, cleanName(name || blob.name, 'File')),
     mime: blob.type || '',
     size: blob.size || 0,
+    thumb: await makeThumb(blob, name || blob.name),
     created: Date.now(),
     updated: Date.now(),
   };
