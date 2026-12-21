@@ -2,7 +2,7 @@
  * My Store (/my-store): the student's own PDFs and photos in folders, and a notepad.
  * Everything stays on this device (see lib/myStore.js); PDFs open inside the app.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { goBackOrHome } from '../lib/goBack';
 import { getStoredEmail } from '../lib/session';
@@ -302,23 +302,69 @@ export default function MyStore() {
       setPeek((p) => (p && p.id === it.id ? { ...p, loading: false } : p));
     }
   };
+  // The item being slid follows the finger; the others glide (slowly and smoothly) into their new places.
+  const listRef = useRef(null);
+  const flipFrom = useRef(null); // where every item was just before the order changed
+  const dragRef = useRef(null); // { id, gx, gy, px, py }
+  const GLIDE = 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)';
+  const listEls = () => [...(listRef.current?.querySelectorAll('[data-mys-id]') || [])];
+  const placeDragged = () => {
+    const d = dragRef.current;
+    const el = d && listRef.current?.querySelector(`[data-mys-id="${d.id}"]`);
+    if (!el) return;
+    el.style.transition = 'none';
+    el.style.transform = '';
+    const r = el.getBoundingClientRect(); // where its slot is now
+    el.style.transform = `translate(${d.px - d.gx - r.left}px, ${d.py - d.gy - r.top}px) scale(1.04)`;
+  };
+  useLayoutEffect(() => {
+    const from = flipFrom.current;
+    if (!from) return;
+    flipFrom.current = null;
+    listEls().forEach((el) => {
+      const id = el.getAttribute('data-mys-id');
+      if (id === dragRef.current?.id) return;
+      const o = from.get(id);
+      if (!o) return;
+      el.style.transition = 'none';
+      el.style.transform = '';
+      const n = el.getBoundingClientRect();
+      const dx = o.left - n.left;
+      const dy = o.top - n.top;
+      if (!dx && !dy) return;
+      el.style.transform = `translate(${dx}px, ${dy}px)`;
+      el.getBoundingClientRect(); // makes the browser take this start position
+      el.style.transition = GLIDE;
+      el.style.transform = '';
+      window.setTimeout(() => {
+        el.style.transition = '';
+      }, 460);
+    });
+    placeDragged();
+  }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const startPress = (e, it) => {
     if (e.button !== undefined && e.button !== 0) return;
     if (e.target.closest?.('.mys-dots')) return;
     const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
     const sx = e.clientX;
     const sy = e.clientY;
+    const slot = e.currentTarget.getBoundingClientRect();
     let held = false;
     let active = false;
     let moved = false;
+    let ended = false;
     let timer = 0;
+    let lastSwap = 0;
     const stopScroll = (ev) => {
       if ((held || active) && ev.cancelable) ev.preventDefault();
+      if ((held || active) && ev.touches?.[0]) move(ev.touches[0]);
     };
     const beginDrag = () => {
       active = true;
       setPeek(null);
       setDragId(it.id);
+      dragRef.current = { id: it.id, gx: sx - slot.left, gy: sy - slot.top, px: sx, py: sy };
     };
     const onHold = () => {
       held = true;
@@ -329,7 +375,8 @@ export default function MyStore() {
       }
       showPeek(it);
     };
-    const move = (ev) => {
+    function move(ev) {
+      if (ended) return;
       if (!active) {
         const far = Math.abs(ev.clientX - sx) > 8 || Math.abs(ev.clientY - sy) > 8;
         if (!far) return;
@@ -340,30 +387,50 @@ export default function MyStore() {
         }
         beginDrag();
       }
+      dragRef.current.px = ev.clientX;
+      dragRef.current.py = ev.clientY;
+      placeDragged();
       const y = ev.clientY;
-      if (y < 90) window.scrollBy(0, -14);
-      else if (y > window.innerHeight - 70) window.scrollBy(0, 14);
+      if (y < 90) window.scrollBy(0, -12);
+      else if (y > window.innerHeight - 70) window.scrollBy(0, 12);
+      const now = Date.now();
+      if (now - lastSwap < 120) return; // let the last glide settle first
       const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.('[data-mys-id]');
       const overId = el?.getAttribute('data-mys-id');
       if (!overId || overId === it.id) return;
+      const r = el.getBoundingClientRect();
+      const fx = (ev.clientX - r.left) / r.width;
+      const fy = (ev.clientY - r.top) / r.height;
+      if (fx < 0.18 || fx > 0.82 || fy < 0.18 || fy > 0.82) return; // only when well inside the other item
       const cur = itemsRef.current;
       const from = cur.findIndex((x) => x.id === it.id);
       const to = cur.findIndex((x) => x.id === overId);
       if (from < 0 || to < 0) return;
       const next = cur.slice();
       next.splice(to, 0, next.splice(from, 1)[0]);
+      lastSwap = now;
       moved = true;
+      flipFrom.current = new Map(listEls().map((n) => [n.getAttribute('data-mys-id'), n.getBoundingClientRect()]));
       itemsRef.current = next;
       setItems(next);
-    };
+    }
     function cleanup() {
       window.clearTimeout(timer);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
+      window.removeEventListener('pointercancel', onCancel);
       window.removeEventListener('touchmove', stopScroll);
+      window.removeEventListener('touchend', end);
+      window.removeEventListener('touchcancel', end);
+    }
+    // the browser may cancel a held touch (for example when it thinks of a menu); the hold only ends when the finger lifts
+    function onCancel() {
+      if (touch && (held || active)) return;
+      end();
     }
     function end() {
+      if (ended) return;
+      ended = true;
       cleanup();
       setPeek(null);
       if (!held && !active) return;
@@ -375,12 +442,26 @@ export default function MyStore() {
       };
       window.addEventListener('click', eat, { capture: true, once: true });
       window.setTimeout(() => window.removeEventListener('click', eat, true), 400);
+      if (active) {
+        // the item settles into its place
+        const el = listRef.current?.querySelector(`[data-mys-id="${it.id}"]`);
+        dragRef.current = null;
+        if (el) {
+          el.style.transition = GLIDE;
+          el.style.transform = '';
+          window.setTimeout(() => {
+            el.style.transition = '';
+          }, 460);
+        }
+      }
       if (moved) reorderItems(itemsRef.current.map((x) => x.id)).catch(() => flash('Could not save the new order.', true));
     }
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
+    window.addEventListener('pointercancel', onCancel);
     window.addEventListener('touchmove', stopScroll, { passive: false });
+    window.addEventListener('touchend', end);
+    window.addEventListener('touchcancel', end);
     timer = window.setTimeout(onHold, 420);
   };
 
@@ -402,6 +483,41 @@ export default function MyStore() {
       else flash('This file type cannot be opened here.', true);
     } catch (e) {
       flash(e.message || 'Could not open the file.', true);
+    }
+  };
+
+  // Download: a copy goes to the Downloads folder (the app saves it through its bridge, a browser downloads it)
+  const downloadFile = async (it) => {
+    try {
+      const blob = await getBlob(it.id);
+      if (!blob) {
+        flash('This file could not be found on the device.', true);
+        return;
+      }
+      // an older app can only save PDFs (it would name a photo "photo.png.pdf"); the newer app saves any of them
+      const oldApp = window.AndroidPdfSaver && typeof window.AndroidPdfSaver.shareBegin !== 'function';
+      if (oldApp && !isPdf(it)) {
+        flash('Please update the app to download photos.', true);
+        return;
+      }
+      await saveFile(await blob.arrayBuffer(), it.name, blob.type || (isPdf(it) ? 'application/pdf' : 'application/octet-stream'));
+      flash('Downloading…');
+    } catch (e) {
+      flash(e.message || 'Could not download the file.', true);
+    }
+  };
+  const downloadNote = async (n) => {
+    try {
+      if (window.AndroidPdfSaver && typeof window.AndroidPdfSaver.shareBegin !== 'function') {
+        flash('Please update the app to download notes.', true);
+        return;
+      }
+      const body = noteBody(n);
+      const fileName = `${String(n.name || 'Note').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Note'}.txt`;
+      await saveFile(new TextEncoder().encode(`${body}\n`).buffer, fileName, 'text/plain');
+      flash('Downloading…');
+    } catch (e) {
+      flash(e.message || 'Could not download the note.', true);
     }
   };
 
@@ -574,9 +690,9 @@ export default function MyStore() {
                 <span>Add a PDF or a photo, or make a folder to keep things in order.</span>
               </div>
             ) : (
-              <ul className={`mys-list ${view === 'grid' ? 'is-grid' : ''}`}>
+              <ul ref={listRef} className={`mys-list ${view === 'grid' ? 'is-grid' : ''}`}>
                 {items.map((it, idx) => (
-                  <li key={it.id} data-mys-id={it.id} onPointerDown={(e) => startPress(e, it)} className={`${view === 'grid' ? 'mys-tile' : 'mys-row'} ${dragId === it.id ? 'is-dragging' : ''}`} style={{ '--i': Math.min(idx, 10) }}>
+                  <li key={it.id} data-mys-id={it.id} onPointerDown={(e) => startPress(e, it)} onContextMenu={(e) => e.preventDefault()} className={`${view === 'grid' ? 'mys-tile' : 'mys-row'} ${dragId === it.id ? 'is-dragging' : ''}`} style={{ '--i': Math.min(idx, 10) }}>
                     <button type="button" className="mys-main" onClick={() => open(it)}>
                       <span className={`mys-ico ${it.type === 'folder' ? 'is-folder' : isPdf(it) ? 'is-pdf' : 'is-img'} ${it.thumb && it.thumb !== '-' ? 'has-thumb' : ''}`}>
                         {it.thumb && it.thumb !== '-' ? (
@@ -696,6 +812,9 @@ export default function MyStore() {
             >
               <ion-icon name="paper-plane-outline"></ion-icon> Share
             </button>
+            <button type="button" onClick={() => { const n = sheet.item; setSheet(null); downloadNote(n); }}>
+              <ion-icon name="download-outline"></ion-icon> Download
+            </button>
             <button type="button" className="is-bad" onClick={() => setSheet({ kind: 'delete', item: sheet.item })}>
               <ion-icon name="trash-outline"></ion-icon> Delete
             </button>
@@ -711,6 +830,11 @@ export default function MyStore() {
             {sheet.item.type === 'file' && (
               <button type="button" onClick={() => { const it = sheet.item; setSheet(null); shareFile(it); }}>
                 <ion-icon name="paper-plane-outline"></ion-icon> Share
+              </button>
+            )}
+            {sheet.item.type === 'file' && (
+              <button type="button" onClick={() => { const it = sheet.item; setSheet(null); downloadFile(it); }}>
+                <ion-icon name="download-outline"></ion-icon> Download
               </button>
             )}
             <button type="button" onClick={() => setSheet({ kind: 'rename', item: sheet.item })}>
@@ -801,17 +925,6 @@ function NoteEditor({ note, onClose, onDelete }) {
   const [edited, setEdited] = useState(note.updated);
   const textRef = useRef(null);
 
-  // puts the current date and time into the text, where the cursor is
-  const addStamp = () => {
-    const el = textRef.current;
-    const mark = `[${fmtStamp(Date.now())}]\n`;
-    const at = el ? el.selectionStart : text.length;
-    const before = text.slice(0, at);
-    const lead = before && !before.endsWith('\n') ? '\n' : '';
-    setText(`${before}${lead}${mark}${text.slice(el ? el.selectionEnd : at)}`);
-    window.setTimeout(() => el?.focus(), 0);
-  };
-
   const shareNote = async () => {
     const m = await shareText(title.trim(), noteBody({ name: title.trim(), text }));
     if (!m) return;
@@ -874,9 +987,6 @@ function NoteEditor({ note, onClose, onDelete }) {
               <b>Edited</b> {fmtStamp(edited)}
             </span>
           )}
-          <button type="button" onClick={addStamp}>
-            Add date &amp; time
-          </button>
         </div>
         <textarea ref={textRef} className="mys-note-text" placeholder="Write here…" value={text} onChange={(e) => setText(e.target.value)} autoFocus={!note.text} />
       </main>

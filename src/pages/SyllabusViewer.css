@@ -28,7 +28,9 @@
 }
 .sv-root .sv-image {
   display: block;
-  width: min(100%, 900px);
+  width: min(100%, calc(900px * var(--pdf-scale, 1)));
   height: auto;
   margin: 0 auto;
+  -webkit-user-drag: none;
+  user-select: none;
 }

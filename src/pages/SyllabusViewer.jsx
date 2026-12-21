@@ -69,6 +69,13 @@ export default function SyllabusViewer({ name, file, driveId, image, backLabel =
     };
   }, [file]);
 
+  // a photo zooms like a PDF page: pinch with two fingers, double-tap, or Ctrl + wheel
+  useEffect(() => {
+    if (!image || !scrollRef.current || !pagesRef.current) return undefined;
+    const zoom = createZoomController({ scrollArea: scrollRef.current, zoomTarget: pagesRef.current });
+    return () => zoom.destroy();
+  }, [image]);
+
   const toggleDark = () =>
     setDark((d) => {
       try {
@@ -112,8 +119,10 @@ export default function SyllabusViewer({ name, file, driveId, image, backLabel =
         // no "allow-popups": Drive cannot open a new window, so the student stays inside the app
         <iframe className="sv-frame" src={`https://drive.google.com/file/d/${driveId}/preview`} title={name} sandbox="allow-scripts allow-same-origin allow-forms" />
       ) : image ? (
-        <div className="rd-scroll">
-          <img className="sv-image" src={image} alt={name} />
+        <div className="rd-scroll" ref={scrollRef}>
+          <div className="rd-pages" ref={pagesRef}>
+            <img className="sv-image" src={image} alt={name} draggable={false} />
+          </div>
         </div>
       ) : (
         <div className="rd-scroll" ref={scrollRef}>
