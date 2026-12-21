@@ -19,7 +19,7 @@ const CSP = [
   "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' blob: https://premind.diplomawallah.in https://*.googleapis.com https://www.gstatic.com https://*.cashfree.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
+  "connect-src 'self' blob: https://premind.diplomawallah.in https://*.googleapis.com https://www.gstatic.com https://*.cashfree.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://inputtools.google.com",
   "frame-src https://*.firebaseapp.com https://accounts.google.com https://*.cashfree.com https://drive.google.com https://www.youtube-nocookie.com https://www.youtube.com",
   "worker-src 'self' blob:",
   "object-src 'none'",

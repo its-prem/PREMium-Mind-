@@ -5,7 +5,7 @@
  * A .pptx is drawn by the pptx-preview library: no animations, and some fonts can differ from PowerPoint.
  * Keys: arrows / PageUp / PageDown / Space / Enter / Backspace change the page, Home / End jump, F is full screen,
  * + and - zoom, 0 resets. Zoom also with Ctrl+wheel, pinch or double click; a zoomed page is dragged around.
- * P pen, L laser, E eraser, V back to normal, C wipes the page, Ctrl+Z undoes. Right click (long press) shows the
+ * P pen, T handwriting to text, L laser, E eraser, V back to normal, C wipes the page, Ctrl+Z undoes. Right click (long press) shows the
  * tools, also in full screen.
  * In full screen only the page is seen: Esc or F leaves it (on a phone: swipe down, or the back button).
  */
@@ -23,7 +23,7 @@ const clampZoom = (z) => Math.min(ZOOMS[ZOOMS.length - 1], Math.max(1, Math.roun
 const MAX_PIXELS = 12e6; // a very large canvas stays blank on phones
 const SLIDE_W = 960; // slides are drawn at this width, then scaled to the screen
 const PENS = ['#e11d48', '#2563eb', '#16a34a', '#111111'];
-const TOOLS = [['move', 'hand', 'Normal (V)'], ['pen', 'edit', 'Pen (P)'], ['laser', 'laser', 'Laser (L)'], ['eraser', 'eraser', 'Eraser (E)']];
+const TOOLS = [['move', 'hand', 'Normal (V)'], ['pen', 'edit', 'Pen (P)'], ['write', 'text', 'Handwriting to text (T)'], ['laser', 'laser', 'Laser (L)'], ['eraser', 'eraser', 'Eraser (E)']];
 const CAN_OPEN = /\.(pdf|pptx)$/i;
 const sizeText = (n) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
@@ -53,6 +53,7 @@ export default function Teaching() {
   const [tool, setTool] = useState('move');
   const [color, setColor] = useState(PENS[0]);
   const [inked, setInked] = useState(0); // redraws after undo / wipe
+  const [lang, setLang] = useState('en'); // language of the handwriting
   const [menu, setMenu] = useState(null); // the tools at the pointer: { x, y }
   const [dragging, setDragging] = useState(false);
   const [note, setNote] = useState(''); // trouble with the history
@@ -274,7 +275,7 @@ export default function Teaching() {
         return;
       }
       if (e.ctrlKey || e.metaKey) return;
-      const picked = { v: 'move', p: 'pen', l: 'laser', e: 'eraser' }[e.key.toLowerCase()];
+      const picked = { v: 'move', p: 'pen', t: 'write', l: 'laser', e: 'eraser' }[e.key.toLowerCase()];
       if (picked || e.key.toLowerCase() === 'c' || (e.key === 'Escape' && menu)) {
         e.preventDefault();
         setMenu(null);
@@ -362,8 +363,11 @@ export default function Teaching() {
         </button>
       ))}
       {PENS.map((c) => (
-        <button key={c} type="button" className={`tch-color ${tool === 'pen' && color === c ? 'is-on' : ''}`} style={{ '--ink': c }} aria-label={`Pen colour ${c}`} onClick={() => { setColor(c); setTool('pen'); setMenu(null); }} />
+        <button key={c} type="button" className={`tch-color ${(tool === 'pen' || tool === 'write') && color === c ? 'is-on' : ''}`} style={{ '--ink': c }} aria-label={`Pen colour ${c}`} onClick={() => { setColor(c); if (tool !== 'write') setTool('pen'); setMenu(null); }} />
       ))}
+      <button type="button" className="tch-btn tch-wide" aria-label="Language of the handwriting" title="Language of the handwriting" onClick={() => { setLang((l) => (l === 'en' ? 'hi' : 'en')); setTool('write'); setMenu(null); }}>
+        {lang === 'en' ? 'EN' : 'हिं'}
+      </button>
       <button type="button" className="tch-btn" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)" onClick={() => { undoInk(doc.ink, page); setInked((n) => n + 1); setMenu(null); }}>↶</button>
       <button type="button" className="tch-btn" aria-label="Wipe this page (C)" title="Wipe this page (C)" onClick={() => { clearInk(doc.ink, page); setInked((n) => n + 1); setMenu(null); }}>
         <Icon name="trash" size={16} />
@@ -467,7 +471,7 @@ export default function Teaching() {
         <div ref={stage} className={`tch-stage ${zoom > 1 ? 'is-zoomed' : ''}`} onMouseDown={onMouseDown} onDoubleClick={(e) => tool === 'move' && zoomTo(zoom > 1 ? 1 : 2, e.clientX, e.clientY)} onPointerDown={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: Math.min(e.clientX, window.innerWidth - 230), y: Math.min(e.clientY, window.innerHeight - 150) }); }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
           <div className="tch-sheet">
             {doc.kind === 'pdf' ? <canvas ref={canvas} /> : <div ref={slide} className="tch-slide" />}
-            <TeachingInk book={doc.ink} page={page} tool={tool} color={color} version={inked} />
+            <TeachingInk book={doc.ink} page={page} tool={tool} color={color} version={inked} lang={lang} onProblem={setError} />
           </div>
         </div>
         {menu && (

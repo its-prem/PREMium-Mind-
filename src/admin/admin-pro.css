@@ -1996,3 +1996,4 @@ html[data-adm-theme='dark'] .adm-sm-hero.is-blocked { background: rgba(220, 38, 
 .tch-color { width: 26px; height: 26px; padding: 0; border: 3px solid var(--a-card); border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px var(--a-line-strong); cursor: pointer; }
 .tch-color.is-on { box-shadow: 0 0 0 2px #dc2626; }
 .tch-menu { position: fixed; z-index: 2050; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 214px; padding: 10px; border: 1px solid var(--a-line); border-radius: 14px; background: var(--a-card); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
+.tch-stage canvas.tch-ink.is-write, .tch.is-full.is-idle .tch-stage canvas.tch-ink.is-write { cursor: crosshair; }
