@@ -452,7 +452,7 @@ function Reader({ params }) {
             onClick={() => goBack(navigate, backTarget(params))}
           >
             <span className="rd-back-icon" aria-hidden="true">
-              <ion-icon name="chevron-back-outline"></ion-icon>
+              <ion-icon name="arrow-back-outline"></ion-icon>
             </span>
             <span>My Courses</span>
           </button>

@@ -6,6 +6,31 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Safe security headers for every page
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=(self)"
+
+# Built files have a hash in their name, so the browser can keep them for a year (a faster second visit)
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
+
+[[headers]]
+  for = "/ionicons/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
+
 # Proxy Hostinger PHP APIs through Netlify (same-origin) - fixes login CORS in app + website
 [[redirects]]
   from = "/api-proxy/*"

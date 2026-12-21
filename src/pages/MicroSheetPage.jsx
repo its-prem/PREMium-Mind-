@@ -190,7 +190,7 @@ export default function MicroSheetPage() {
         <div className="rd-header-start">
           <button type="button" className="rd-back" aria-label="Back to the questions" onClick={() => goBack(navigate, `/qa/${id}`)}>
             <span className="rd-back-icon" aria-hidden="true">
-              <ion-icon name="chevron-back-outline"></ion-icon>
+              <ion-icon name="arrow-back-outline"></ion-icon>
             </span>
             <span>Questions</span>
           </button>
