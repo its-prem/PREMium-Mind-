@@ -321,12 +321,16 @@ export default function VideoPlayer() {
               {!started && (
                 <button type="button" className="vp-cover" onClick={toggle} disabled={!ready} aria-label="Play video">
                   <img src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`} alt="" />
-                  <span className="vp-cover-play">
-                    <ion-icon name="play"></ion-icon>
-                  </span>
+                  <span className="vp-cover-dim" />
+                  {ready ? (
+                    <span className="vp-cover-play">
+                      <ion-icon name="play"></ion-icon>
+                    </span>
+                  ) : (
+                    <span className="vp-spin" role="status" aria-label="Loading video" />
+                  )}
                 </button>
               )}
-              {!ready && !error && <div className="vp-wait">Loading video...</div>}
               {error && <div className="vp-wait vp-error">{error}</div>}
             </div>
 

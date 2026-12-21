@@ -42,11 +42,17 @@
 
 
 /* our own cover before the first play (so YouTube's own start button and title are not shown) */
-.vp-cover { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 0; border: 0; background: #000000; cursor: pointer; }
+/* while the video is getting ready: a soft shimmer, the cover picture, and a round loader; the play button appears when it can start */
+.vp-cover { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 0; border: 0; background: linear-gradient(110deg, #18181b 30%, #27272a 50%, #18181b 70%) 0 0 / 200% 100%; animation: vp-shimmer 1.4s linear infinite; cursor: pointer; }
+.vp-cover-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.3); }
+.vp-spin { position: relative; width: 46px; height: 46px; border: 4px solid rgba(255, 255, 255, 0.28); border-top-color: #c81e32; border-radius: 50%; animation: vp-turn 0.8s linear infinite; }
+@keyframes vp-turn { to { transform: rotate(360deg); } }
+@keyframes vp-shimmer { to { background-position: -200% 0; } }
+@keyframes vp-pop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .vp-cover { animation: none; } .vp-spin { animation-duration: 2s; } }
 .vp-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.vp-cover-play { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #c81e32; color: #ffffff; font-size: 30px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); }
+.vp-cover-play { position: relative; animation: vp-pop 0.25s ease-out; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #c81e32; color: #ffffff; font-size: 30px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); }
 .vp-cover:disabled { cursor: default; }
-.vp-cover:disabled .vp-cover-play { opacity: 0.6; }
 .vp-hit { position: absolute; inset: 0; z-index: 1; cursor: pointer; touch-action: none; } /* none: a swipe on the picture is ours, it does not scroll the page */
 .vp-wait { z-index: 3; pointer-events: none; }
 .vp-error { pointer-events: auto; }
