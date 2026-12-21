@@ -1,7 +1,8 @@
 /**
  * Teaching: open a PDF or PowerPoint (.pptx) from this device and show it one page at a time (for a class, a projector or screen share).
  * Files can be dropped anywhere on the page. What is opened or dropped is listed in the history, kept on this device
- * until deleted. Nothing is uploaded.
+ * until deleted, together with what was written on it. Nothing is uploaded.
+ * Export saves the written pages and white boards as one PDF (for a .pptx: the white boards only).
  * A .pptx is drawn by the pptx-preview library: no animations, and some fonts can differ from PowerPoint.
  * Keys: arrows / PageUp / PageDown / Space / Enter / Backspace change the page, Home / End jump, F is full screen,
  * + and - zoom, 0 resets. Zoom also with Ctrl+wheel, pinch or double click; a zoomed page is dragged around.
@@ -13,12 +14,14 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { loadPdfJs, PDF_FONTS } from '../../lib/pdfViewer';
-import { listFiles, removeFile, saveFile } from '../../lib/teachingStore';
+import { fileKey, listFiles, loadInk, removeFile, saveFile, saveInk } from '../../lib/teachingStore';
+import { picturesToPdf } from '../../lib/teachingPdf';
 import Icon from '../Icon';
 import { useUi } from '../ui';
 import '../admin-pro.css';
 import TeachingThumb from './TeachingThumb';
-import TeachingInk, { clearInk, newInk, undoInk } from './TeachingInk';
+import TeachingInk, { clearInk, inkFont, newInk, paintInk, undoInk } from './TeachingInk';
+import TeachingBoard, { lowestInk } from './TeachingBoard';
 
 const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3, 4];
 const clampZoom = (z) => Math.min(ZOOMS[ZOOMS.length - 1], Math.max(1, Math.round(z * 20) / 20));
@@ -27,6 +30,7 @@ const SLIDE_W = 960; // slides are drawn at this width, then scaled to the scree
 const PENS = ['#e11d48', '#2563eb', '#16a34a', '#111111'];
 const TOOLS = [['move', 'hand', 'Normal (V)'], ['pen', 'edit', 'Pen (P)'], ['write', 'text', 'Neat handwriting (T)'], ['laser', 'laser', 'Laser (L)'], ['eraser', 'eraser', 'Eraser (E)']];
 const CAN_OPEN = /\.(pdf|pptx)$/i;
+const EXPORT_W = 1800; // pixels across an exported page
 const sizeText = (n) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
 async function openPdf(data) {
@@ -79,10 +83,17 @@ export default function Teaching() {
   const anchor = useRef(null); // the spot that must stay in place while the size changes
   const zoomNow = useRef(1);
   const split = useRef(null);
-  const active = useRef('page'); // where undo and wipe go: the page or the board written on last
+  const [side, setSide] = useState('page'); // where undo, wipe and zoom go: the page or the board touched last
+  const paper = useRef(null); // the board's scrolling part
+  const [boardZoom, setBoardZoom] = useState(1);
+  const [pdfSize, setPdfSize] = useState(null); // the current PDF page, in points
+  const [, setChanged] = useState(0); // writing changed: the board may have to grow
+  const [exporting, setExporting] = useState(false);
   const [board, setBoard] = useState(false); // the white board next to the page
   const [share, setShare] = useState(0.5); // how much of the room the page keeps beside the board
   zoomNow.current = zoom;
+  const onBoard = board && side === 'board';
+  const pageSize = doc?.kind === 'pptx' ? { w: SLIDE_W * 0.75, h: doc.height * 0.75 } : pdfSize;
   const opening = useRef(0); // only the newest chosen file may finish opening
   const total = doc?.numPages || 0;
 
@@ -114,7 +125,90 @@ export default function Teaching() {
     el.scrollTop = a.fy * el.scrollHeight - a.ay;
   }, []);
 
+  const zoomBoard = useCallback((v) => setBoardZoom(clampZoom(v)), []);
+  const zoomShown = onBoard ? boardZoom : zoom;
+  const zoomStep = (d) => {
+    if (!onBoard) return zoomBy(d);
+    const next = d > 0 ? ZOOMS.find((v) => v > boardZoom + 0.001) : [...ZOOMS].reverse().find((v) => v < boardZoom - 0.001);
+    if (next) setBoardZoom(next);
+  };
+  // saved for the file the writing belongs to, even when another one is open by now
+  const keeper = (d) => () => {
+    setChanged((n) => n + 1);
+    saveInk(d.key, d.ink.lines, d.board.lines).catch(() => setNote('The writing could not be saved (storage may be full).'));
+  };
+  const changed = () => keeper(doc)();
+  const undo = () => {
+    undoInk(onBoard ? doc.board : doc.ink, page);
+    setInked((n) => n + 1);
+    changed();
+  };
+  const wipe = () => {
+    clearInk(onBoard ? doc.board : doc.ink, page);
+    setInked((n) => n + 1);
+    changed();
+  };
+
+  // every page that was written on, each followed by its white board (cut into pages), as one PDF file
+  const exportPdf = async () => {
+    const numbers = [...new Set([...Object.keys(doc.ink.lines), ...Object.keys(doc.board.lines)].map(Number))]
+      .filter((n) => (doc.kind === 'pdf' && doc.ink.lines[n]?.length) || doc.board.lines[n]?.length)
+      .sort((a, b) => a - b);
+    if (!numbers.length) {
+      setError(doc.kind === 'pdf' ? 'Nothing is written yet.' : 'For a PPT, only the white board (A) can be exported, and it is empty.');
+      return;
+    }
+    setExporting(true);
+    setError('');
+    try {
+      const out = [];
+      const sheet = document.createElement('canvas');
+      const ctx = sheet.getContext('2d');
+      const blank = (w, h) => {
+        sheet.width = w;
+        sheet.height = h;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+      };
+      const snap = async (size) => {
+        const blob = await new Promise((done) => sheet.toBlob(done, 'image/jpeg', 0.93));
+        out.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), px: sheet.width, py: sheet.height, ...size });
+      };
+      for (const n of numbers) {
+        const pg = doc.kind === 'pdf' ? await doc.pdf.getPage(n) : null;
+        const base = pg ? pg.getViewport({ scale: 1 }) : { width: SLIDE_W * 0.75, height: doc.height * 0.75 };
+        const size = { w: base.width, h: base.height };
+        const h = Math.round((EXPORT_W * size.h) / size.w);
+        const onPage = doc.ink.lines[n] || [];
+        const onPaper = doc.board.lines[n] || [];
+        await inkFont([...onPage, ...onPaper]);
+        if (pg) {
+          blank(EXPORT_W, h);
+          await pg.render({ canvasContext: ctx, viewport: pg.getViewport({ scale: EXPORT_W / size.w }) }).promise;
+          paintInk(ctx, onPage, EXPORT_W, h);
+          await snap(size);
+        }
+        const pages = onPaper.length ? Math.max(1, Math.ceil(lowestInk(onPaper) + 0.02)) : 0;
+        for (let i = 0; i < pages; i += 1) {
+          blank(EXPORT_W, h);
+          ctx.translate(0, -i * h);
+          paintInk(ctx, onPaper, EXPORT_W, h);
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          await snap(size);
+        }
+      }
+      const url = URL.createObjectURL(picturesToPdf(out));
+      Object.assign(document.createElement('a'), { href: url, download: `${name.replace(/\.(pdf|pptx)$/i, '')} - notes.pdf` }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      setError('Could not make the PDF.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   useEffect(() => setTyped(String(page)), [page]);
+  useEffect(() => { paper.current?.scrollTo(0, 0); }, [page, doc]);
   useEffect(() => () => { doc?.destroy(); }, [doc]); // free the old PDF
 
   const refresh = () => listFiles().then(setHistory).catch(() => setNote('This browser does not allow saving the history.'));
@@ -154,6 +248,14 @@ export default function Teaching() {
       if (turn !== opening.current) return next.destroy();
       next.ink = newInk();
       next.board = newInk();
+      next.key = fileKey(file);
+      const saved = await loadInk(next.key).catch(() => null);
+      if (turn !== opening.current) return next.destroy();
+      next.ink.lines = saved?.page || {};
+      next.board.lines = saved?.board || {};
+      setBoardZoom(1);
+      setSide('page');
+      setPdfSize(null);
       setDoc(next);
       setName(file.name);
       setPage(1);
@@ -208,7 +310,8 @@ export default function Teaching() {
         const base = pg.getViewport({ scale: 1 });
         const gap = full ? 0 : 24;
         const fit = Math.min((box.w - gap) / base.width, (box.h - gap) / base.height) * zoom;
-        let ratio = window.devicePixelRatio || 1;
+        setPdfSize((old) => (old && old.w === base.width && old.h === base.height ? old : { w: base.width, h: base.height }));
+        let ratio = Math.max(window.devicePixelRatio || 1, 2);
         ratio *= Math.min(1, Math.sqrt(MAX_PIXELS / (base.width * base.height * (fit * ratio) ** 2)));
         const view = pg.getViewport({ scale: fit * ratio });
         const draft = document.createElement('canvas');
@@ -277,8 +380,7 @@ export default function Teaching() {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.altKey) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
-        undoInk(board && active.current === 'board' ? doc.board : doc.ink, page);
-        setInked((n) => n + 1);
+        undo();
         return;
       }
       if (e.ctrlKey || e.metaKey) return;
@@ -292,18 +394,16 @@ export default function Teaching() {
         e.preventDefault();
         setMenu(null);
         if (picked) setTool(picked);
-        else if (e.key !== 'Escape') {
-          clearInk(board && active.current === 'board' ? doc.board : doc.ink, page);
-          setInked((n) => n + 1);
-        }
+        else if (e.key !== 'Escape') wipe();
         return;
       }
       if ((e.key === ' ' || e.key === 'Enter') && /^(BUTTON|A)$/.test(e.target.tagName)) return; // presses that button
       const k = e.key;
       // a zoomed page: the arrows move over it, and change the page only when there is nothing more that way
       const move = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[k];
-      const el = stage.current;
-      if (move && zoom > 1 && el) {
+      // on the board they move its paper
+      const el = onBoard ? paper.current : stage.current;
+      if (move && (onBoard ? move[1] || boardZoom > 1 : zoom > 1) && el) {
         const before = [el.scrollLeft, el.scrollTop];
         el.scrollBy(move[0] * el.clientWidth * 0.2, move[1] * el.clientHeight * 0.2);
         if (move[1] || el.scrollLeft !== before[0]) {
@@ -316,16 +416,16 @@ export default function Teaching() {
       else if (k === 'Home') go(1);
       else if (k === 'End') go(total);
       else if (k === 'f' || k === 'F') toggleFull();
-      else if (k === '+' || k === '=') zoomBy(1);
-      else if (k === '-') zoomBy(-1);
-      else if (k === '0') zoomTo(1);
+      else if (k === '+' || k === '=') zoomStep(1);
+      else if (k === '-') zoomStep(-1);
+      else if (k === '0') (onBoard ? setBoardZoom : zoomTo)(1);
       else if (k === 'Escape' && full) toggleFull();
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [doc, step, go, total, toggleFull, zoomBy, zoomTo, full, page, menu, zoom, board]);
+  }, [doc, step, go, total, toggleFull, zoomBy, zoomTo, full, page, menu, zoom, board, side, boardZoom]);
 
   // Ctrl + wheel (and a laptop's pinch) zooms at the pointer instead of zooming the whole website
   useEffect(() => {
@@ -424,9 +524,12 @@ export default function Teaching() {
       <button type="button" className={`tch-btn ${board ? 'is-on' : ''}`} aria-label="White board (A)" title="White board (A)" aria-pressed={board} onClick={() => { setBoard((b) => !b); setMenu(null); }}>
         <Icon name="board" size={17} />
       </button>
-      <button type="button" className="tch-btn" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)" onClick={() => { undoInk(board && active.current === 'board' ? doc.board : doc.ink, page); setInked((n) => n + 1); setMenu(null); }}>↶</button>
-      <button type="button" className="tch-btn" aria-label="Wipe this page (C)" title="Wipe this page (C)" onClick={() => { clearInk(board && active.current === 'board' ? doc.board : doc.ink, page); setInked((n) => n + 1); setMenu(null); }}>
+      <button type="button" className="tch-btn" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)" onClick={() => { undo(); setMenu(null); }}>↶</button>
+      <button type="button" className="tch-btn" aria-label="Wipe this page (C)" title="Wipe this page (C)" onClick={() => { wipe(); setMenu(null); }}>
         <Icon name="trash" size={16} />
+      </button>
+      <button type="button" className="tch-btn tch-wide" title="Save the writing as a PDF file" disabled={exporting} onClick={() => { setMenu(null); exportPdf(); }}>
+        {exporting ? 'Saving…' : 'Export PDF'}
       </button>
     </>
   );
@@ -517,26 +620,37 @@ export default function Teaching() {
             {tools}
         </div>
         <div className="tch-group">
-          <button type="button" className="tch-btn" onClick={() => zoomBy(-1)} disabled={zoom === ZOOMS[0]} aria-label="Zoom out">−</button>
-            <span className="tch-zoom">{Math.round(zoom * 100)}%</span>
-            <button type="button" className="tch-btn" onClick={() => zoomBy(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} aria-label="Zoom in">+</button>
+          <button type="button" className="tch-btn" onClick={() => zoomStep(-1)} disabled={zoomShown === ZOOMS[0]} aria-label="Zoom out">−</button>
+            <span className="tch-zoom">{Math.round(zoomShown * 100)}%</span>
+            <button type="button" className="tch-btn" onClick={() => zoomStep(1)} disabled={zoomShown === ZOOMS[ZOOMS.length - 1]} aria-label="Zoom in">+</button>
             <button type="button" className="tch-btn tch-wide" onClick={toggleFull}>{full ? 'Exit' : 'Full screen'}</button>
             {!full && picker('Change file')}
           </div>
         </div>
         <div ref={split} className="tch-split">
-          <div ref={stage} className={`tch-stage ${zoom > 1 ? 'is-zoomed' : ''}`} onMouseDown={onMouseDown} onDoubleClick={(e) => tool === 'move' && zoomTo(zoom > 1 ? 1 : 2, e.clientX, e.clientY)} onPointerDown={() => { active.current = 'page'; setMenu(null); }} onContextMenu={openMenu} style={board ? { flex: `${share} 1 0` } : undefined} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+          <div ref={stage} className={`tch-stage ${zoom > 1 ? 'is-zoomed' : ''}`} onMouseDown={onMouseDown} onDoubleClick={(e) => tool === 'move' && zoomTo(zoom > 1 ? 1 : 2, e.clientX, e.clientY)} onPointerDown={() => { setSide('page'); setMenu(null); }} onContextMenu={openMenu} style={board ? { flex: `${share} 1 0` } : undefined} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
             <div className="tch-sheet">
               {doc.kind === 'pdf' ? <canvas ref={canvas} /> : <div ref={slide} className="tch-slide" />}
-              <TeachingInk book={doc.ink} page={page} tool={tool} color={color} version={inked} lang={lang} onProblem={setError} />
+              <TeachingInk book={doc.ink} page={page} tool={tool} color={color} version={inked} lang={lang} onProblem={setError} onChange={keeper(doc)} />
             </div>
           </div>
           {board && (
             <>
               <div className="tch-divider" role="separator" aria-label="Drag to size the page and the board" onPointerDown={dragDivider} />
-              <div className="tch-board" style={{ flex: `${1 - share} 1 0` }} onPointerDown={() => { active.current = 'board'; setMenu(null); }} onContextMenu={openMenu}>
-                <TeachingInk fixed book={doc.board} page={page} tool={tool} color={color} version={inked} lang={lang} onProblem={setError} />
-              </div>
+              <TeachingBoard
+                size={pageSize}
+                zoom={boardZoom}
+                onZoom={zoomBoard}
+                gap={full ? 0 : 24}
+                lines={doc.board.lines[page] || []}
+                tool={tool}
+                style={{ flex: `${1 - share} 1 0` }}
+                scroller={paper}
+                onActive={() => { setSide('board'); setMenu(null); }}
+                onMenu={openMenu}
+              >
+                <TeachingInk ratio={pageSize ? pageSize.h / pageSize.w : 1} book={doc.board} page={page} tool={tool} color={color} version={inked} lang={lang} onProblem={setError} onChange={keeper(doc)} />
+              </TeachingBoard>
             </>
           )}
         </div>

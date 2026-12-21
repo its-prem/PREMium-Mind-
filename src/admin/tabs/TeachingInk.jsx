@@ -2,7 +2,8 @@
  * The writing layer over a Teaching page: pen, eraser (takes away a whole line) and a laser pointer: what it draws
  * glows while the button or finger is down and fades away after it is lifted.
  * Lines are kept per page as shares of the page (0..1), so they stay in place when zooming or in full screen.
- * On the white board (`fixed`) the unit is 1000 screen pixels instead, so moving the divider never stretches them.
+ * On the white board (`ratio` = height / width of a page) y counts in board pages and goes on past 1.
+ * The canvas covers only the part of the paper that is on screen, so it stays sharp at any zoom and length.
  * The pen's lines are tidied when the pen is lifted (straight lines made straight, the shake evened out).
  * "write" reads the handwriting a moment after the pen is lifted and writes it again in a handwriting font. All such
  * text on a page has the size of the first one, sits on evenly spaced rows and starts on the same left edge.
@@ -124,39 +125,51 @@ function near(p, a, b) {
   return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 }
 
-export default function TeachingInk({ book, page, tool, color, version, lang, onProblem, fixed = false }) {
-  const canvas = useRef(null);
-  const state = useRef({ line: null, down: new Set(), beams: [], beam: null, dot: null, last: null, frame: 0, pending: null, timer: 0 });
-  const props = useRef({});
-  props.current = { book, page, tool, color, lang, onProblem };
+/** Draws pen lines and texts on a page that is w by h pixels. */
+export function paintInk(ctx, lines, w, h) {
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const line of lines) {
+    if (line.text) {
+      ctx.font = FONT(line.size * w);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = line.color;
+      ctx.fillText(line.text, line.x * w, line.y * h);
+    } else {
+      ctx.strokeStyle = line.color;
+      curve(ctx, line.points, w, h, (p) => Math.max(1, PEN * w * (p.k || 1)));
+    }
+  }
+}
+/** Waits for the handwriting font, when some of the lines are text. */
+export const inkFont = (lines) => (lines.some((l) => l.text) ? loadFont(lines.map((l) => l.text || '').join('')) : Promise.resolve());
 
-  // how many screen pixels one unit of a stored point is
-  const units = () => (fixed ? { w: 1000, h: 1000 } : { w: canvas.current.offsetWidth || 1, h: canvas.current.offsetHeight || 1 });
+export default function TeachingInk({ book, page, tool, color, version, lang, onProblem, onChange, ratio }) {
+  const canvas = useRef(null);
+  const state = useRef({ view: { left: 0, top: 0 }, line: null, down: new Set(), beams: [], beam: null, dot: null, last: null, frame: 0, pending: null, timer: 0 });
+  const props = useRef({});
+  props.current = { book, page, tool, color, lang, onProblem, onChange, ratio };
+
+  // the size of one page on screen, in CSS pixels
+  const units = () => {
+    const sheet = canvas.current.parentElement;
+    const w = sheet.offsetWidth || 1;
+    return { w, h: props.current.ratio ? w * props.current.ratio : sheet.offsetHeight || 1 };
+  };
 
   const draw = () => {
     const el = canvas.current;
     const s = state.current;
     if (!el) return;
     const ctx = el.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, el.width, el.height);
     const sharp = el.width / (el.offsetWidth || 1);
-    const w = units().w * sharp;
-    const h = units().h * sharp;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+    ctx.setTransform(sharp, 0, 0, sharp, -s.view.left * sharp, -s.view.top * sharp);
+    const { w, h } = units();
     const waiting = s.pending && s.pending.book === props.current.book && s.pending.page === props.current.page ? s.pending.lines : [];
-    for (const line of [...(props.current.book.lines[props.current.page] || []), ...waiting]) {
-      if (line.text) {
-        ctx.font = FONT(line.size * w);
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        ctx.fillStyle = line.color;
-        ctx.fillText(line.text, line.x * w, line.y * h);
-        continue;
-      }
-      ctx.strokeStyle = line.color;
-      curve(ctx, line.points, w, h, (p) => Math.max(1.5, PEN * w * (p.k || 1)));
-    }
+    paintInk(ctx, [...(props.current.book.lines[props.current.page] || []), ...waiting], w, h);
     // the laser: a red glow with a white heart
     const now = performance.now();
     s.beams = s.beams.filter((b) => !b.end || now - b.end < HOLD_MS + FADE_MS);
@@ -164,7 +177,7 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     for (const beam of s.beams) {
       ctx.globalAlpha = beam.end ? Math.min(1, 1 - (now - beam.end - HOLD_MS) / FADE_MS) : 1;
       ctx.shadowColor = '#ff0a2f';
-      ctx.shadowBlur = r * 3;
+      ctx.shadowBlur = r * 3 * sharp;
       ctx.strokeStyle = '#ff1f3d';
       curve(ctx, beam.points, w, h, () => r * 1.7);
       ctx.shadowBlur = 0;
@@ -188,18 +201,33 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     if (s.beams.some((b) => b.end)) s.frame = requestAnimationFrame(draw);
   };
 
-  // as sharp as the screen, whatever size the page has now
+  // the canvas is laid over the visible part of the paper, with at least two pixels to each screen point
   useEffect(() => {
     const el = canvas.current;
-    const ro = new ResizeObserver(() => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 3000 / Math.max(1, el.offsetWidth, el.offsetHeight));
-      el.width = Math.max(1, Math.round(el.offsetWidth * ratio));
-      el.height = Math.max(1, Math.round(el.offsetHeight * ratio));
+    const sheet = el.parentElement;
+    const view = sheet.parentElement; // the part that scrolls
+    const place = () => {
+      const a = sheet.getBoundingClientRect();
+      const b = view.getBoundingClientRect();
+      const left = Math.max(0, Math.floor(b.left - a.left));
+      const top = Math.max(0, Math.floor(b.top - a.top));
+      const width = Math.max(1, Math.ceil(Math.min(a.width, b.right - a.left)) - left);
+      const height = Math.max(1, Math.ceil(Math.min(a.height, b.bottom - a.top)) - top);
+      state.current.view = { left, top };
+      Object.assign(el.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+      const sharp = Math.min(Math.max(window.devicePixelRatio || 1, 2), Math.sqrt(9e6 / (width * height)));
+      const px = Math.round(width * sharp);
+      const py = Math.round(height * sharp);
+      if (el.width !== px || el.height !== py) Object.assign(el, { width: px, height: py });
       draw();
-    });
-    ro.observe(el);
+    };
+    const ro = new ResizeObserver(place);
+    ro.observe(sheet);
+    ro.observe(view);
+    view.addEventListener('scroll', place, { passive: true });
     return () => {
       ro.disconnect();
+      view.removeEventListener('scroll', place);
       cancelAnimationFrame(state.current.frame);
     };
   }, []);
@@ -233,7 +261,7 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     }));
     let text = '';
     try {
-      text = await readHandwriting(strokes, job.lang, el.offsetWidth, el.offsetHeight);
+      text = await readHandwriting(strokes, job.lang, w, Math.max(h, top + tall));
     } catch {
       /* no internet, or the service did not answer */
     }
@@ -271,6 +299,7 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
       job.book.lines[job.page] = [...lines, ...job.lines]; // the handwriting itself stays
       props.current.onProblem('Could not read the handwriting. Check the internet and write clearly.');
     }
+    props.current.onChange?.(job.book);
     draw();
   };
 
@@ -280,7 +309,7 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
   }, [tool]);
 
   const spot = (e) => {
-    const r = canvas.current.getBoundingClientRect();
+    const r = canvas.current.parentElement.getBoundingClientRect();
     const { w, h } = units();
     return { x: (e.clientX - r.left) / w, y: (e.clientY - r.top) / h };
   };
@@ -300,6 +329,7 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     if (left.length === lines.length) return;
     keep(b, n);
     b.lines[n] = left;
+    props.current.onChange?.(b);
   };
 
   // a new point of a line: the shake of the hand is evened out, and the pen is thinner when it moves fast
@@ -377,6 +407,7 @@ export default function TeachingInk({ book, page, tool, color, version, lang, on
     if (tool === 'pen' && s.line) {
       const { w, h } = units();
       s.line.points = tidy(s.line.points.map((p) => ({ ...p, x: p.x * w, y: p.y * h }))).map((p) => ({ ...p, x: p.x / w, y: p.y / h }));
+      props.current.onChange?.(book);
     }
     s.line = null;
     if (s.pending) {

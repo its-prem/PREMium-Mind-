@@ -2003,7 +2003,10 @@ html[data-adm-theme='dark'] .adm-sm-hero.is-blocked { background: rgba(220, 38, 
 .tch-divider { flex: 0 0 8px; background: #a1a1aa; cursor: col-resize; touch-action: none; position: relative; }
 .tch-divider::after { content: ''; position: absolute; inset: 0 -8px; }
 .tch-divider:hover { background: #dc2626; }
-.tch-board { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #ffffff; }
+.tch-board { display: flex; min-width: 0; min-height: 0; overflow: auto; background: #27272a; user-select: none; scrollbar-width: thin; }
+.tch.is-full .tch-board { background: #000000; }
+/* the paper, with a faint line where each page of the export ends */
+.tch-paper { position: relative; flex-shrink: 0; margin: auto; background: #ffffff repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--page) - 1px), #e4e4e7 calc(var(--page) - 1px), #e4e4e7 var(--page)); }
 .tch canvas.tch-ink { z-index: 1; }
 .tch .tch-board canvas.tch-ink.is-move { pointer-events: none; }
 .tch-divider { z-index: 2; }
