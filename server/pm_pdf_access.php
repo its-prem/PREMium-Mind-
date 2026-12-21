@@ -60,13 +60,27 @@ function pm_find_courses_for_pdf(mysqli $conn, string $file): array {
     $hasAt = false;
     $col = @$conn->query("SHOW COLUMNS FROM courses LIKE 'download_at'");
     if ($col && $col->num_rows > 0) $hasAt = true;
-    $result = $conn->query("SELECT id, pdf_file, allow_download, app_only" . ($hasAt ? ", download_at" : "") . " FROM courses WHERE pdf_file IS NOT NULL AND pdf_file <> '' AND is_deleted = 0");
+    // a Video course keeps the PDFs of its notes and books in video_resources (JSON): they belong to that course too
+    $hasRes = false;
+    $col2 = @$conn->query("SHOW COLUMNS FROM courses LIKE 'video_resources'");
+    if ($col2 && $col2->num_rows > 0) $hasRes = true;
+    $result = $conn->query("SELECT id, pdf_file, allow_download, app_only" . ($hasAt ? ", download_at" : "") . ($hasRes ? ", video_resources" : "")
+        . " FROM courses WHERE ((pdf_file IS NOT NULL AND pdf_file <> '')" . ($hasRes ? " OR (video_resources IS NOT NULL AND video_resources <> '')" : "") . ") AND is_deleted = 0");
     if (!$result) return [];
     $nowIst = new DateTime('now', new DateTimeZone('Asia/Kolkata'));
 
     $matches = [];
     while ($row = $result->fetch_assoc()) {
-        if (pm_pdf_matches((string)$row['pdf_file'], $file)) {
+        $own = pm_pdf_matches((string)$row['pdf_file'], $file);
+        if (!$own && !empty($row['video_resources'])) {
+            $list = json_decode((string)$row['video_resources'], true);
+            if (is_array($list)) {
+                foreach ($list as $res) {
+                    if (is_array($res) && !empty($res['file']) && pm_pdf_matches((string)$res['file'], $file)) { $own = true; break; }
+                }
+            }
+        }
+        if ($own) {
             $matches[] = [
                 'id' => (int)$row['id'],
                 'allow_download' => (!empty($row['allow_download']) && (int)$row['allow_download'] === 1)

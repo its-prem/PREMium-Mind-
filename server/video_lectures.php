@@ -5,7 +5,7 @@
  * The lectures (title + video) of a Video course, for the people who bought it.
  *   GET/POST video_lectures.php?course_id=12      (login token in the X-PM-Session header)
  *
- * Answer: { status, title, count, lectures: [ { n, title, id } ], resources: [ { title, url, type } ] }
+ * Answer: { status, title, count, lectures: [ { n, title, id, chapter } ], resources: [ { title, type, file, url } ]  (file = a PDF on our server, opened in our own reader) }
  *   - sent only to a buyer of the course (or an admin); the public store list (api.php) only says that the course has lectures.
  */
 require_once __DIR__ . '/pm_cors.php';
@@ -56,7 +56,7 @@ $list = pm_video_lectures_list($row['video_lectures'] ?? '');
 if (!$list) pm_vl_fail('The lectures for this course are not added yet.', 404, 'no_lectures');
 
 $out = [];
-foreach ($list as $i => $l) $out[] = ['n' => $i + 1, 'title' => $l['title'], 'id' => $l['id']];
+foreach ($list as $i => $l) $out[] = ['n' => $i + 1, 'title' => $l['title'], 'id' => $l['id'], 'chapter' => $l['chapter']];
 
 echo json_encode([
     'status'   => 'success',

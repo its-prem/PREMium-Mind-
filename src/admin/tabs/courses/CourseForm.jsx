@@ -6,8 +6,8 @@ import { ImageViewer, Modal, Switch, useUi } from '../../ui';
 import { CATEGORIES, FIELDS, FLAGS, SECTIONS, emptyCourse, normalizeCategory } from './fields';
 import QaFormatHelp from './QaFormatHelp';
 import QaAddOne from './QaAddOne';
-import VideoLecturesEditor, { checkRows, toRows } from './VideoLecturesEditor';
-import VideoResourcesEditor, { checkResources } from './VideoResourcesEditor';
+import VideoLecturesEditor, { checkRows, lecturesPayload, toRows } from './VideoLecturesEditor';
+import VideoResourcesEditor, { checkResources, resourcesPayload } from './VideoResourcesEditor';
 
 // how many questions the text has (a new one starts with Q.1, Q.2 …)
 const countQuestions = (t) => (String(t || '').match(/^\s*(Q\.?\s*\d+|Question\s*\d+)/gim) || []).length;
@@ -127,8 +127,8 @@ export default function CourseForm({ course, options, allCourses = [], onClose, 
           toast(resProblem, 'error');
           return;
         }
-        fd.append('video_resources', JSON.stringify(res.map((r) => ({ title: String(r.title || '').trim(), url: String(r.url || '').trim(), type: r.type === 'book' ? 'book' : 'notes' }))));
-        fd.append('video_lectures', JSON.stringify(rows.map((r) => ({ title: r.title.trim(), url: r.url.trim() }))));
+        fd.append('video_resources', JSON.stringify(resourcesPayload(res)));
+        fd.append('video_lectures', JSON.stringify(lecturesPayload(rows)));
       }
       if (editing) fd.append('id', course.id);
       FIELDS.forEach((f) => fd.append(f.name, v[f.name] ?? ''));
@@ -295,7 +295,7 @@ export default function CourseForm({ course, options, allCourses = [], onClose, 
   // ---- Video course: the lectures ----
   const videosBlock = <VideoLecturesEditor lectures={v.video_lectures} onChange={(rows) => set('video_lectures', rows)} toast={toast} />;
 
-  const resourcesBlock = <VideoResourcesEditor items={v.video_resources} onChange={(rows) => set('video_resources', rows)} />;
+  const resourcesBlock = <VideoResourcesEditor items={v.video_resources} onChange={(rows) => set('video_resources', rows)} toast={toast} />;
 
   // ---- Important Questions: the paid micro format ----
   const microOn = v.micro_enabled == 1 || v.micro_enabled === true;

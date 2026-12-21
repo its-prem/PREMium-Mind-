@@ -1,20 +1,23 @@
 /**
- * Video lectures: one page to manage the lectures, notes and books of every Video Course.
- * Pick a course, add lectures (one by one, many at once, or a whole YouTube playlist), reorder, remove, then Save.
+ * Video lectures: every Video Course as a card. Open one to manage its lectures (add one by one, many at once or a whole
+ * YouTube playlist), its lecture notes and its books (Google Drive PDF links, read in our own reader), then Save.
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { adminGet, adminPost } from '../api';
 import Icon from '../Icon';
 import { Empty, ErrorBox, Loading, useLoad, useUi } from '../ui';
-import VideoLecturesEditor, { checkRows, toRows } from './courses/VideoLecturesEditor';
-import VideoResourcesEditor, { checkResources } from './courses/VideoResourcesEditor';
+import VideoLecturesEditor, { checkRows, lecturesPayload, toRows } from './courses/VideoLecturesEditor';
+import VideoResourcesEditor, { checkResources, resourcesPayload } from './courses/VideoResourcesEditor';
 import '../admin-pro.css';
+
+const countKind = (list, kind) => (Array.isArray(list) ? list : []).filter((r) => (kind === 'book') === (r.type === 'book')).length;
 
 export default function VideoLectures() {
   const { toast } = useUi();
   const { data, error, loading, reload } = useLoad(() => adminGet('courses.php'));
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState(null);
+  const [tab, setTab] = useState('lectures');
   const [lectures, setLectures] = useState([]);
   const [resources, setResources] = useState([]);
   const [dirty, setDirty] = useState(false);
@@ -29,12 +32,21 @@ export default function VideoLectures() {
     if (!current) return;
     setLectures(toRows(current.video_lectures));
     setResources(Array.isArray(current.video_resources) ? current.video_resources : []);
+    setTab('lectures');
     setDirty(false);
   }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const choose = (id) => {
+  // after a save the server list is the truth (a Drive link becomes a saved PDF)
+  useEffect(() => {
+    if (!current || dirty) return;
+    setLectures(toRows(current.video_lectures));
+    setResources(Array.isArray(current.video_resources) ? current.video_resources : []);
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const back = () => {
     if (dirty && !window.confirm('You have changes that are not saved. Leave without saving?')) return;
-    setOpenId(id);
+    setOpenId(null);
+    setDirty(false);
   };
 
   const save = async () => {
@@ -45,8 +57,8 @@ export default function VideoLectures() {
       await adminPost('courses.php', {
         action: 'save_video',
         id: current.id,
-        video_lectures: JSON.stringify(lectures.map((r) => ({ title: r.title.trim(), url: r.url.trim() }))),
-        video_resources: JSON.stringify(resources.map((r) => ({ title: String(r.title || '').trim(), url: String(r.url || '').trim(), type: r.type === 'book' ? 'book' : 'notes' }))),
+        video_lectures: JSON.stringify(lecturesPayload(lectures)),
+        video_resources: JSON.stringify(resourcesPayload(resources)),
       });
       toast('Saved.');
       setDirty(false);
@@ -61,54 +73,56 @@ export default function VideoLectures() {
   if (loading && !data) return <Loading />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
 
-  return (
-    <div className="adm-vp">
-      <aside className="adm-vp-side">
-        <input className="adm-input" placeholder="Search video courses…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search video courses" />
-        {courses.length === 0 ? (
-          <Empty text="No Video Course yet. Add one in Products: choose the category “Video Courses”." />
-        ) : (
-          <ul className="adm-vp-list">
-            {shown.map((c) => (
-              <li key={c.id}>
-                <button type="button" className={`adm-vp-item${String(c.id) === String(openId) ? ' is-on' : ''}`} onClick={() => choose(c.id)}>
-                  <b>{c.title}</b>
-                  <span>
-                    {Number(c.video_count) || 0} lectures
-                    {Array.isArray(c.video_resources) && c.video_resources.length ? ` · ${c.video_resources.length} notes/books` : ''}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </aside>
+  // ---------- one course ----------
+  if (current) {
+    const tabs = [
+      { id: 'lectures', label: 'Lectures', icon: 'video', n: lectures.length },
+      { id: 'notes', label: 'Lecture notes', icon: 'sheet', n: countKind(resources, 'notes') },
+      { id: 'book', label: 'Books', icon: 'book', n: countKind(resources, 'book') },
+    ];
+    return (
+      <div className="adm-vp-edit">
+        <header className="adm-vp-head">
+          <button type="button" className="adm-btn ghost" onClick={back}>
+            <Icon name="arrow" size={16} className="adm-vp-backico" /> All video courses
+          </button>
+          <div className="adm-vp-title">
+            <h2>{current.title}</h2>
+            <span className="adm-hint">Students see these on their course page, in three tabs.</span>
+          </div>
+          <button type="button" className="adm-btn" onClick={save} disabled={saving || !dirty}>
+            <Icon name="check" size={16} /> {saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}
+          </button>
+        </header>
 
-      <section className="adm-vp-main">
-        {!current ? (
-          <Empty text="Choose a Video Course on the left." />
-        ) : (
+        <nav className="adm-vp-tabs" role="tablist">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`adm-vp-tab${tab === t.id ? ' is-on' : ''}`} onClick={() => setTab(t.id)}>
+              <Icon name={t.icon} size={16} /> {t.label} <b>{t.n}</b>
+            </button>
+          ))}
+        </nav>
+
+        {tab === 'lectures' && (
+          <VideoLecturesEditor
+            lectures={lectures}
+            onChange={(rows) => {
+              setLectures(rows);
+              setDirty(true);
+            }}
+            toast={toast}
+          />
+        )}
+        {tab !== 'lectures' && (
           <>
-            <header className="adm-vp-head">
-              <div>
-                <h2>{current.title}</h2>
-                <span className="adm-hint">{lectures.length} lecture(s)</span>
-              </div>
-              <button type="button" className="adm-btn" onClick={save} disabled={saving || !dirty}>
-                <Icon name="check" size={16} /> {saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}
-              </button>
-            </header>
-            <h3 className="adm-vp-sub">Lectures</h3>
-            <VideoLecturesEditor
-              lectures={lectures}
-              onChange={(rows) => {
-                setLectures(rows);
-                setDirty(true);
-              }}
-              toast={toast}
-            />
-            <h3 className="adm-vp-sub">Lecture notes and books</h3>
+            <p className="adm-hint">
+              Paste the Google Drive link of the PDF (Share, “Anyone with the link”). When you press Save, the PDF is copied to our server and students read it in our own
+              reader, never on Drive.
+            </p>
             <VideoResourcesEditor
+              key={tab}
+              kind={tab}
+              toast={toast}
               items={resources}
               onChange={(rows) => {
                 setResources(rows);
@@ -117,7 +131,43 @@ export default function VideoLectures() {
             />
           </>
         )}
-      </section>
+      </div>
+    );
+  }
+
+  // ---------- all video courses as cards ----------
+  return (
+    <div className="adm-vp-all">
+      <div className="adm-toolbar">
+        <input className="adm-input grow" placeholder="Search video courses…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search video courses" />
+        <span className="adm-hint">{courses.length} video course(s)</span>
+      </div>
+      {courses.length === 0 ? (
+        <Empty text="No Video Course yet. Add one in Products: choose the category “Video Courses”." />
+      ) : shown.length === 0 ? (
+        <Empty text="No video course matches your search." />
+      ) : (
+        <div className="adm-vp-grid">
+          {shown.map((c) => (
+            <button key={c.id} type="button" className="adm-vp-card" onClick={() => setOpenId(c.id)}>
+              <span className="adm-vp-pic">
+                <img src={c.image || '/small-logo.png'} alt="" loading="lazy" onError={(e) => (e.currentTarget.src = '/small-logo.png')} />
+              </span>
+              <span className="adm-vp-body">
+                <b>{c.title}</b>
+                <span className="adm-vp-chips">
+                  <span className={`adm-chip${Number(c.video_count) ? ' ok' : ' bad'}`}>{Number(c.video_count) || 0} lectures</span>
+                  <span className="adm-chip">{countKind(c.video_resources, 'notes')} notes</span>
+                  <span className="adm-chip">{countKind(c.video_resources, 'book')} books</span>
+                </span>
+                <span className="adm-vp-manage">
+                  <Icon name="edit" size={14} /> Manage
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

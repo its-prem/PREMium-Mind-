@@ -36,7 +36,9 @@ if (!function_exists('pm_video_lectures_clean')) {
             if ((function_exists('mb_strlen') ? mb_strlen($title) : strlen($title)) > 150) return [[], "Lecture $n: the title is too long (max 150 letters)."];
             $id = pm_youtube_id((string)($row['url'] ?? $row['id'] ?? ''));
             if ($id === '') return [[], "Lecture $n: the link is not a valid YouTube link."];
-            $out[] = ['title' => $title, 'id' => $id];
+            $chapter = preg_replace('/\s+/u', ' ', trim((string)($row['chapter'] ?? ''))) ?? '';
+            if ((function_exists('mb_strlen') ? mb_strlen($chapter) : strlen($chapter)) > 80) return [[], "Lecture $n: the chapter name is too long (max 80 letters)."];
+            $out[] = ['title' => $title, 'id' => $id, 'chapter' => $chapter];
         }
         return [$out, ''];
     }
@@ -51,15 +53,73 @@ if (!function_exists('pm_video_lectures_list')) {
             if (!is_array($row)) continue;
             $id = (string)($row['id'] ?? '');
             if (!preg_match('/^[\w-]{11}$/', $id)) continue;
-            $out[] = ['title' => (string)($row['title'] ?? ''), 'id' => $id];
+            $out[] = ['title' => (string)($row['title'] ?? ''), 'id' => $id, 'chapter' => (string)($row['chapter'] ?? '')];
         }
         return $out;
     }
 }
 
+/** The Google Drive file id of a pasted Drive link ('' when the text is not a Drive link). */
+if (!function_exists('pm_drive_file_id')) {
+    function pm_drive_file_id(string $link): string {
+        $link = trim($link);
+        if (preg_match('#^https://(?:drive|docs)\.google\.com/(?:[^\s\#?]*/)?(?:file/d/|document/d/)([\w-]{20,})#i', $link, $m)) return $m[1];
+        if (preg_match('#^https://(?:drive|docs)\.google\.com/[^\s\#]*[?&]id=([\w-]{20,})#i', $link, $m)) return $m[1];
+        return '';
+    }
+}
+
 /**
- * Lecture notes and books of a Video course: courses.video_resources = JSON [ {"title":"...","url":"https://...","type":"notes|book"} ].
- * Only normal web links (http / https) are allowed.
+ * Downloads a public Google Drive PDF into uploads/pdfs/ (like an uploaded file). Returns [ 'uploads/pdfs/<name>.pdf', '' ] or [ '', message ].
+ * $baseDir is the premind/ folder (where uploads/ lives).
+ */
+if (!function_exists('pm_drive_download_pdf')) {
+    function pm_drive_download_pdf(string $fileId, int $maxBytes, string $baseDir): array {
+        if ($fileId === '') return ['', 'This is not a Google Drive file link.'];
+        if (!function_exists('curl_init')) return ['', 'This server cannot download from Drive (cURL is off).'];
+        $dir = rtrim($baseDir, '/\\') . '/uploads/pdfs/';
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true)) return ['', 'Could not create the upload folder.'];
+        $name = time() . '_' . bin2hex(random_bytes(3)) . '.pdf';
+        $tmp = $dir . $name . '.part';
+        $fp = @fopen($tmp, 'wb');
+        if (!$fp) return ['', 'Could not save the file.'];
+        $tooBig = false;
+        $written = 0;
+        $ch = curl_init('https://drive.usercontent.google.com/download?id=' . rawurlencode($fileId) . '&export=download&confirm=t');
+        curl_setopt_array($ch, [
+            CURLOPT_FOLLOWLOCATION  => true,
+            CURLOPT_MAXREDIRS       => 4,
+            CURLOPT_CONNECTTIMEOUT  => 8,
+            CURLOPT_TIMEOUT         => 110,
+            CURLOPT_PROTOCOLS       => CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_USERAGENT       => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+            CURLOPT_WRITEFUNCTION   => function ($c, $data) use ($fp, $maxBytes, &$written, &$tooBig) {
+                $written += strlen($data);
+                if ($written > $maxBytes) { $tooBig = true; return 0; }
+                return fwrite($fp, $data);
+            },
+        ]);
+        $ok = curl_exec($ch);
+        $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        fclose($fp);
+        $head = (string)@file_get_contents($tmp, false, null, 0, 5);
+        if ($tooBig) { @unlink($tmp); return ['', 'The Drive file is too big (max ' . round($maxBytes / 1048576) . ' MB).']; }
+        if ($ok === false || $http !== 200 || $head !== '%PDF-') {
+            @unlink($tmp);
+            return ['', 'Could not get a PDF from this Drive link. Check that the file is a PDF and shared as "Anyone with the link".'];
+        }
+        if (!@rename($tmp, $dir . $name)) { @unlink($tmp); return ['', 'Could not save the file.']; }
+        return ['uploads/pdfs/' . $name, ''];
+    }
+}
+
+/**
+ * Lecture notes and books of a Video course: courses.video_resources = JSON
+ *   [ {"title":"...","type":"notes|book","file":"uploads/pdfs/x.pdf","url":"https://..."} ]
+ * A resource is either a PDF kept on our server (file: made from a Google Drive link, opens in our own reader) or an
+ * outside web link (url). The admin sends rows { title, type, url (a typed link, optional), file (already saved, optional) }.
  */
 if (!function_exists('pm_video_resources_clean')) {
     function pm_video_resources_clean(string $json): array {
@@ -76,10 +136,29 @@ if (!function_exists('pm_video_resources_clean')) {
             $title = preg_replace('/\s+/u', ' ', $title) ?? $title;
             if ($title === '') return [[], "Note $n: write the title."];
             if ((function_exists('mb_strlen') ? mb_strlen($title) : strlen($title)) > 150) return [[], "Note $n: the title is too long (max 150 letters)."];
-            $url = trim((string)($row['url'] ?? ''));
-            if (!preg_match('#^https?://[^\s<>"\']+$#i', $url) || strlen($url) > 1000) return [[], "Note $n: the link must start with https://"];
             $type = ($row['type'] ?? '') === 'book' ? 'book' : 'notes';
-            $out[] = ['title' => $title, 'url' => $url, 'type' => $type];
+
+            $file = trim((string)($row['file'] ?? ''));
+            if (!preg_match('#^uploads/pdfs/[\w.-]+\.pdf$#', $file) || !is_file(__DIR__ . '/' . $file)) $file = '';
+            $url = trim((string)($row['url'] ?? ''));
+            $link = '';
+            if ($url !== '') {
+                $driveId = pm_drive_file_id($url);
+                if ($driveId !== '') {
+                    [$saved, $err] = pm_drive_download_pdf($driveId, 60 * 1048576, __DIR__);
+                    if ($err !== '') return [[], "Note $n: $err"];
+                    $file = $saved;
+                } elseif (preg_match('#^https?://[^\s<>"\']+$#i', $url) && strlen($url) <= 1000) {
+                    $link = $url;
+                    $file = '';
+                } else {
+                    return [[], "Note $n: the link must start with https://"];
+                }
+            }
+            if ($file === '' && $link === '') return [[], "Note $n: add a Google Drive link (or a web link)."];
+            $chapter = preg_replace('/\s+/u', ' ', trim((string)($row['chapter'] ?? ''))) ?? '';
+            if ((function_exists('mb_strlen') ? mb_strlen($chapter) : strlen($chapter)) > 80) return [[], "Note $n: the chapter name is too long (max 80 letters)."];
+            $out[] = ['title' => $title, 'type' => $type, 'file' => $file, 'url' => $link, 'chapter' => $chapter];
         }
         return [$out, ''];
     }
@@ -92,11 +171,13 @@ if (!function_exists('pm_video_resources_list')) {
         $out = [];
         foreach ($in as $row) {
             if (!is_array($row)) continue;
+            $file = (string)($row['file'] ?? '');
             $url = (string)($row['url'] ?? '');
-            if (!preg_match('#^https?://#i', $url)) continue;
-            $out[] = ['title' => (string)($row['title'] ?? ''), 'url' => $url, 'type' => ($row['type'] ?? '') === 'book' ? 'book' : 'notes'];
+            if (!preg_match('#^uploads/pdfs/[\w.-]+\.pdf$#', $file)) $file = '';
+            if (!preg_match('#^https?://#i', $url)) $url = '';
+            if ($file === '' && $url === '') continue;
+            $out[] = ['title' => (string)($row['title'] ?? ''), 'type' => ($row['type'] ?? '') === 'book' ? 'book' : 'notes', 'file' => $file, 'url' => $url, 'chapter' => (string)($row['chapter'] ?? '')];
         }
         return $out;
     }
 }
-

@@ -75,4 +75,10 @@
 .vc-res { margin-top: 0; }
 .vc-empty { margin: 0; padding: 32px 16px; border: 1.5px dashed #d4d4d8; border-radius: 16px; text-align: center; color: #71717a; font-size: 14px; }
 @media (max-width: 380px) { .vc-tab span { font-size: 12.5px; } .vc-tab ion-icon { display: none; } }
+.vc-chips { display: flex; gap: 8px; margin: 0 0 14px; padding: 2px 0 6px; overflow-x: auto; scrollbar-width: none; }
+.vc-chips::-webkit-scrollbar { display: none; }
+.vc-chip { flex: none; padding: 8px 14px; border: 1.5px solid #e4e4e7; border-radius: 999px; background: #ffffff; color: #3f3f46; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.vc-chip.is-on { border-color: #c81e32; background: #c81e32; color: #ffffff; }
+.vc-group + .vc-group { margin-top: 20px; }
+.vc-listhead small { margin-left: 6px; color: #71717a; font-size: 12px; font-weight: 600; }
 

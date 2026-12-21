@@ -89,57 +89,14 @@ function pm_save_upload(string $field, string $subdir, array $okExt, int $maxByt
     return 'uploads/' . $subdir . '/' . $name;
 }
 
-/**
- * A PDF given as a Google Drive link ("anyone with the link can view"): our server downloads it once and keeps it in
- * uploads/pdfs/ like an uploaded file, so the protected reader, page counting and download rules work the same.
- * The student never sees the Drive link. Returns the stored relative path; stops with a clear message when it fails.
- */
+/** A PDF given as a Google Drive link: our server copies it into uploads/pdfs/ (see pm_video.php); stops with a message when it fails. */
 function pm_save_drive_pdf(string $link, int $maxBytes): string {
-    $link = trim($link);
-    $fileId = '';
-    if (preg_match('#^[\w-]{20,}$#', $link)) $fileId = $link;
-    elseif (preg_match('#^https://(?:drive|docs)\.google\.com/(?:file/d/|open\?id=|uc\?(?:[^\#]*&)?id=)([\w-]{20,})#i', $link, $m)) $fileId = $m[1];
-    elseif (preg_match('#^https://drive\.google\.com/[^\#]*[?&]id=([\w-]{20,})#i', $link, $m)) $fileId = $m[1];
-    if ($fileId === '') pm_admin_fail('This is not a Google Drive file link. Use: Share > Anyone with the link > Copy link.');
-    if (!function_exists('curl_init')) pm_admin_fail('This server cannot download from Drive (cURL is off).', 500);
-
-    $dir = __DIR__ . '/../uploads/pdfs/';
-    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) pm_admin_fail('Could not create the upload folder.', 500);
-    $name = time() . '_' . bin2hex(random_bytes(3)) . '.pdf';
-    $tmp = $dir . $name . '.part';
-    $fp = @fopen($tmp, 'wb');
-    if (!$fp) pm_admin_fail('Could not save the file.', 500);
-
-    $tooBig = false;
-    $written = 0;
-    $ch = curl_init('https://drive.usercontent.google.com/download?id=' . rawurlencode($fileId) . '&export=download&confirm=t');
-    curl_setopt_array($ch, [
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS      => 4,
-        CURLOPT_CONNECTTIMEOUT => 8,
-        CURLOPT_TIMEOUT        => 110,
-        CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
-        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
-        CURLOPT_USERAGENT      => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
-        CURLOPT_WRITEFUNCTION  => function ($c, $data) use ($fp, $maxBytes, &$written, &$tooBig) {
-            $written += strlen($data);
-            if ($written > $maxBytes) { $tooBig = true; return 0; }
-            return fwrite($fp, $data);
-        },
-    ]);
-    $ok = curl_exec($ch);
-    $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-    fclose($fp);
-
-    $head = (string)@file_get_contents($tmp, false, null, 0, 5);
-    if ($tooBig) { @unlink($tmp); pm_admin_fail('The Drive file is too big (max ' . round($maxBytes / 1048576) . ' MB).'); }
-    if ($ok === false || $http !== 200 || $head !== '%PDF-') {
-        @unlink($tmp);
-        pm_admin_fail('Could not get a PDF from this Drive link. Check that the file is a PDF and shared as "Anyone with the link".');
-    }
-    if (!@rename($tmp, $dir . $name)) { @unlink($tmp); pm_admin_fail('Could not save the file.', 500); }
-    return 'uploads/pdfs/' . $name;
+    $id = pm_drive_file_id($link);
+    if ($id === '' && preg_match('#^[\w-]{25,}$#', trim($link))) $id = trim($link);
+    if ($id === '') pm_admin_fail('This is not a Google Drive file link. Use: Share > Anyone with the link > Copy link.');
+    [$path, $err] = pm_drive_download_pdf($id, $maxBytes, __DIR__ . '/..');
+    if ($err !== '') pm_admin_fail($err);
+    return $path;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {

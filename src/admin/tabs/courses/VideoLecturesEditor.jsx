@@ -1,6 +1,6 @@
 /**
  * The lectures of a Video course: one row for each lecture (title + YouTube link), in the order students see them.
- * The value is an array of { title, url }; the product form sends it as JSON and the server checks every link again.
+ * The value is an array of { title, url, chapter }; the product form sends it as JSON and the server checks every link again.
  *
  *   <VideoLecturesEditor lectures={array} onChange={(array) => ...} toast={toast} />
  */
@@ -8,11 +8,15 @@ import React, { useState } from 'react';
 import Icon from '../../Icon';
 import { youtubeId } from '../../../lib/youtube';
 import { adminPost } from '../../api';
+import { ChapterBar, ChapterSelect, useChapters } from './ChapterTools';
 import '../../admin-pro.css';
 
 // the server stores { title, id }: the form works with { title, url }
 export const toRows = (list) =>
-  (Array.isArray(list) ? list : []).map((l) => ({ title: String(l.title || ''), url: l.url || (l.id ? `https://youtu.be/${l.id}` : '') }));
+  (Array.isArray(list) ? list : []).map((l) => ({ title: String(l.title || ''), url: l.url || (l.id ? `https://youtu.be/${l.id}` : ''), chapter: String(l.chapter || '') }));
+
+/** The rows as the server wants them. */
+export const lecturesPayload = (rows) => toRows(rows).map((r) => ({ title: r.title.trim(), url: r.url.trim(), chapter: r.chapter.trim() }));
 
 /** An error text for the first lecture that is not complete, or '' when the list is fine. */
 export const checkRows = (rows) => {
@@ -29,6 +33,8 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
   const [bulkOpen, setBulkOpen] = useState(false);
   const [listUrl, setListUrl] = useState('');
   const [fetching, setFetching] = useState(false);
+  const ch = useChapters(rows, onChange, toast);
+  const { visible, newChapter } = ch;
 
   // a whole playlist with one link: the server reads the public playlist and sends every video with its title
   const importPlaylist = async () => {
@@ -37,7 +43,7 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
     try {
       const data = await adminPost('yt_playlist.php', { url: listUrl.trim() });
       const have = new Set(rows.map((r) => youtubeId(r.url)));
-      const fresh = (data.videos || []).filter((v) => !have.has(v.id)).map((v) => ({ title: v.title, url: `https://youtu.be/${v.id}` }));
+      const fresh = (data.videos || []).filter((v) => !have.has(v.id)).map((v) => ({ title: v.title, url: `https://youtu.be/${v.id}`, chapter: newChapter }));
       onChange([...rows, ...fresh]);
       setListUrl('');
       const skipped = (data.videos || []).length - fresh.length;
@@ -51,14 +57,16 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
 
   const setRow = (i, patch) => onChange(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
   const remove = (i) => onChange(rows.filter((_, k) => k !== i));
+  // moves a lecture past the next one that is shown (with a chapter open, only that chapter's lectures count)
   const move = (i, by) => {
-    const j = i + by;
+    let j = i + by;
+    while (j >= 0 && j < rows.length && !visible.some((v) => v.i === j)) j += by;
     if (j < 0 || j >= rows.length) return;
     const next = rows.slice();
     [next[i], next[j]] = [next[j], next[i]];
     onChange(next);
   };
-  const add = () => onChange([...rows, { title: '', url: '' }]);
+  const add = () => onChange([...rows, { title: '', url: '', chapter: newChapter }]);
 
   // many at once: one lecture on each line, "Title | link" (or only the link: the title is then "Lecture 5")
   const addBulk = () => {
@@ -76,7 +84,7 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
           bad += 1;
           return;
         }
-        out.push({ title: title || `Lecture ${rows.length + out.length + 1}`, url: link });
+        out.push({ title: title || `Lecture ${rows.length + out.length + 1}`, url: link, chapter: newChapter });
       });
     if (!out.length) return toast('No valid YouTube link found. Write one lecture on each line: Title | link', 'error');
     onChange([...rows, ...out]);
@@ -105,8 +113,10 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
           {fetching ? 'Reading...' : 'Add playlist'}
         </button>
       </div>
+      <ChapterBar ch={ch} />
       {rows.length === 0 && <p className="adm-hint adm-vl-empty">No lecture yet. Press “Add lecture”, or paste many at once.</p>}
-      {rows.map((r, i) => {
+      {rows.length > 0 && visible.length === 0 && <p className="adm-hint adm-vl-empty">No lecture in this chapter yet. Press “Add lecture”, or choose this chapter in a lecture's list.</p>}
+      {visible.map(({ r, i }) => {
         const id = youtubeId(r.url);
         return (
           <div className="adm-vl-row" key={i}>
@@ -123,12 +133,13 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
                 onChange={(e) => setRow(i, { url: e.target.value })}
                 aria-label={`Lecture ${i + 1} link`}
               />
+              <ChapterSelect ch={ch} value={r.chapter} onPick={(name) => setRow(i, { chapter: name })} label={`Lecture ${i + 1} chapter`} />
             </div>
             <div className="adm-vl-btns">
-              <button type="button" className="adm-vl-btn up" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">
+              <button type="button" className="adm-vl-btn up" onClick={() => move(i, -1)} disabled={visible[0]?.i === i} aria-label="Move up">
                 <Icon name="arrow" size={16} />
               </button>
-              <button type="button" className="adm-vl-btn down" onClick={() => move(i, 1)} disabled={i === rows.length - 1} aria-label="Move down">
+              <button type="button" className="adm-vl-btn down" onClick={() => move(i, 1)} disabled={visible[visible.length - 1]?.i === i} aria-label="Move down">
                 <Icon name="arrow" size={16} />
               </button>
               <button type="button" className="adm-vl-btn del" onClick={() => remove(i)} aria-label="Remove lecture">
@@ -164,7 +175,7 @@ export default function VideoLecturesEditor({ lectures, onChange, toast }) {
         </div>
       )}
       <span className="adm-hint">
-        <b>{rows.length}</b> lecture(s). Students see them in this order, with the title and the video picture. Use videos that allow playing on other websites
+        <b>{rows.length}</b> lecture(s). Students see them in this order (grouped by chapter), with the title and the video picture. Use videos that allow playing on other websites
         (“Unlisted” works; “Private” does not).
       </span>
     </div>

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import LecturePlayer from '../components/LecturePlayer';
 import { SITE_API } from '../lib/api';
 import { goBack } from '../lib/goBack';
+import { openWatch } from '../lib/watchLink';
 import { getPdfSession } from '../lib/session';
 import './Tools.css';
 import './VideoPlayer.css';
@@ -30,7 +31,15 @@ export default function VideoCourse() {
   const [state, setState] = useState({ status: 'loading' });
   const [autoPlay, setAutoPlay] = useState(false); // true once the student chose a lecture (the next ones then start by themselves)
   const playerTop = useRef(null);
-  const [tab, setTab] = useState('lectures'); // lectures | notes | books
+  // the open tab stays in the address (?t=notes) so coming back from the PDF reader returns to it
+  const tab = ['notes', 'books'].includes(params.get('t')) ? params.get('t') : 'lectures';
+  const setTab = (t) => {
+    const next = new URLSearchParams(params);
+    next.delete('c'); // chapters belong to one tab
+    if (t === 'lectures') next.delete('t');
+    else next.set('t', t);
+    setParams(next, { replace: true });
+  };
 
   const load = useCallback(async () => {
     const token = getPdfSession();
@@ -69,7 +78,26 @@ export default function VideoCourse() {
   }, [state.title]);
 
   const lectures = state.lectures || [];
+  // chapters (named by the teacher in the admin): a row of buttons picks one; "All lectures" shows every chapter with its heading
   const shownRes = (state.resources || []).filter((r) => (tab === 'books') === (r.type === 'book'));
+  const source = tab === 'lectures' ? lectures : shownRes; // the list of the open tab
+  const chapters = [...new Set(source.map((l) => String(l.chapter || '').trim()).filter(Boolean))];
+  const chapter = chapters.includes(params.get('c')) ? params.get('c') : '';
+  const setChapter = (c) => {
+    const next = new URLSearchParams(params);
+    if (c) next.set('c', c);
+    else next.delete('c');
+    setParams(next, { replace: true });
+  };
+  const groups = (() => {
+    const items = source.map((l, i) => ({ l, i }));
+    if (!chapters.length) return [{ name: '', items }];
+    if (chapter) return [{ name: chapter, items: items.filter(({ l }) => String(l.chapter || '').trim() === chapter) }];
+    const out = chapters.map((name) => ({ name, items: items.filter(({ l }) => String(l.chapter || '').trim() === name) }));
+    const rest = items.filter(({ l }) => !String(l.chapter || '').trim());
+    if (rest.length) out.push({ name: tab === 'lectures' ? 'Other lectures' : 'Other', items: rest });
+    return out;
+  })();
   const wanted = Number(params.get('l')) || 0; // 1-based lecture number in the address
   const index = wanted >= 1 && wanted <= lectures.length ? wanted - 1 : -1;
   const current = index >= 0 ? lectures[index] : null;
@@ -90,6 +118,19 @@ export default function VideoCourse() {
     }
     setTimeout(() => playerTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
+  // a PDF of ours opens in our own reader (login + watermark); an outside link opens in a new tab
+  const openPdf = (r) => {
+    try {
+      sessionStorage.setItem('pmWatchReturn', `/course/${id}?t=${tab}`);
+    } catch {
+      /* storage blocked */
+    }
+    openWatch(navigate, id, { file: r.file, title: r.title });
+  };
+  const resLink = (r) =>
+    r.file
+      ? { href: '#', role: 'button', onClick: (e) => { e.preventDefault(); openPdf(r); } }
+      : { href: r.url, target: '_blank', rel: 'noopener noreferrer' };
   const next = () => {
     if (index >= 0 && index + 1 < lectures.length) play(index + 1);
   };
@@ -178,48 +219,70 @@ export default function VideoCourse() {
               </button>
             )}
 
-            {tab === 'lectures' && <h3 className="vc-listhead">{current ? 'All lectures' : 'Lectures'}</h3>}
-            {tab === 'lectures' && <ol className="vc-list">
-              {lectures.map((l, i) => (
-                <li key={l.n}>
-                  <button type="button" className={`vc-row${i === index ? ' is-on' : ''}`} onClick={() => play(i)} aria-current={i === index ? 'true' : undefined}>
-                    <span className="vc-thumb">
-                      <img src={thumb(l.id)} alt="" loading="lazy" />
-                      <span className="vc-play">
-                        <ion-icon name={i === index ? 'volume-high-outline' : 'play'}></ion-icon>
-                      </span>
-                    </span>
-                    <span className="vc-text">
-                      <span className="vc-no">Lecture {l.n}</span>
-                      <span className="vc-title">{l.title}</span>
-                      {i === index && <span className="vc-tag">Now playing</span>}
-                      {i !== index && last === l.n && <span className="vc-tag soft">Watched last</span>}
-                    </span>
+            {chapters.length > 0 && (
+              <div className="vc-chips" role="tablist" aria-label="Chapters">
+                {['', ...chapters].map((c) => (
+                  <button key={c || 'all'} type="button" role="tab" aria-selected={chapter === c} className={`vc-chip${chapter === c ? ' is-on' : ''}`} onClick={() => setChapter(c)}>
+                    {c || (tab === 'lectures' ? 'All lectures' : 'All')}
                   </button>
-                </li>
-              ))}
-            </ol>}
+                ))}
+              </div>
+            )}
+            {tab === 'lectures' && groups.map((g) => (
+              <div className="vc-group" key={g.name || '_'}>
+                <h3 className="vc-listhead">{g.name ? <>{g.name} <small>{g.items.length} lecture{g.items.length === 1 ? '' : 's'}</small></> : current ? 'All lectures' : 'Lectures'}</h3>
+                <ol className="vc-list">
+                  {g.items.map(({ l, i }) => (
+                    <li key={l.n}>
+                      <button type="button" className={`vc-row${i === index ? ' is-on' : ''}`} onClick={() => play(i)} aria-current={i === index ? 'true' : undefined}>
+                        <span className="vc-thumb">
+                          <img src={thumb(l.id)} alt="" loading="lazy" />
+                          <span className="vc-play">
+                            <ion-icon name={i === index ? 'volume-high-outline' : 'play'}></ion-icon>
+                          </span>
+                        </span>
+                        <span className="vc-text">
+                          <span className="vc-no">Lecture {l.n}</span>
+                          <span className="vc-title">{l.title}</span>
+                          {i === index && <span className="vc-tag">Now playing</span>}
+                          {i !== index && last === l.n && <span className="vc-tag soft">Watched last</span>}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
             {tab !== 'lectures' && (
               <section className="vc-res" aria-label={tab === 'books' ? 'Books' : 'Lecture notes'}>
                 {shownRes.length === 0 ? (
                   <p className="vc-empty">{tab === 'books' ? 'No books added yet.' : 'No lecture notes added yet.'}</p>
                 ) : (
-                  <ul className="vc-reslist">
-                    {shownRes.map((r, i) => (
-                      <li key={i}>
-                        <a className="vc-resrow" href={r.url} target="_blank" rel="noopener noreferrer">
-                          <span className={`vc-resico ${r.type === 'book' ? 'is-book' : ''}`}>
-                            <ion-icon name={r.type === 'book' ? 'book-outline' : 'document-text-outline'}></ion-icon>
-                          </span>
-                          <span className="vc-text">
-                            <span className="vc-no">{r.type === 'book' ? 'Book' : 'Lecture notes'}</span>
-                            <span className="vc-title">{r.title}</span>
-                          </span>
-                          <ion-icon class="vc-resgo" name="open-outline"></ion-icon>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
+                  groups.map((g) => (
+                    <div className="vc-group" key={g.name || '_'}>
+                      {chapters.length > 0 && (
+                        <h3 className="vc-listhead">
+                          {g.name} <small>{g.items.length} item{g.items.length === 1 ? '' : 's'}</small>
+                        </h3>
+                      )}
+                      <ul className="vc-reslist">
+                        {g.items.map(({ l: r, i }) => (
+                          <li key={i}>
+                            <a className="vc-resrow" {...resLink(r)}>
+                              <span className={`vc-resico ${r.type === 'book' ? 'is-book' : ''}`}>
+                                <ion-icon name={r.type === 'book' ? 'book-outline' : 'document-text-outline'}></ion-icon>
+                              </span>
+                              <span className="vc-text">
+                                <span className="vc-no">{r.type === 'book' ? 'Book' : 'Lecture notes'}</span>
+                                <span className="vc-title">{r.title}</span>
+                              </span>
+                              <ion-icon class="vc-resgo" name={r.file ? 'chevron-forward-outline' : 'open-outline'}></ion-icon>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))
                 )}
               </section>
             )}
