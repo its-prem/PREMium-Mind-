@@ -78,9 +78,19 @@ export default function VideoPlayer() {
       setLevels([]);
       setSpeed(1);
       setMenu('');
+      // Google refuses the plain download link for a video on another website (403), so the file is asked from the Drive API
+      // with a browser key that only works on our own site (set as VITE_DRIVE_API_KEY). Without a key, or when the API
+      // refuses, the file is shown in Drive's own player.
+      const key = import.meta.env.VITE_DRIVE_API_KEY;
+      if (!key) {
+        setFallback(true);
+        return () => {
+          gone = true;
+        };
+      }
       const v = document.createElement('video');
-      v.src = `https://drive.usercontent.google.com/download?id=${videoId.slice(2)}&export=download&confirm=t`;
-      v.crossOrigin = 'anonymous'; // the file host refuses a plain cross-site video; a CORS request is allowed
+      v.src = `https://www.googleapis.com/drive/v3/files/${videoId.slice(2)}?alt=media&key=${encodeURIComponent(key)}`;
+      v.crossOrigin = 'anonymous';
       v.preload = 'metadata';
       v.playsInline = true;
       v.disablePictureInPicture = true;
@@ -101,7 +111,7 @@ export default function VideoPlayer() {
       });
       v.addEventListener('pause', () => !gone && setPlaying(false));
       v.addEventListener('ended', () => !gone && setPlaying(false));
-      // the direct file could not be played: show it in Drive's own player instead of an error
+      // the file could not be played directly: show it in Drive's own player instead of an error
       v.addEventListener('error', () => !gone && setFallback(true));
       holder.current.replaceChildren(v);
       // the same method names as the YouTube player, so the buttons below work for both
