@@ -44,7 +44,6 @@ const Login = lazy(() => import('./pages/Login.jsx'))
 const QaReader = lazy(() => import('./pages/QaReader.jsx'))
 const MicroSheetPage = lazy(() => import('./pages/MicroSheetPage.jsx'))
 const MyStore = lazy(() => import('./pages/MyStore.jsx'))
-const TeachingPage = lazy(() => import('./pages/TeachingPage.jsx'))
 // The admin panel (src/admin) is its own download, opened only at /admin
 const Admin = lazy(() => import('./admin/Admin.jsx'))
 
@@ -65,8 +64,8 @@ function Pets() {
     const id = setTimeout(start, 2500)
     return () => clearTimeout(id)
   }, [])
-  // no pets in the admin panel and on the reading pages (PDF reader, micro format, questions reader, teaching board)
-  const quiet = ['/admin', '/watch', '/microsheet', '/qa', '/teaching'].some((p) => pathname.startsWith(p))
+  // no pets in the admin panel and on the reading pages (PDF reader, micro format, questions reader)
+  const quiet = ['/admin', '/watch', '/microsheet', '/qa'].some((p) => pathname.startsWith(p))
   if (!on || quiet) return null
   return (
     <Suspense fallback={null}>
@@ -126,7 +125,6 @@ createRoot(document.getElementById('root')).render(
             <Route path="/qa/:id" element={<QaReader />} />
             <Route path="/microsheet/:id" element={<MicroSheetPage />} />
             <Route path="/my-store" element={<MyStore />} />
-            <Route path="/teaching" element={<TeachingPage />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/:tab" element={<Admin />} />
             {/* addresses of the old HTML website (the query of a payment return is kept) */}

@@ -14,7 +14,6 @@ const PUBLIC_PAGES = [
   ['/notices', { description: 'Latest JUT (Jharkhand University of Technology) notices: exam forms, results, timetables and admission news, with PDF links and alerts.' }],
   ['/help', { description: 'Help and FAQ: where to find diploma notes and PYQs, the JUT syllabus and notices, free PDF tools and the PREMium Mind app.' }],
   ['/tools', { description: 'Free PDF tools for students: merge, split and compress PDFs, convert images to PDF, resize images and add a watermark. No sign up.' }],
-  ['/teaching', { description: 'Free teaching board: open a PDF or PowerPoint, show it page by page, write on it with pen or neat handwriting, use a white board and save the notes as PDF.' }],
   ['/mock-tests', { description: 'Chapter wise online mock tests for diploma and engineering students, with timer, marking and answer review.' }],
   ['/app-download', { description: 'Download the PREMium Mind Android app: notes, PYQs and syllabus for diploma and engineering students.' }],
   ['/termcondition', { description: 'Terms and conditions of PREMium Mind.' }],
