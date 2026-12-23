@@ -105,11 +105,16 @@ export function playClick() {
 }
 
 /** One burst of noise through a filter: the raw material of a mechanical key. */
+const knocks = new Map();
 function knock(audio, { freq, q, dur, volume }) {
   const t = audio.currentTime;
-  const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * dur), audio.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
+  let buffer = knocks.get(dur); // made once: fast typing must not wait for it
+  if (!buffer) {
+    buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * dur), audio.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
+    knocks.set(dur, buffer);
+  }
   const src = audio.createBufferSource();
   src.buffer = buffer;
   const filter = audio.createBiquadFilter();

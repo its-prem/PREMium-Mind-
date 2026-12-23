@@ -1,6 +1,7 @@
 /** Small pieces shared by the pages of the Scientific Calculator. */
 import React, { useState } from 'react';
 import { evaluate, fmt, show, toFraction } from '../../lib/calc/engine';
+import { Pretty } from './Natural';
 
 /** Work out something that may complain: gives { value } or { error }. */
 export function attempt(f) {
@@ -46,7 +47,7 @@ export function Rows({ rows }) {
       {rows.filter((x) => x && x[1] != null && x[1] !== '').map(([k, v]) => (
         <div key={k}>
           <dt>{k}</dt>
-          <dd>{v}</dd>
+          <dd><Pretty text={v} /></dd>
         </div>
       ))}
     </dl>
@@ -56,7 +57,7 @@ export function Rows({ rows }) {
 export function Grid({ m }) {
   return (
     <div className="sc-matrix" style={{ '--cols': m[0].length }}>
-      {m.flatMap((row, i) => row.map((v, j) => <span key={`${i}-${j}`}>{nice(v)}</span>))}
+      {m.flatMap((row, i) => row.map((v, j) => <span key={`${i}-${j}`}><Pretty text={nice(v)} /></span>))}
     </div>
   );
 }

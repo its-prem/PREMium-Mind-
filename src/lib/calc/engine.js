@@ -202,6 +202,7 @@ delete FN.pol;
 const LAZY = { diff: [2, 3], integ: [3, 3], sum: [3, 3], prod: [3, 3], solve: [2, 2] };
 const CONSTS = { π: Math.PI, pi: Math.PI, e: Math.E, inf: Infinity, '∞': Infinity };
 export const VARS = ['A', 'B', 'C', 'D', 'M', 'x', 'y'];
+export const FUNCTIONS = [...Object.keys(FN), ...Object.keys(LAZY)].sort((a, b) => b.length - a.length);
 const NAMES = [...Object.keys(FN), ...Object.keys(LAZY), ...Object.keys(CONSTS), ...VARS, 'Ans', 'i'].sort((a, b) => b.length - a.length);
 
 /* ---------- reading ---------- */
@@ -240,7 +241,7 @@ function tokenize(src) {
       i += name.length;
       continue;
     }
-    if ('+-*/^!%(),='.includes(rest[0])) {
+    if ('+-*/^⌃!%(),='.includes(rest[0])) {
       out.push({ t: rest[0] });
       i += 1;
       continue;
@@ -294,7 +295,11 @@ export function parse(src) {
   }
   function postfix() {
     let a = atom();
-    while (peek() === '!' || peek() === '%') a = { op: toks[p++].t, a };
+    // ⌃ is a power written as a small raised number: 5²³ is (5²)³
+    while (peek() === '!' || peek() === '%' || peek() === '⌃') {
+      const op = toks[p++].t;
+      a = op === '⌃' ? { op: '^', a, b: atom() } : { op, a };
+    }
     return a;
   }
   function atom() {
