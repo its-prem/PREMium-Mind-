@@ -49,7 +49,7 @@ export default function Reports() {
                   {r.user_phone ? ` · ${r.user_phone}` : ''}
                 </span>
               </p>
-              <p style={{ background: '#f4f6fb', padding: 10, borderRadius: 10, whiteSpace: 'pre-wrap' }}>{r.message}</p>
+              <p style={{ background: 'var(--a-line-soft)', padding: 10, borderRadius: 10, whiteSpace: 'pre-wrap' }}>{r.message}</p>
               <div className="adm-muted small">{fmtDate(r.created_at)}</div>
               <div className="adm-actions">
                 {r.screenshot && (

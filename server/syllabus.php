@@ -80,4 +80,14 @@ foreach ($pdfCfg as $branch => $p) {
 
 $cfg = pm_setting_get($conn, 'syllabus');
 $subjects = (is_array($cfg) && isset($cfg['subjects']) && is_array($cfg['subjects'])) ? array_values($cfg['subjects']) : [];
-echo json_encode(['status' => 'success', 'subjects' => $subjects, 'pdfs' => (object)$pdfs, 'drive' => (object)$drive]);
+$json = (string)json_encode(['status' => 'success', 'subjects' => $subjects, 'pdfs' => (object)$pdfs, 'drive' => (object)$drive]);
+
+// The browser keeps its copy and only asks if it changed: an unchanged list costs an empty 304 instead of 130 KB
+$tag = md5($json);
+header('Cache-Control: no-cache');
+header('ETag: W/"' . $tag . '"');
+if (strpos((string)($_SERVER['HTTP_IF_NONE_MATCH'] ?? ''), $tag) !== false) {
+    http_response_code(304);
+    exit;
+}
+echo $json;

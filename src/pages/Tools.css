@@ -1952,12 +1952,12 @@ details.tl-math {
   font-weight: 700;
 }
 .tl-page .tl-top .tl-logo {
-  width: 46px;
+  width: 37px; /* a little wider than the picture itself (30px at this height) */
   height: 46px;
   padding: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
   transform: none;
-  object-fit: contain;
+  object-fit: fill;
 }

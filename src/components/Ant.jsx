@@ -25,7 +25,7 @@ const MAX_SPEED = 460; // px per second, hard cap
 const NEXT_AFTER_KILL = [1500, 2800]; // ms
 const NEXT_AFTER_EXIT = [5000, 9000];
 const CORPSE_MS = 2300; // how long the squashed ant stays visible
-const HIDE_ON = ['/watch', '/resume-editor', '/tools', '/mock-tests', '/syllabus', '/notices', '/payment-return', '/login']; // no ant on these pages
+const HIDE_ON = ['/watch', '/resume-editor', '/tools', '/calculator', '/mock-tests', '/syllabus', '/notices', '/payment-return', '/login']; // no ant on these pages
 
 const rand = (min, max) => min + Math.random() * (max - min);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

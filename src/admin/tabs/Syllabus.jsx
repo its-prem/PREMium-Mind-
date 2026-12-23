@@ -167,7 +167,7 @@ export default function SyllabusTab() {
             <button type="button" className="adm-btn small" onClick={copyPrompt}>Copy prompt</button>
           </div>
           <span className="adm-hint">Copy this prompt, paste it in an AI chat with your raw syllabus under it, then paste the answer in the box below.</span>
-          <pre style={{ margin: '8px 0 0', maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap', fontSize: '0.78rem', background: '#f6f6f8', padding: 10, borderRadius: 10 }}>{AI_PROMPT}</pre>
+          <pre style={{ margin: '8px 0 0', maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap', fontSize: '0.78rem', background: 'var(--a-line-soft)', padding: 10, borderRadius: 10 }}>{AI_PROMPT}</pre>
         </div>
 
         <div className="adm-card">

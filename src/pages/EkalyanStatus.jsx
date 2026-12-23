@@ -1,15 +1,17 @@
 /** eKalyan status: opens the official eKalyan login. No password, OTP or student detail is ever asked for on our page. */
 import React, { useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import SyllabusViewer from './SyllabusViewer';
 import EkalyanNotices from '../components/EkalyanNotices';
 import { useSiteConfig } from '../lib/siteConfig';
+import { goBackOrHome } from '../lib/goBack';
 import './Tools.css';
 import './AdmitCard.css';
 import './EkalyanStatus.css';
 
 export default function EkalyanStatus() {
   const site = useSiteConfig();
+  const navigate = useNavigate();
   // the student's own status screenshot or PDF: held in this page only, never uploaded or saved
   const [doc, setDoc] = useState(null); // { name, file } | { name, image }
   const [error, setError] = useState('');
@@ -36,6 +38,16 @@ export default function EkalyanStatus() {
 
   return (
     <div className="tl-page">
+      <header className="tl-top">
+        <button type="button" className="tl-back" aria-label="Back" onClick={() => goBackOrHome(navigate)}>
+          <ion-icon name="arrow-back-outline"></ion-icon>
+        </button>
+        <div>
+          <h1>eKalyan Status</h1>
+          <p>Scholarship status and updates</p>
+        </div>
+        <img className="tl-logo" src="/small-logo.png" alt="" />
+      </header>
       <main className="tl-wrap">
         <section className="ac-hero">
           <h2>Check your eKalyan status</h2>

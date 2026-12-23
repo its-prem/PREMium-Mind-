@@ -16,6 +16,7 @@ const PAGES = [
   { to: '/syllabus', title: 'Diploma Syllabus', words: 'branch subject semester', icon: 'school-outline' },
   { to: '/mock-tests', title: 'Mock Test Series', words: 'quiz mcq practice exam', icon: 'timer-outline' },
   { to: '/tools', title: 'Free Tools', words: 'cgpa sgpa percentage calculator pdf merge compress image resize photo', icon: 'hammer-outline' },
+  { to: '/calculator', title: 'Scientific Calculator', words: 'calc sin cos log equation matrix graph integration unit converter binary hex', icon: 'keypad-outline' },
   { to: '/notices', title: 'JUT Notices', words: 'notice board exam result date sheet', icon: 'notifications-outline', flag: 'noticeBoard' },
   { to: '/admit-card', title: 'JUT Admit Card', words: 'hall ticket download', icon: 'card-outline', flag: 'admitCard' },
   { to: '/app-download', title: 'Download App', words: 'android apk mobile', icon: 'phone-portrait-outline' },
@@ -48,8 +49,9 @@ export default function HomeSearch({ onShowProduct }) {
   const navigate = useNavigate();
   const site = useSiteConfig();
   const { status, source } = useCatalog();
-  useUploadedSyllabus();
   const [text, setText] = useState('');
+  const [used, setUsed] = useState(false); // the big syllabus list is fetched only when someone starts to search
+  useUploadedSyllabus(used);
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const active = text.trim().length >= 2;
 
@@ -108,7 +110,8 @@ export default function HomeSearch({ onShowProduct }) {
           inputMode="search"
           enterKeyHint="search"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onFocus={() => setUsed(true)}
+          onChange={(e) => { setUsed(true); setText(e.target.value); }}
           onKeyDown={(e) => e.key === 'Escape' && setText('')}
           placeholder="Search notes, subjects, templates..."
           aria-label="Search the website"

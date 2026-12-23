@@ -59,7 +59,7 @@ try {
 export function loadUploadedSyllabus(force = false) {
   if (state === 'loading' || (state === 'done' && !force)) return;
   state = 'loading';
-  fetch(`${SITE_API}/syllabus.php`, { mode: 'cors', credentials: 'omit', cache: 'no-store' })
+  fetch(`${SITE_API}/syllabus.php`, { mode: 'cors', credentials: 'omit', cache: 'no-cache' })
     .then((r) => r.json())
     .then((d) => {
       if (d && d.status === 'success') {
@@ -82,16 +82,17 @@ export function loadUploadedSyllabus(force = false) {
     });
 }
 
-/** Re-renders the page when the uploaded subjects arrive. Returns true while they are still loading. */
-export function useUploadedSyllabus() {
+/** Re-renders the page when the uploaded subjects arrive. Returns true while they are still loading. `wanted` = false waits with the download. */
+export function useUploadedSyllabus(wanted = true) {
   const [, tick] = useState(0);
   useEffect(() => {
+    if (!wanted) return undefined;
     const fn = () => tick((n) => n + 1);
     listeners.push(fn);
     loadUploadedSyllabus();
     return () => {
       listeners = listeners.filter((x) => x !== fn);
     };
-  }, []);
+  }, [wanted]);
   return state !== 'done';
 }

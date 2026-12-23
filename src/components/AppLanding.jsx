@@ -46,7 +46,7 @@ export default function AppLanding() {
     <div className="al-page" role="dialog" aria-label="Welcome to PREMium Mind">
       <div className="al-glow" aria-hidden="true" />
       <div className="al-inner">
-        <img className="al-logo" src="/app-logo-512.png" alt="PREMium Mind" width="200" height="200" />
+        <img className="al-logo" src="/app-logo-800.webp" alt="PREMium Mind" width="200" height="200" />
         <h1 className="al-title">
           PREM<em>ium</em> Mind
         </h1>

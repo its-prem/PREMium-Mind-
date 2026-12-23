@@ -84,10 +84,10 @@ export const CATEGORIES = [
     id: 'tools',
     title: 'Free Tools',
     icon: 'hammer-outline',
-    desc: 'CGPA calculator, PDF merge & compress, image resize',
+    desc: 'Scientific and CGPA calculator, PDF tools, image resize',
     kind: 'link',
     to: '/tools',
-    badge: '4 tools',
+    badge: '8 tools',
     tint: '#4ade80',
   },
   {

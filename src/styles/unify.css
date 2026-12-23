@@ -1,0 +1,122 @@
+/**
+ * ONE look for every page of the website: the same heading font, buttons, cards, icon tiles and tabs.
+ * The page files keep their own layout; the shared look is decided here.  :root:root  makes these rules win over the
+ * page files, which are loaded later. Colours are variables, so night mode only changes the values below.
+ */
+:root {
+  --u-btn: #09090b;
+  --u-btn-hover: #dc2626;
+  --u-card: #ffffff;
+  --u-line: #e4e4e7;
+  --u-ink: #09090b;
+  --u-soft: #ececef;
+  --u-tile: #09090b;
+  --u-red: #dc2626;
+  --u-shadow: 0 6px 20px rgba(9, 9, 11, 0.05);
+}
+html[data-theme='dark'] {
+  --u-btn: #dc2626;
+  --u-btn-hover: #b91c1c;
+  --u-card: #171214;
+  --u-line: #2c2326;
+  --u-ink: #f6f1f2;
+  --u-soft: #221b1e;
+  --u-tile: #2a2023;
+  --u-red: #f87171;
+  --u-shadow: none;
+}
+
+/* ---------- headings ---------- */
+:root:root :is(.tl-page, .ek-own, .ac-hero) :is(h1, h2, h3),
+:root:root .jn-page .tl-top h1 { font-family: 'Sora', 'Plus Jakarta Sans', sans-serif; }
+
+/* ---------- buttons: main = black, second = white with a line; both turn the same way ---------- */
+:root:root :is(.tl-btn, .tl-dl-btn, .tl-view-btn, .ad-btn-blue, .ad-btn-ghost, .lc-btn-primary, .lc-btn-ghost, .lc-btn-access, .lg-btn, .tc-btn-wa, .tc-btn-ghost, .pr-btn, .re-btn, .qa-btn, .ms-btn, .ms-notice-btn, .vc-btn, .nf-btn, .ac-open, .pf-save, .pm-buy-btn, .pm-open-btn, .pm-coming-soon-btn) {
+  border-radius: 12px;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+:root:root :is(.tl-btn:not(.is-ghost, .mys-danger), .tl-dl-btn, .ad-btn-blue, .lc-btn-primary, .lc-btn-access, .lg-btn, .tc-btn-wa, .pr-btn.is-dark, .re-btn-dark, .qa-btn.dark, .qa-btn.red, .ms-btn, .ms-notice-btn, .vc-btn:not(.ghost), .nf-btn-main, .ac-open, .pf-save, .pm-buy-btn, .pm-open-btn) {
+  background: var(--u-btn);
+  border-color: var(--u-btn);
+  color: #ffffff;
+}
+:root:root :is(.tl-btn.is-ghost, .tl-view-btn, .ad-btn-ghost, .lc-btn-ghost, .tc-btn-ghost, .vc-btn.ghost, .nf-btn:not(.nf-btn-main)) {
+  background: var(--u-card);
+  border: 1px solid var(--u-line);
+  color: var(--u-ink);
+}
+:root:root :is(.tl-btn, .tl-dl-btn, .tl-view-btn, .ad-btn-blue, .ad-btn-ghost, .lc-btn-primary, .lc-btn-ghost, .lc-btn-access, .lg-btn, .tc-btn-wa, .tc-btn-ghost, .pr-btn, .re-btn, .qa-btn, .ms-btn, .vc-btn, .nf-btn, .ac-open, .pf-save, .pm-buy-btn, .pm-open-btn) ion-icon {
+  flex: none;
+  color: inherit;
+  font-size: 1.2em;
+}
+@media (hover: hover) {
+  :root:root :is(.tl-btn:not(.is-ghost, .mys-danger), .tl-dl-btn, .ad-btn-blue, .lc-btn-primary, .lc-btn-access, .lg-btn, .tc-btn-wa, .pr-btn.is-dark, .re-btn-dark, .qa-btn.dark, .qa-btn.red, .ms-btn, .ms-notice-btn, .vc-btn:not(.ghost), .nf-btn-main, .ac-open, .pf-save, .pm-buy-btn, .pm-open-btn):not(:disabled):hover {
+    background: var(--u-btn-hover);
+    border-color: var(--u-btn-hover);
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(220, 38, 38, 0.24);
+  }
+  :root:root :is(.tl-btn.is-ghost, .tl-view-btn, .ad-btn-ghost, .lc-btn-ghost, .tc-btn-ghost, .vc-btn.ghost, .nf-btn:not(.nf-btn-main)):not(:disabled):hover {
+    border-color: var(--u-red);
+    color: var(--u-red);
+    transform: translateY(-1px);
+  }
+}
+:root:root :is(.tl-btn, .tl-dl-btn, .tl-view-btn, .ad-btn-blue, .ad-btn-ghost, .lc-btn-primary, .lc-btn-ghost, .lc-btn-access, .lg-btn, .tc-btn-wa, .tc-btn-ghost, .pr-btn, .re-btn, .qa-btn, .ms-btn, .vc-btn, .nf-btn, .ac-open, .pf-save, .pm-buy-btn, .pm-open-btn):not(:disabled):active { transform: scale(0.97); }
+:root:root :is(button, a, summary):focus-visible { outline: 2px solid var(--u-red); outline-offset: 2px; }
+
+/* ---------- cards ---------- */
+:root:root :is(.st-cat, .tl-pick, .tl-panel, .tl-pdfcard, .sy-card, .sy-top, .sy-sem, .sy-sub, .sy-unit, .jn-hero, .jn-item, .jn-card, .jf-row, .jf-folder, .ac-hero, .ac-form, .ac-card, .ek-own, .lc-card, .lc-empty, .ad-card, .ad-section, .hp-item, .hs-card, .mys-empty-card, .pm-course-card) {
+  border-radius: 18px;
+  border-color: var(--u-line);
+}
+:root:root :is(.tl-pick, .jn-hero, .jf-folder, .ac-hero, .ek-own) { background: var(--u-card); box-shadow: var(--u-shadow); }
+:root:root :is(.jn-hero, .ac-hero) { border-left: 4px solid #dc2626; }
+:root:root .jn-hero b, :root:root .tl-page .ac-hero h2 { color: var(--u-ink); }
+:root:root .jn-item:is(.is-image, .is-link, .is-drive) { --tone: #3f3f46; --deep: #18181b; --soft: var(--u-soft); }
+
+/* ---------- picker cards: the same as the Store cards on the home page (black tile, coloured icon, soft glow) ---------- */
+:root:root .tl-pick::before {
+  content: '';
+  position: absolute;
+  top: -50px;
+  right: -50px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: var(--tint, #fb7185);
+  opacity: 0.2;
+  filter: blur(6px);
+  transition: transform 0.4s ease, opacity 0.4s ease;
+}
+:root:root .tl-pick:hover { border-color: var(--tint, #fb7185); box-shadow: 0 14px 30px rgba(9, 9, 11, 0.1); transform: translateY(-3px); }
+:root:root .tl-pick:hover::before { opacity: 0.34; transform: scale(1.25); }
+:root:root .tl-pick.is-on { border-color: var(--u-red); box-shadow: 0 0 0 1px var(--u-red); }
+:root:root :is(.tl-pick-icon, .sy-sub-icon, .sy-card .sy-icon, .st-cat-icon, .st-head-icon) { background: var(--u-tile); border-radius: 14px; box-shadow: 0 8px 16px rgba(9, 9, 11, 0.18); }
+:root:root .tl-pick-icon { color: var(--tint, #fb7185); }
+:root:root .tl-pick-icon::after, :root:root .sy-card .sy-icon::after { content: none; }
+:root:root :is(.sy-sub-icon, .sy-card .sy-icon) { color: color-mix(in srgb, var(--tint, #dc2626) 60%, #ffffff); }
+:root:root .tl-chip { background: var(--u-soft); color: var(--u-ink); }
+
+/* ---------- tabs and search ---------- */
+:root:root :is(.jn-tabs, .jf-tabs, .mys-tabs) { background: var(--u-soft); border-radius: 14px; }
+:root:root :is(.jn-tabs button.is-on, .jf-tabs button.is-on, .mys-tabs button.on) { background: var(--u-btn); color: #ffffff; }
+:root:root :is(.jn-search, .sy-find) { border-radius: 14px; border-color: var(--u-line); }
+@media (prefers-reduced-motion: reduce) {
+  :root:root :is(.tl-pick, .tl-pick::before, .tl-btn, .ac-open, .pm-buy-btn, .pm-open-btn) { transition: none; transform: none; }
+}
+
+/* ---------- small repairs ---------- */
+:root:root :is(.lc-hero, .tc-hero, .ad-hero, .lg-banner) h1 { color: #ffffff; } /* on the dark band */
+:root:root .ac-hero + .ac-open { margin-top: 12px; }
+:root:root :is(.lc-empty, .lg-mobile-logo) h2 { color: var(--u-ink); }
+:root:root .hp-item, :root:root .hp-item summary { background: var(--u-card); color: var(--u-ink); }
+html[data-theme='dark'] :is(.hp-more, .hp-item p) { color: #a79da0; }
+html[data-theme='dark'] { --text: #a79da0; --text-h: #f6f1f2; --bg: #0e0a0b; --border: #2c2326; }
+:root:root .lc-store-link { border-radius: 12px; }
+:root:root :is(.lc-store-link, .pm-edge-link.active) ion-icon { color: #ffffff; }
+/* the small logo in the page header: one size on every page, a little wider than the picture itself */
+:root:root .tl-page .tl-top :is(.tl-logo, .jn-brand) { width: 37px; height: 46px; max-width: none; object-fit: fill; }

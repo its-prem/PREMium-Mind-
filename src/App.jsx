@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import './lib/scrollKeeper'; // going Back puts a page exactly where it was, without sliding down from the top
 import './lib/updateGuard'; // an old open page reloads itself once after an update instead of showing a 404 / 500
-import HomeSeo from './components/HomeSeo';
 import {
   clearStoredSession,
 
@@ -242,7 +241,7 @@ export default function App() {
 
         {/* Photo Stage */}
         <div className="pm-hero-photo-stage" aria-hidden="true">
-          <img src={site.heroImage || '/mh.jpg'} alt="PREMium Mind" className="pm-hero-clear-img" />
+          <img src={site.heroImage || '/mh.jpg'} alt="PREMium Mind" fetchPriority="high" className="pm-hero-clear-img" />
           <div className="pm-hero-seamless-blend" />
         </div>
 
@@ -447,7 +446,6 @@ export default function App() {
       </section>
 
 
-      <HomeSeo />
 
       {/* ================= FOOTER ================= */}
       {lowerReady && (

@@ -4,6 +4,7 @@ import './styles/site-dark.css' // night mode (generated)
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import './index.css'
+import './styles/unify.css' // one look for every page: buttons, cards, icons
 import { installClickSound, installHoverNotes } from './lib/uiSounds'
 import MaintenanceGate from './components/MaintenanceGate.jsx'
 import { useSiteConfig } from './lib/siteConfig'
@@ -26,6 +27,7 @@ const AppDownload = lazy(() => import('./pages/AppDownload.jsx'))
 const ResumeEditor = lazy(() => import('./pages/ResumeEditor.jsx'))
 const Profile = lazy(() => import('./pages/Profile.jsx'))
 const Tools = lazy(() => import('./pages/Tools.jsx'))
+const Calculator = lazy(() => import('./pages/Calculator.jsx'))
 const Help = lazy(() => import('./pages/Help.jsx'))
 const VideoPlayer = lazy(() => import('./pages/VideoPlayer.jsx'))
 const VideoCourse = lazy(() => import('./pages/VideoCourse.jsx'))
@@ -106,6 +108,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/app-download" element={<AppDownload />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/tools" element={<Tools />} />
+            <Route path="/calculator" element={<Calculator />} />
             <Route path="/help" element={<Help />} />
             <Route path="/video" element={<VideoPlayer />} />
             <Route path="/course/:id" element={<VideoCourse />} />

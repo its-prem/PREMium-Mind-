@@ -36,7 +36,7 @@ if (!function_exists('pm_origin_ok')) {
     function pm_origin_ok(string $origin): bool {
         if ($origin === '') return false;
         if (in_array($origin, pm_allowed_origins(), true)) return true;
-        if (preg_match('~^https://[a-z0-9-]+\.netlify\.app$~i', $origin)) return true;
+        if (preg_match('~^https://(?:[a-z0-9-]+--)?premind\.netlify\.app$~i', $origin)) return true;
         if (pm_env('ALLOW_LOCALHOST_DEV') === '1'
             && preg_match('~^http://(localhost|127\.0\.0\.1)(:\d+)?$~', $origin)) return true;
         return false;

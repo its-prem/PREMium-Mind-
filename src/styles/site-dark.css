@@ -898,6 +898,17 @@ html[data-theme="dark"] .lc-login-note {
 html[data-theme="dark"] .lc-login-note a {
     color: #f1f1f3
 }
+html[data-theme="dark"] .lc-btn-report {
+    border: 1.5px solid #3e3e41;
+    background: #131313
+}
+html[data-theme="dark"] .lc-report-box {
+    background: #131313;
+    color: #f1f1f3
+}
+html[data-theme="dark"] .lc-report-box textarea {
+    border: 1.5px solid #464649
+}
 html[data-theme="dark"] .tl-page {
     background: #18181a;
     color: #f1f1f3
@@ -1213,11 +1224,27 @@ html[data-theme="dark"] .sy-hero .sy-icon {
 html[data-theme="dark"] .sy-label {
     color: #c5c5cb
 }
-html[data-theme="dark"] .sy-top-icon {
-    background: rgba(22,18,20,0.1)
+html[data-theme="dark"] .sy-top {
+    border: 1px solid #3e3e41;
+    background: #131313;
+    color: #f1f1f3
 }
-html[data-theme="dark"] .sy-bar {
-    background: rgba(22,18,20,0.16)
+html[data-theme="dark"] .sy-ring {
+    background: conic-gradient(#16a34a calc(var(--p) * 1%), #1b1b1e 0)
+}
+html[data-theme="dark"] .sy-ring b {
+    background: #131313
+}
+html[data-theme="dark"] .sy-top h2 {
+    color: #f1f1f3
+}
+html[data-theme="dark"] .sy-stats span {
+    background: #18181a;
+    color: #c5c5cb
+}
+html[data-theme="dark"] .sy-stats span.ok {
+    background: #102b19;
+    color: #cbe0d3
 }
 html[data-theme="dark"] .sy-units {
     border-top: 1px solid #3e3e41
@@ -1271,8 +1298,66 @@ html[data-theme="dark"] .sy-semcard {
 html[data-theme="dark"] .sy-semcard:hover {
     border-color: #464649
 }
-html[data-theme="dark"] .sy-dk-ltp {
-    border: 1px solid rgba(51,51,51,0.2)
+html[data-theme="dark"] .sy-sub {
+    border: 1px solid #3e3e41;
+    background: #131313;
+    color: #f1f1f3
+}
+html[data-theme="dark"] .sy-sub-icon {
+    background: color-mix(in srgb, var(--tint) 12%, #131313)
+}
+html[data-theme="dark"] .sy-sub-prog > span {
+    background: #1b1b1e
+}
+html[data-theme="dark"] .sy-next {
+    border: 1px solid #592828;
+    background: #220c0c;
+    color: #d4b8b8
+}
+html[data-theme="dark"] .sy-next-text b {
+    color: #f1f1f3
+}
+html[data-theme="dark"] .sy-finished {
+    border: 1px solid #305c3f;
+    background: #0e2214;
+    color: #cbe0d3
+}
+html[data-theme="dark"] .sy-find {
+    border: 1px solid #3e3e41;
+    background: #131313
+}
+html[data-theme="dark"] .sy-find input {
+    color: #f1f1f3
+}
+html[data-theme="dark"] .sy-seg {
+    background: #1d1d20
+}
+html[data-theme="dark"] .sy-seg button {
+    color: #c5c5cb
+}
+html[data-theme="dark"] .sy-unit {
+    border: 1px solid #3e3e41;
+    background: #131313
+}
+html[data-theme="dark"] .sy-unit.is-done {
+    border-color: #305c3f
+}
+html[data-theme="dark"] .sy-unit-bar {
+    background: #1b1b1e
+}
+html[data-theme="dark"] .sy-unit-body {
+    border-top: 1px solid #38383b
+}
+html[data-theme="dark"] .sy-topic.is-flash {
+    background: #373411
+}
+html[data-theme="dark"] .sy-block.is-empty {
+    background: #202022
+}
+html[data-theme="dark"] .sy-pdf {
+    border: 1px solid #3e3e41;
+    background: #131313;
+    color: #f1f1f3
 }
 html[data-theme="dark"] .tc-page {
     background: #18181a;

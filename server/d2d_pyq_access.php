@@ -20,7 +20,7 @@ $allowed_origins = [
 ];
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 $originOk = ($origin !== '' && (in_array($origin, $allowed_origins, true)
-    || preg_match('~^https://[a-z0-9-]+\.netlify\.app$~i', $origin)));
+    || preg_match('~^https://(?:[a-z0-9-]+--)?premind\.netlify\.app$~i', $origin)));
 if ($originOk) {
     header("Access-Control-Allow-Origin: $origin");
     header('Vary: Origin');

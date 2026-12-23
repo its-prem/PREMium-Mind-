@@ -21,7 +21,7 @@ function origin_allowed(string $origin): bool {
     global $allowed_origins;
     if ($origin === '') return false;
     if (in_array($origin, $allowed_origins, true)) return true;
-    if (preg_match('#^https://[a-z0-9-]+\\.netlify\\.app$#i', $origin)) return true;
+    if (preg_match('#^https://(?:[a-z0-9-]+--)?premind\\.netlify\\.app$#i', $origin)) return true;
     return false;
 }
 
@@ -55,7 +55,7 @@ function is_allowed_site_request(): bool {
     foreach ($allowed_origins as $allowed) {
         if (strpos($referer, $allowed) === 0) return true;
     }
-    return (bool)preg_match('~^https://[a-z0-9-]+\.netlify\.app(?:[/?#]|$)~i', $referer);
+    return (bool)preg_match('~^https://(?:[a-z0-9-]+--)?premind\.netlify\.app(?:[/?#]|$)~i', $referer);
 }
 
 function normalize_pdf_path(string $file): string {

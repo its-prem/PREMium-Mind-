@@ -9,10 +9,11 @@ import { adminGet } from './api';
 import AdminLogin from './AdminLogin';
 import { signOutFirebase } from '../lib/firebase';
 import { clearStoredSession } from '../lib/session';
-import { TABS } from './registry';
+import { GROUPS, TABS } from './registry';
 import { Loading, UiProvider } from './ui';
 import Icon from './Icon';
 import './admin.css';
+import './admin-look.css'; // the same look as the website
 import './admin-dark.css'; // the dark mode (made by scripts/make-admin-dark.mjs)
 
 export default function Admin() {
@@ -184,10 +185,11 @@ export default function Admin() {
             </button>
           </div>
 
-          <div className="adm-nav-label">Workspace</div>
-
           <nav className="adm-nav-list">
-            {TABS.map((t) =>
+            {GROUPS.map(([group, heading], i) => (
+              <React.Fragment key={group}>
+                <div className="adm-nav-label">{heading}</div>
+                {TABS.filter((t) => (GROUPS.some(([g]) => g === t.group) ? t.group === group : i === GROUPS.length - 1)).map((t) =>
               t.href ? (
                 <a
                   key={t.id}
@@ -214,7 +216,9 @@ export default function Admin() {
                   )}
                 </Link>
               )
-            )}
+                )}
+              </React.Fragment>
+            ))}
           </nav>
 
           <div className="adm-side-foot">
@@ -302,6 +306,7 @@ export default function Admin() {
           {/* Active Tab Stage */}
           <main className="adm-main">
             <header className="adm-head">
+              <span className="adm-head-ico"><Icon name={current.icon} size={22} /></span>
               <div>
                 <h1 className="adm-title">{current.label}</h1>
                 {current.desc && <p className="adm-sub">{current.desc}</p>}

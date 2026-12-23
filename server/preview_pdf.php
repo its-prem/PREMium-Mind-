@@ -24,7 +24,7 @@ function origin_allowed(string $origin): bool {
     global $allowed_origins;
     if ($origin === '') return false;
     if (in_array($origin, $allowed_origins, true)) return true;
-    if (preg_match('#^https://[a-z0-9-]+\\.netlify\\.app$#i', $origin)) return true;
+    if (preg_match('#^https://(?:[a-z0-9-]+--)?premind\\.netlify\\.app$#i', $origin)) return true;
     return false;
 }
 

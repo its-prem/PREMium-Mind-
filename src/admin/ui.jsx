@@ -157,7 +157,7 @@ export function fmtDate(s) {
 export function ImageViewer({ src, title, onClose }) {
   return (
     <Modal title={title || 'Picture'} onClose={onClose} wide>
-      <div style={{ textAlign: 'center', background: '#f1f2f7', borderRadius: 12, padding: 12 }}>
+      <div style={{ textAlign: 'center', background: 'var(--a-line-soft)', borderRadius: 12, padding: 12 }}>
         <img src={src} alt="" style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: 8 }} />
       </div>
     </Modal>

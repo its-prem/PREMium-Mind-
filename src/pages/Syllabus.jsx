@@ -211,6 +211,7 @@ function SubjectView({ subject }) {
   );
 }
 
+const YEAR_TINTS = ['#dc2626', '#991b1b', '#3f3f46']; // the semester blocks: one family of site colours
 const SUBJECT_TINTS = ['#e11d48', '#2563eb', '#d97706', '#059669', '#7c3aed', '#0891b2'];
 
 /** One subject of a semester: icon, name, size and how much of it the student has ticked. */
@@ -280,7 +281,7 @@ function SemesterHome({ branchId, onSemester, onSubject }) {
               <h3>{['1st', '2nd', '3rd'][year - 1]} Year</h3>
               <div className="sy-pair">
                 {lists.slice(year * 2 - 2, year * 2).map(({ n, subjects }) => (
-                  <button key={n} type="button" className={`sy-block${subjects.length || jut.has(n) ? '' : ' is-empty'}`} style={{ '--tint': SUBJECT_TINTS[year - 1] }} onClick={() => onSemester(n)}>
+                  <button key={n} type="button" className={`sy-block${subjects.length || jut.has(n) ? '' : ' is-empty'}`} style={{ '--tint': YEAR_TINTS[year - 1] }} onClick={() => onSemester(n)}>
                     <span className="sy-block-no" aria-hidden="true">{n}</span>
                     <span className="sy-block-label">Semester {n}</span>
                     <span className="sy-block-count">{subjects.length ? 'Full Syllabus' : jut.has(n) ? 'JUT files' : 'Soon'}</span>

@@ -1,7 +1,7 @@
 /**
  * What Google and the share previews read about each page: description, canonical address, robots and the
  * Open Graph tags. A single table; add a line for a new public page. Titles are set by the pages themselves
- * (only the home page's title is set here, because the home page has none of its own).
+ * (only pages that have none of their own, like the home page, get it here).
  */
 export const SITE_ORIGIN = 'https://premind.netlify.app'; // the address Google should list (change it if the site moves to its own domain)
 
@@ -13,11 +13,15 @@ const PUBLIC_PAGES = [
   ['/syllabus', { description: 'Semester wise diploma syllabus for all branches: subjects, topics and the official JUT syllabus PDFs (NEP) in one place.' }],
   ['/notices', { description: 'Latest JUT (Jharkhand University of Technology) notices: exam forms, results, timetables and admission news, with PDF links and alerts.' }],
   ['/help', { description: 'Help and FAQ: where to find diploma notes and PYQs, the JUT syllabus and notices, free PDF tools and the PREMium Mind app.' }],
-  ['/tools', { description: 'Free PDF tools for students: merge, split and compress PDFs, convert images to PDF, resize images and add a watermark. No sign up.' }],
+  ['/tools', { description: 'Free tools for students: scientific calculator, CGPA calculator, merge, split and compress PDFs, convert images to PDF, resize images and add a watermark. No sign up.' }],
+  ['/calculator', { description: 'Free online scientific calculator for diploma and engineering students: trigonometry, equations, matrix, statistics, calculus, graphs, binary and units.' }],
   ['/mock-tests', { description: 'Chapter wise online mock tests for diploma and engineering students, with timer, marking and answer review.' }],
-  ['/app-download', { description: 'Download the PREMium Mind Android app: notes, PYQs and syllabus for diploma and engineering students.' }],
-  ['/termcondition', { description: 'Terms and conditions of PREMium Mind.' }],
+  ['/app-download', { title: 'Download App | PREMium Mind', description: 'Download the PREMium Mind Android app: notes, PYQs and syllabus for diploma and engineering students.' }],
+  ['/termcondition', { title: 'Terms & Conditions | PREMium Mind', description: 'Terms and conditions of PREMium Mind.' }],
 ];
+
+// private pages that do not set a title themselves (without this the title of the page before stays)
+const TITLES = { '/lecture': 'Video Lectures | PREMium Mind', '/login': 'Login | PREMium Mind', '/admit-card': 'JUT Admit Card | PREMium Mind' };
 
 const clean = (path) => (String(path || '/').replace(/\/+$/, '') || '/');
 
@@ -32,7 +36,7 @@ export function seoFor(pathname) {
     const name = ['1st', '2nd', '3rd', '4th', '5th', '6th'][sem[1] - 1];
     return { index: true, canonical: SITE_ORIGIN + p, description: `Diploma ${name} semester syllabus: subject wise topics and the official JUT syllabus PDFs, branch wise.` };
   }
-  return { index: false, canonical: '', description: '' };
+  return { index: false, canonical: '', description: '', title: TITLES[p] };
 }
 
 function setMeta(selector, create, value) {

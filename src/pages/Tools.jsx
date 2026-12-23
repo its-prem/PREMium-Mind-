@@ -13,7 +13,7 @@ export default function Tools() {
   const [active, setActive] = useState(() => {
     const id = new URLSearchParams(window.location.search).get('tool');
     // Nothing is open by default; a link like /tools?tool=split can still open one directly.
-    return TOOLS.some((t) => t.id === id) ? id : null;
+    return TOOLS.some((t) => t.id === id && t.Component) ? id : null;
   });
 
   useEffect(() => {
@@ -63,7 +63,7 @@ export default function Tools() {
               type="button"
               className={`tl-pick ${active === t.id ? 'is-on' : ''}`}
               style={{ '--tint': t.tint }}
-              onClick={() => choose(t.id)}
+              onClick={() => (t.to ? navigate(t.to) : choose(t.id))}
             >
               <span className="tl-pick-icon"><ion-icon name={t.icon}></ion-icon></span>
               <b>{t.title}</b>

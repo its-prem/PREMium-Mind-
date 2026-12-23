@@ -44,7 +44,7 @@ function pm_config_origin_allowed(string $origin): bool {
     if ($origin === '') return false;
     if (in_array($origin, $allowed_origins, true)) return true;
     // Any Netlify deploy preview / branch URL
-    if (preg_match('#^https://[a-z0-9-]+\.netlify\.app$#i', $origin)) return true;
+    if (preg_match('#^https://(?:[a-z0-9-]+--)?premind\.netlify\.app$#i', $origin)) return true;
     return false;
 }
 
