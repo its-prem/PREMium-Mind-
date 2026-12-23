@@ -1,26 +1,32 @@
 /* The Scientific Calculator page (Calculator.jsx). Colours are the shared --u- variables of unify.css, so night mode follows by itself. */
-.tl-page.sc { --k: #ffffff; --k2: #ececf0; --op: #fdeaea; --op-ink: #c81e1e; display: flex; flex-direction: column; min-height: 100dvh; background: #f7f7f9; color: var(--u-ink); }
-html[data-theme='dark'] .tl-page.sc { --k: #1f1a1c; --k2: #2a2326; --op: #3a1d20; --op-ink: #fca5a5; background: #0e0a0b; }
+.tl-page.sc { --case: #dfe1e6; --case-edge: #a9adb7; --num: #fbfbfc; --num-edge: #b3b7c1; --soft: #cdd1d9; --soft-edge: #969ba8; --fn: #434852; --fn-edge: #1f2228; --k2: #f0f0f4; --op: #fdeaea; --op-ink: #c81e1e; display: flex; flex-direction: column; min-height: 100dvh; background: #f7f7f9; color: var(--u-ink); }
+html[data-theme='dark'] .tl-page.sc { --case: #25272c; --case-edge: #0c0d0f; --num: #4b4f58; --num-edge: #1d1f24; --soft: #363a42; --soft-edge: #131518; --fn: #17191d; --fn-edge: #050506; --k2: #2a2326; --op: #3a1d20; --op-ink: #fca5a5; background: #0e0a0b; }
 .sc button { font-family: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .sc :is(.tl-input, .tl-select) { background: var(--u-card); color: var(--u-ink); border-color: var(--u-line); }
 .sc .tl-field > span { font-size: 0.78rem; font-weight: 700; }
 
-.sc-tabs { display: flex; gap: 4px; width: min(980px, 100%); margin: 0 auto; padding: 10px 16px 6px; overflow-x: auto; scrollbar-width: none; }
+.sc-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* for screen readers and Google */
+.sc-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; width: min(1100px, 100%); margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) 16px 8px; background: inherit; }
+.sc-back { display: inline-flex; flex: none; align-items: center; gap: 5px; height: 36px; padding: 0 14px 0 10px; border: 0; border-radius: 99px; background: var(--op); color: var(--op-ink); font-size: 0.84rem; font-weight: 700; transition: background 0.2s ease, transform 0.18s ease; }
+.sc-back ion-icon { font-size: 17px; }
+.sc-back:active { transform: scale(0.92); }
+.sc-tabs { display: flex; flex: 1; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .sc-tabs::-webkit-scrollbar { display: none; }
 .sc-tabs button { flex: none; padding: 8px 14px; border: 0; border-radius: 99px; background: none; color: var(--u-ink); font-size: 0.82rem; font-weight: 700; transition: background 0.25s ease, color 0.25s ease; }
 .sc .sc-tabs button.is-on { background: var(--u-btn); color: #ffffff; }
 
-/* ---------- calculator: the screen on top, the keys fill the rest, like the one on a phone ---------- */
+/* ---------- calculator: made to look like a real one, a plastic case with an LCD and moulded keys ---------- */
 .sc-body, .sc-page { width: min(980px, 100%); margin: 0 auto; padding: 0 16px 16px; animation: sc-in 0.3s ease; }
 .sc-body { display: flex; flex: 1; }
 @keyframes sc-in { from { opacity: 0; transform: translateY(8px); } }
 .sc-calc { display: grid; flex: 1; grid-template-columns: minmax(0, 480px) minmax(0, 260px); justify-content: center; gap: 28px; }
-.sc-main { display: flex; flex-direction: column; min-width: 0; }
-.sc-screen { display: flex; flex: 1; flex-direction: column; min-height: 178px; padding: 6px 4px 8px; }
-.sc-screen-top { display: flex; align-items: center; gap: 6px; }
-.sc-screen-top .sc-seg { margin-right: auto; }
-.sc-clock { display: none; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--k2); color: var(--u-ink); font-size: 18px; }
-.sc-format { max-width: 122px; padding: 8px; border: 0; border-radius: 99px; background: var(--k2); color: var(--u-ink); font: inherit; font-size: 0.76rem; font-weight: 700; }
+.sc-main { display: flex; flex-direction: column; align-self: start; min-width: 0; border-radius: 30px 30px 38px 38px; background: linear-gradient(180deg, color-mix(in srgb, #ffffff 35%, var(--case)), var(--case) 30%, color-mix(in srgb, #000000 5%, var(--case))); box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.35), inset 0 -5px 8px rgba(0, 0, 0, 0.14), 0 4px 0 var(--case-edge), 0 24px 44px rgba(9, 9, 11, 0.28); }
+html[data-theme='dark'] .sc-main { background: linear-gradient(180deg, #34373e, var(--case) 30%, #1c1e22); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), inset 0 -5px 8px rgba(0, 0, 0, 0.4), 0 4px 0 var(--case-edge), 0 24px 44px rgba(0, 0, 0, 0.6); }
+.sc-screen { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 6px; }
+/* the LCD keeps its own colours in night mode too, as on a real one */
+.sc-lcd { position: relative; --u-ink: #18211a; --u-red: #8f1010; display: flex; flex: 1; flex-direction: column; min-height: 132px; padding: 0 14px 2px; border: 5px solid #24272c; border-radius: 14px; background: linear-gradient(165deg, #d3dfcb, #bccbb4 70%, #b3c2ab); box-shadow: inset 0 4px 9px rgba(0, 0, 0, 0.34), 0 1px 0 rgba(255, 255, 255, 0.5); color: var(--u-ink); }
+.sc-clock { position: absolute; top: 5px; left: 6px; z-index: 1; display: none; place-items: center; width: 40px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--u-ink); font-size: 21px; transition: background 0.2s ease; }
+.sc-clock[aria-pressed='true'] { background: rgba(24, 33, 26, 0.16); }
 :root:root .sc-screen .sc-input { width: 100%; margin-top: auto; padding: 10px 0 0; border: 0; outline: 0; background: none; box-shadow: none; caret-color: #dc2626; color: var(--u-ink); font-family: 'Sora', sans-serif; font-size: 1.9rem; text-align: right; }
 .sc-input::placeholder { color: var(--u-ink); opacity: 0.4; }
 .sc-answer { min-height: 1.5em; overflow-wrap: anywhere; color: var(--u-ink); font-family: 'Sora', sans-serif; font-size: 1.25rem; line-height: 1.5; text-align: right; opacity: 0.62; transition: font-size 0.22s ease, opacity 0.22s ease; }
@@ -30,26 +36,36 @@ html[data-theme='dark'] .tl-page.sc { --k: #1f1a1c; --k2: #2a2326; --op: #3a1d20
 .sc-hint, .sc-forms { flex: none; height: 30px; box-sizing: border-box; }
 .sc-hint { overflow: hidden; margin: 0; padding-top: 6px; white-space: nowrap; text-overflow: ellipsis; font-size: 0.74rem; text-align: right; opacity: 0.7; }
 .sc-forms { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; animation: sc-in 0.25s ease; }
-.sc-forms span { flex: none; padding: 5px 11px; border-radius: 99px; background: var(--k2); font-size: 0.8rem; font-weight: 700; user-select: text; }
+.sc-forms span { flex: none; padding: 5px 11px; border-radius: 6px; background: rgba(24, 33, 26, 0.12); font-size: 0.78rem; font-weight: 700; user-select: text; }
 .sc-forms small { margin-right: 6px; opacity: 0.7; font-weight: 600; }
 
-.sc-mem, .sc-fn, .sc-pad, .sc-vars { display: grid; gap: 6px; margin-top: 6px; }
-.sc-mem, .sc-vars { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-.sc-fn { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.sc-pad { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin-top: 10px; }
-.sc-keys button { min-width: 0; min-height: 36px; padding: 0 2px; border: 0; border-radius: 99px; background: var(--k2); color: var(--u-ink); font-size: 0.86rem; font-weight: 700; transition: background 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease; }
-.sc-keys :is(.sc-mem, .sc-vars) button { background: none; }
-.sc-keys .sc-pad button { min-height: 58px; border-radius: 22px; background: var(--k); box-shadow: 0 1px 2px rgba(9, 9, 11, 0.06), 0 5px 14px rgba(9, 9, 11, 0.05); font-family: 'Sora', sans-serif; font-size: 1.35rem; font-weight: 600; }
-.sc-keys .sc-pad :is(.is-op, .is-red) { background: var(--op); color: var(--op-ink); font-size: 1.15rem; box-shadow: none; }
-.sc-keys .sc-pad .is-eq { background: #dc2626; color: #ffffff; font-size: 1.6rem; box-shadow: 0 8px 18px rgba(220, 38, 38, 0.28); }
-.sc-keys button.is-on, .sc .sc-ops button.is-on { background: var(--u-btn); color: #ffffff; }
-.sc-keys button:active { transform: scale(0.92); }
+/* The keys: moulded caps standing on the case (--edge is the side of the cap). Pressed, a key goes down by its own height. */
+.sc-keys { padding: 2px 14px 18px; }
+.sc-mem, .sc-fn, .sc-pad, .sc-vars { display: grid; gap: 8px 6px; }
+.sc-mem, .sc-vars { grid-template-columns: minmax(0, 1.45fr) repeat(7, minmax(0, 1fr)); margin-top: 8px; }
+.sc-fn { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 10px; }
+.sc-pad { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px 8px; margin-top: 14px; }
+.sc-keys button {
+  --cap: var(--fn); --edge: var(--fn-edge); --h: 3px;
+  min-width: 0; min-height: 36px; padding: 0 2px; border: 0; border-radius: 9px; background: linear-gradient(180deg, color-mix(in srgb, #ffffff 16%, var(--cap)), var(--cap) 55%, color-mix(in srgb, #000000 7%, var(--cap)));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 var(--h) 0 var(--edge), 0 calc(var(--h) + 2px) 5px rgba(0, 0, 0, 0.32);
+  color: #ffffff; font-size: 0.86rem; font-weight: 700; transition: transform 0.09s ease, box-shadow 0.09s ease, filter 0.2s ease;
+}
+.sc-keys :is(.sc-mem, .sc-vars) button { --cap: var(--soft); --edge: var(--soft-edge); --h: 2px; min-height: 30px; border-radius: 8px; color: var(--u-ink); font-size: 0.78rem; }
+.sc-keys .sc-mem button:first-child, .sc-keys .sc-vars button:first-child { --cap: #e0902f; --edge: #9a5c12; color: #241400; }
+.sc-keys .sc-pad button { --cap: var(--num); --edge: var(--num-edge); --h: 4px; min-height: 48px; border-radius: 13px; color: var(--u-ink); font-family: 'Sora', sans-serif; font-size: 1.5rem; font-weight: 600; }
+.sc-keys .sc-pad .is-op { --cap: var(--soft); --edge: var(--soft-edge); font-size: 1.35rem; }
+.sc-keys .sc-pad .is-op:is([aria-label='times ten to the power'], :nth-child(19)) { font-size: 1rem; }
+.sc-keys .sc-pad :is(.is-red, .is-eq) { --cap: #d92626; --edge: #8c1414; color: #ffffff; font-size: 1.2rem; }
+.sc-keys .sc-pad .is-eq { font-size: 1.7rem; }
+.sc-keys :is(.sc-mem, .sc-vars) button.is-on:first-child { --cap: #b4660c; color: #ffffff; transform: translateY(2px); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45); }
+.sc .sc-ops button.is-on { background: var(--u-btn); color: #ffffff; }
+.sc-keys button:active { transform: translateY(var(--h)); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3), 0 0 0 var(--edge); }
 @media (hover: hover) {
-  .sc-keys button:not(.is-on):hover { background: color-mix(in srgb, var(--u-ink) 12%, var(--k)); }
-  .sc-keys .sc-pad .is-eq:hover { background: #b91c1c; }
+  .sc-keys button:hover { filter: brightness(1.05); }
 }
 .sc-keys :is(sup, sub) { font-size: 0.72em; line-height: 0; }
-.sc-vars small { display: block; overflow: hidden; font-size: 0.66rem; font-weight: 600; opacity: 0.7; text-overflow: ellipsis; white-space: nowrap; }
+.sc-vars small { display: block; overflow: hidden; font-size: 0.62rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 
 .sc-history { min-width: 0; padding-top: 14px; }
 .sc-history-head { display: flex; justify-content: space-between; margin-bottom: 8px; }
@@ -113,24 +129,28 @@ html[data-theme='dark'] .tl-page.sc { --k: #1f1a1c; --k2: #2a2326; --op: #3a1d20
   .is-past .sc-history { display: block; animation: sc-in 0.25s ease; }
 }
 @media (max-width: 520px) {
-  .sc-tabs { padding: 8px 10px 2px; }
+  .sc-bar { padding: max(8px, env(safe-area-inset-top)) 12px 6px; }
   .sc-body, .sc-page { padding-inline: 12px; }
   .sc :is(.tl-input, .tl-select) { font-size: 16px; } /* a phone zooms in on smaller text boxes */
 }
 /* On a phone the whole calculator is exactly one screen high: every row takes its share, nothing scrolls. */
 @media (max-width: 760px) {
   .sc.is-fit { height: 100dvh; min-height: 0; overflow: hidden; }
-  .is-fit .tl-top { flex: none; padding-block: 7px; }
-  .is-fit .sc-tabs { flex: none; padding-block: 6px 2px; }
+  .is-fit .sc-bar { flex: none; }
+  .is-fit .sc-tabs { padding-block: 0; }
   .is-fit .sc-tabs button { padding-block: 6px; }
-  .is-fit .sc-body { min-height: 0; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .is-fit .sc-body { min-height: 0; padding: 0; }
+  .is-fit .sc-history { padding-inline: 14px; }
+  .is-fit .sc-main { align-self: stretch; border-radius: 24px 24px 0 0; }
+  .is-fit .sc-keys { padding: 0 11px max(14px, env(safe-area-inset-bottom)); }
   .is-fit :is(.sc-calc, .sc-main) { min-height: 0; }
   .is-fit .sc-calc { grid-template-rows: minmax(0, 1fr); }
-  .is-fit .sc-screen { flex: 0 0 max(136px, 19dvh); min-height: 0; padding-block: 2px; }
+  .is-fit .sc-screen { flex: 0 0 max(142px, 21dvh); gap: 7px; min-height: 0; padding: 11px 11px 3px; }
+  .is-fit .sc-lcd { min-height: 0; padding-top: 0; }
   .is-fit .sc-calc:not(.is-past) .sc-keys { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
-  .is-fit .sc-keys > div { flex: 1 1 0; grid-auto-rows: minmax(0, 1fr); min-height: 0; margin-top: 5px; }
-  .is-fit .sc-keys .sc-fn { flex-grow: 4.2; gap: 5px; }
-  .is-fit .sc-keys .sc-pad { flex-grow: 6.6; gap: 7px; }
+  .is-fit .sc-keys > div { flex: 1 1 0; grid-auto-rows: minmax(0, 1fr); min-height: 0; margin-top: 7px; }
+  .is-fit .sc-keys .sc-fn { flex-grow: 4.6; gap: 7px 6px; }
+  .is-fit .sc-keys .sc-pad { flex-grow: 6.6; gap: 10px 8px; margin-top: 11px; }
   .is-fit .sc-keys button { min-height: 0; line-height: 1.1; }
   .is-past .sc-calc { overflow: hidden; }
   .is-fit .is-past { grid-template-rows: auto minmax(0, 1fr); }
@@ -141,7 +161,7 @@ html[data-theme='dark'] .tl-page.sc { --k: #1f1a1c; --k2: #2a2326; --op: #3a1d20
   :root:root .sc-screen .sc-input { padding-top: 0; font-size: 1.45rem; }
   .sc-answer { font-size: 1.05rem; }
   .sc-answer.is-done { font-size: 1.5rem; }
-  .sc-keys .sc-pad button { border-radius: 16px; font-size: 1.15rem; }
+  .sc-keys .sc-pad button { border-radius: 11px; font-size: 1.25rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sc *, .sc-body, .sc-page { animation: none; transition: none; }

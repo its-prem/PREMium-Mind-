@@ -563,6 +563,14 @@ export function fmt(x, format = 'norm') {
     const shift = format === 'eng' ? ((ex % 3) + 3) % 3 : 0;
     return `${trim((Number(m) * 10 ** shift).toFixed(11 - shift))}×10${sup(ex - shift)}`;
   }
+  if (format === 'casio') { // the screen of a real one: 10 digits, a power of ten from 10¹⁰ up and below 0.01
+    const r = Number(x.toPrecision(10));
+    if (Math.abs(r) >= 1e10 || Math.abs(r) < 0.01) {
+      const [m, e] = r.toExponential(9).split('e');
+      return `${trim(m)}×10${sup(Number(e))}`;
+    }
+    return String(r);
+  }
   if (a >= 1e15 || a < 1e-9) {
     const [m, e] = x.toExponential(11).split('e');
     return `${trim(m)}×10${sup(Number(e))}`;
@@ -633,6 +641,7 @@ export function otherForms(z0, angle = 'deg') {
   if (z.im !== 0) return [['Polar', `${fmt(abs(z))} ∠ ${fmt(fromRad(Math.atan2(z.im, z.re), angle))}${angle === 'deg' ? '°' : angle === 'rad' ? ' rad' : ' grad'}`]];
   const x = z.re;
   const out = [];
+  if ((Math.abs(x) < 0.01 && Math.abs(x) >= 1e-9) || (Math.abs(x) >= 1e10 && Math.abs(x) < 1e15)) out.push(['Decimal', fmt(x)]); // the screen shows a power of ten
   const f = toFraction(x);
   if (f && f[1] > 1) {
     out.push(['Fraction', `${f[0]}/${f[1]}`]);

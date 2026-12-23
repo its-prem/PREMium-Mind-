@@ -1,7 +1,8 @@
 /** The main page of the Scientific Calculator: screen, keys, memory, variables and history. */
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { VARS, evaluate, otherForms, show } from '../../lib/calc/engine';
-import { Seg, attempt } from './parts';
+import { playKey } from '../../lib/uiSounds';
+import { attempt } from './parts';
 
 // [on the key, what it types] and the same for the 2nd key
 const FKEYS = [
@@ -54,7 +55,8 @@ const HELP = {
   'binom(': 'binom(n, p, k)',
   'poisson(': 'poisson(mean, k)',
 };
-const FORMATS = [['norm', 'Normal'], ['sci', 'Scientific'], ['eng', 'Engineering'], ...[0, 1, 2, 3, 4, 6, 8].map((n) => [`fix${n}`, `${n} decimals`])];
+const format = 'casio'; // how answers are written: like a real calculator
+
 /** x^y and log_a with a real raised or lowered letter: the font has no small ones. */
 function Label({ t }) {
   const [, a, mark, small, b] = /^([^^_]*)(?:([\^_])(.))?(.*)$/.exec(t);
@@ -63,7 +65,8 @@ function Label({ t }) {
 const isTouch = () => window.matchMedia?.('(pointer: coarse)').matches;
 
 export default function Keypad({ st, setSt, history, setHistory, expr, setExpr }) {
-  const { angle, format, vars, ans } = st;
+  const { vars, ans } = st;
+  const angle = 'deg'; // degrees only, whatever an older visit saved
   const [second, setSecond] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(null); // the answer after "="
@@ -126,7 +129,7 @@ export default function Keypad({ st, setSt, history, setHistory, expr, setExpr }
     setDone(val);
     setError('');
     setSt((s) => ({ ...s, ans: val, vars: z.store ? { ...s.vars, [z.store]: val } : s.vars }));
-    setHistory((h) => [{ e: expr, z: val, a: angle }, ...h.filter((x) => x.e !== expr)].slice(0, 40));
+    setHistory((h) => [{ e: expr, z: val }, ...h.filter((x) => x.e !== expr)].slice(0, 40));
   };
   const press = (k) => {
     if (k === 'AC') change('', 0);
@@ -152,19 +155,19 @@ export default function Keypad({ st, setSt, history, setHistory, expr, setExpr }
     } else type(name);
   };
   const open = Object.keys(HELP).filter((f) => expr.includes(f)).sort((a, b) => expr.lastIndexOf(b) - expr.lastIndexOf(a))[0];
-  const keep = (e) => e.preventDefault(); // tapping a key must not take the cursor out of the sum
+  const keyDown = (e) => {
+    e.preventDefault(); // tapping a key must not take the cursor out of the sum
+    const key = e.target.closest('button');
+    if (key) playKey(false, key.matches('.is-eq, .is-red'));
+  };
+  const keyUp = (e) => e.target.closest('button') && playKey(true);
 
   return (
     <div className={`sc-calc ${past ? 'is-past' : ''}`}>
       <div className="sc-main">
         <div className="sc-screen">
-          <div className="sc-screen-top">
-            <Seg label="Angle unit" items={[['deg', 'DEG'], ['rad', 'RAD'], ['grad', 'GRAD']]} value={angle} onChange={(v) => setSt((s) => ({ ...s, angle: v }))} />
-            <button type="button" className="sc-clock" aria-label="History" aria-pressed={past} onClick={() => setPast((p) => !p)}><ion-icon name="time-outline"></ion-icon></button>
-            <select className="sc-format" aria-label="How answers are written" value={format} onChange={(e) => setSt((s) => ({ ...s, format: e.target.value }))}>
-              {FORMATS.map(([id, t]) => <option key={id} value={id}>{t}</option>)}
-            </select>
-          </div>
+          <div className="sc-lcd">
+          <button type="button" className="sc-clock" aria-label="History" aria-pressed={past} onClick={() => setPast((p) => !p)}><ion-icon name="time-outline"></ion-icon></button>
           <input
             ref={box}
             className="sc-input"
@@ -176,8 +179,10 @@ export default function Keypad({ st, setSt, history, setHistory, expr, setExpr }
             autoCapitalize="off"
             autoCorrect="off"
             spellCheck={false}
+            onKeyUp={() => playKey(true)}
             onChange={(e) => change(e.target.value.replace(/\*/g, '×').replace(/\//g, '÷'), e.target.selectionStart)}
             onKeyDown={(e) => {
+              if (!e.repeat) playKey(false, e.key === 'Enter');
               if (e.key === 'Enter' || (e.key === '=' && !VARS.includes(expr.trim()))) {
                 e.preventDefault();
                 equals();
@@ -194,9 +199,10 @@ export default function Keypad({ st, setSt, history, setHistory, expr, setExpr }
           ) : (
             <p className="sc-hint">{open ? HELP[open] : ''}</p>
           )}
+          </div>
         </div>
 
-        <div className="sc-keys" onPointerDown={keep}>
+        <div className="sc-keys" data-no-sound onPointerDown={keyDown} onPointerUp={keyUp}>
         <div className="sc-mem">
           <button type="button" className={second ? 'is-on' : ''} aria-pressed={second} onClick={() => setSecond((s) => !s)}>2nd</button>
           <button type="button" onClick={() => setSt((s) => ({ ...s, vars: { ...s.vars, M: { re: 0, im: 0 } } }))}>MC</button>
@@ -206,6 +212,15 @@ export default function Keypad({ st, setSt, history, setHistory, expr, setExpr }
           <button type="button" onClick={() => type('(')}>(</button>
           <button type="button" onClick={() => type(')')}>)</button>
           <button type="button" aria-label="comma" onClick={() => type(',')}>,</button>
+        </div>
+        <div className="sc-vars">
+          <button type="button" className={storing ? 'is-on' : ''} aria-pressed={storing} onClick={() => setStoring((s) => !s)}>{storing ? 'Into…' : 'Store'}</button>
+          {VARS.map((v) => (
+            <button key={v} type="button" onClick={() => store(v)}>
+              {v}
+              {vars[v] && (vars[v].re || vars[v].im) ? <small>{show(vars[v], format)}</small> : null}
+            </button>
+          ))}
         </div>
         <div className="sc-fn">
           {FKEYS.map((k) => {
@@ -217,15 +232,6 @@ export default function Keypad({ st, setSt, history, setHistory, expr, setExpr }
           {PAD.map((k) => (
             <button key={k} type="button" className={k === '=' ? 'is-eq' : k === 'AC' || k === 'DEL' ? 'is-red' : /[\d.]/.test(k) ? '' : 'is-op'} aria-label={{ DEL: 'Delete', AC: 'Clear all', '×': 'times', '÷': 'divide', '-': 'minus', EXP: 'times ten to the power' }[k]} onClick={() => press(k)}>
               {k === 'DEL' ? <ion-icon name="backspace-outline"></ion-icon> : k === 'EXP' ? <Label t="×10^x" /> : k === '-' ? '−' : k}
-            </button>
-          ))}
-        </div>
-        <div className="sc-vars">
-          <button type="button" className={storing ? 'is-on' : ''} aria-pressed={storing} onClick={() => setStoring((s) => !s)}>{storing ? 'Store in…' : 'Store'}</button>
-          {VARS.map((v) => (
-            <button key={v} type="button" onClick={() => store(v)}>
-              {v}
-              <small>{vars[v] ? show(vars[v]) : '–'}</small>
             </button>
           ))}
         </div>
@@ -242,7 +248,7 @@ export default function Keypad({ st, setSt, history, setHistory, expr, setExpr }
           {history.map((h) => (
             <li key={h.e}>
               <button type="button" onClick={() => { change(h.e, h.e.length); setPast(false); }}>
-                <span>{h.e} <small>{h.a !== 'deg' ? h.a.toUpperCase() : ''}</small></span>
+                <span>{h.e}</span>
                 <b>{show(h.z, format)}</b>
               </button>
             </li>

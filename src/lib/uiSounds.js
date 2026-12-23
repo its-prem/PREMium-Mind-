@@ -104,6 +104,43 @@ export function playClick() {
   osc.stop(t + 0.13);
 }
 
+/** One burst of noise through a filter: the raw material of a mechanical key. */
+function knock(audio, { freq, q, dur, volume }) {
+  const t = audio.currentTime;
+  const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * dur), audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
+  const src = audio.createBufferSource();
+  src.buffer = buffer;
+  const filter = audio.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = freq;
+  filter.Q.value = q;
+  const gain = audio.createGain();
+  gain.gain.value = volume;
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(audio.destination);
+  src.start(t);
+}
+
+/** A key of a mechanical keyboard: a sharp click with a deep "thock" going down, a lighter tick coming up. */
+export function playKey(up = false, big = false) {
+  if (!isSoundOn()) return;
+  const audio = getContext();
+  if (!audio) return;
+  const vary = 0.93 + Math.random() * 0.14; // no two presses sound quite the same
+  const pitch = (big ? 0.72 : 1) * vary;
+  if (up) {
+    knock(audio, { freq: 4300 * pitch, q: 1.2, dur: 0.022, volume: 0.3 });
+    knock(audio, { freq: 1500 * pitch, q: 2.5, dur: 0.03, volume: 0.35 });
+    return;
+  }
+  knock(audio, { freq: 3400 * pitch, q: 0.9, dur: 0.018, volume: 0.65 });
+  knock(audio, { freq: 950 * pitch, q: 3, dur: 0.07, volume: 1.3 });
+  knock(audio, { freq: 260 * pitch, q: 2.5, dur: 0.09, volume: 1.6 });
+}
+
 // ---------- Site-wide click sound ----------
 
 const CLICKABLE =

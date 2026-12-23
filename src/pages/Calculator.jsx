@@ -27,13 +27,17 @@ export default function Calculator() {
   const navigate = useNavigate();
   const [page, setPage] = useState('calc');
   const [expr, setExpr] = useState('');
-  const [st, setSt] = useSaved('pm_calc', { angle: 'deg', format: 'norm', vars: {}, ans: { re: 0, im: 0 } });
+  const [st, setSt] = useSaved('pm_calc', { vars: {}, ans: { re: 0, im: 0 } });
   const [history, setHistory] = useSaved('pm_calc_history', []);
   const [, label, Page] = PAGES.find((p) => p[0] === page);
 
   useEffect(() => {
     document.title = 'Scientific Calculator | PREMium Mind';
     window.scrollTo(0, 0);
+    // Free Tools opens this page full screen on a phone: give the bars back when leaving
+    return () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
   }, []);
 
   const useConstant = (text) => {
@@ -43,16 +47,11 @@ export default function Calculator() {
 
   return (
     <div className={`tl-page sc ${Page ? '' : 'is-fit'}`}>
-      <header className="tl-top">
-        <button type="button" className="tl-back" aria-label="Back to Free Tools" onClick={() => goBack(navigate, '/tools')}>
-          <ion-icon name="arrow-back-outline"></ion-icon>
+      <h1 className="sc-name">Scientific Calculator</h1>
+      <div className="sc-bar">
+        <button type="button" className="sc-back" aria-label="Exit the calculator" onClick={() => goBack(navigate, '/tools')}>
+          <ion-icon name="arrow-back-outline"></ion-icon> Exit
         </button>
-        <div>
-          <h1>Calculator</h1>
-          <p>Scientific, with equations, matrix and graphs</p>
-        </div>
-        <img className="tl-logo" src="/small-logo.png" alt="" />
-      </header>
       <nav className="sc-tabs" aria-label="Pages of the calculator">
         {PAGES.map(([id, text]) => (
           <button
@@ -69,6 +68,7 @@ export default function Calculator() {
           </button>
         ))}
       </nav>
+      </div>
       <main className={Page ? 'sc-page' : 'sc-body'} key={page}>
         {Page ? (
           <>

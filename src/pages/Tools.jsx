@@ -33,6 +33,12 @@ export default function Tools() {
     justPicked.current = true;
   };
 
+  // A tool with a page of its own; on a phone it fills the whole screen (a browser allows that only right after a tap)
+  const openPage = (to) => {
+    if (window.matchMedia('(pointer: coarse)').matches) document.documentElement.requestFullscreen?.().catch(() => {});
+    navigate(to);
+  };
+
   // After a card is tapped, slide down to the tool that just opened
   const justPicked = useRef(false);
   useEffect(() => {
@@ -63,7 +69,7 @@ export default function Tools() {
               type="button"
               className={`tl-pick ${active === t.id ? 'is-on' : ''}`}
               style={{ '--tint': t.tint }}
-              onClick={() => (t.to ? navigate(t.to) : choose(t.id))}
+              onClick={() => (t.to ? openPage(t.to) : choose(t.id))}
             >
               <span className="tl-pick-icon"><ion-icon name={t.icon}></ion-icon></span>
               <b>{t.title}</b>
