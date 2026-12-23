@@ -11,6 +11,7 @@ import { attempt } from './parts';
 // A label that is a box is drawn small on the key itself.
 const B = Object.fromEntries(['frac', 'mixed', 'pow', 'ten', 'sqrt', 'cbrt', 'root', 'abs', 'logb', 'integ', 'diff', 'sum', 'prod', 'nCr', 'nPr'].map((k) => [k, box(k)]));
 const inv = (n) => <>{n}<sup>−1</sup></>;
+const choose = (c) => <span className="sc-ncr"><sup>n</sup>{c}<sub>r</sub></span>; // n up, r down, as in a book
 const FKEYS = [
   [[B.frac, B.frac, 'fraction'], [B.mixed, B.mixed, 'mixed fraction']],
   [[B.sqrt, B.sqrt, 'square root'], [B.cbrt, B.cbrt, 'cube root']],
@@ -27,7 +28,7 @@ const FKEYS = [
   [['sinh', 'sinh('], [inv('sinh'), 'asinh(', 'inverse sinh']],
   [['cosh', 'cosh('], [inv('cosh'), 'acosh(', 'inverse cosh']],
   [['tanh', 'tanh('], [inv('tanh'), 'atanh(', 'inverse tanh']],
-  [['nCr', B.nCr], ['nPr', B.nPr]],
+  [[choose('C'), B.nCr, 'combinations, n C r'], [choose('P'), B.nPr, 'permutations, n P r']],
   [[B.abs, B.abs, 'absolute value'], ['round', 'round(']],
   [['π', 'π'], ['∞', 'inf']],
   [['∫', B.integ, 'integral'], ['Π', B.prod, 'product']],

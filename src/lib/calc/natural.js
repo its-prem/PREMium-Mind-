@@ -25,6 +25,7 @@ const KINDS = {
   prod: [3, (f, a, b) => `prod(${f},${a},${b})`],
   nCr: [2, (n, r) => `nCr(${n},${r})`],
   nPr: [2, (n, r) => `nPr(${n},${r})`],
+  hole: [1, (x) => `(${x})`], // the empty place under a power that has no base yet; settle() puts it there and takes it away
 };
 const NAMES = Object.keys(KINDS);
 const OPEN = Object.fromEntries(NAMES.map((k, i) => [k, String.fromCharCode(0xe000 + i)]));
@@ -71,8 +72,9 @@ export function read(s) {
 export function places(s) {
   const out = [];
   const walk = (row) => {
-    row.items.forEach((it) => {
-      out.push(it.a);
+    row.items.forEach((it, i) => {
+      // around the empty place under a power there is nothing to stop at
+      if (it.kind !== 'hole' && row.items[i - 1]?.kind !== 'hole') out.push(it.a);
       it.slots?.forEach(walk);
     });
     out.push(row.b);
@@ -115,9 +117,36 @@ export function toEngine(s, loose = false) {
   return write(read(s), false);
 }
 
+/** A power always stands on something: with nothing before it, it gets an empty box to fill first. [sum, caret] */
+function settle(s, p) {
+  const find = (row, test) => {
+    for (let i = 0; i < row.items.length; i += 1) {
+      const it = row.items[i];
+      if (test(it, row.items, i)) return it;
+      for (const x of it.slots || []) {
+        const inside = find(x, test);
+        if (inside) return inside;
+      }
+    }
+    return null;
+  };
+  // the old empty places go (what was typed into one stays) and come back where they are still needed
+  for (let it = find(read(s), (x) => x.kind === 'hole'); it; it = find(read(s), (x) => x.kind === 'hole')) {
+    s = s.slice(0, it.a) + s.slice(it.a + 1, it.b - 1) + s.slice(it.b);
+    p -= (p > it.a ? 1 : 0) + (p >= it.b ? 1 : 0);
+  }
+  const bare = (it, items, i) => it.kind === 'pow' && !hasBase(items.slice(0, i), it.a);
+  for (let it = find(read(s), bare); it; it = find(read(s), bare)) {
+    s = s.slice(0, it.a) + box('hole') + s.slice(it.a);
+    p += p === it.a ? 1 : p > it.a ? 2 : 0;
+  }
+  return [s, p];
+}
+const hasBase = (before, p) => before.at(-1)?.text === ')' || operandStart(before, p) < p;
+
 const join = (row, s) => s.slice(row.a, row.b);
 
-/** Puts a piece at the caret: [new sum, new caret]. The caret goes to the first empty slot of a box. */
+/** Puts a piece at the caret: [new sum, new caret]. The caret goes to the first empty slot of a box, for a power to its base. */
 export function insert(s, p, text) {
   let [from, piece] = [p, text];
   const kind = kindOf(text[0] || ' ');
@@ -135,6 +164,7 @@ export function insert(s, p, text) {
     const it = read(piece).items[0];
     const empty = it.slots.find((x) => x.a === x.b);
     if (empty) at = from + empty.a;
+    if (kind === 'pow' && !hasBase(around(s, p).row.items.filter((x) => x.b <= p), p)) at = from;
   }
   // typed on a keyboard: "sqrt(" becomes the root itself
   const typed = /(sqrt|cbrt|root|abs|logb|integ|diff|sum|prod|nCr|nPr)\($/.exec(out.slice(0, at));
@@ -142,7 +172,8 @@ export function insert(s, p, text) {
     const start = at - typed[0].length;
     return insert(out.slice(0, start) + out.slice(at), start, box(typed[1]));
   }
-  return [out, places(out).find((x) => x >= at) ?? out.length];
+  const [sum, caret] = settle(out, at);
+  return [sum, places(sum).find((x) => x >= caret) ?? sum.length];
 }
 
 function operandStart(items, p) {
@@ -167,15 +198,22 @@ function operandStart(items, p) {
 }
 
 /** Takes away what is before the caret: [new sum, new caret]. */
-export function erase(s, p) {
+export const erase = (s, p) => settle(...cut(s, p));
+function cut(s, p) {
   const { row, parent, slot } = around(s, p);
   const before = row.items.find((it) => it.b === p);
   if (before?.t === 'ch') return [s.slice(0, before.a) + s.slice(p), before.a];
   if (before) {
     const full = [...before.slots].reverse().find((x) => x.b > x.a);
-    return full ? erase(s, full.b) : [s.slice(0, before.a) + s.slice(p), before.a];
+    return full ? cut(s, full.b) : [s.slice(0, before.a) + s.slice(p), before.a];
   }
   if (!parent) return [s, p];
+  if (parent.kind === 'hole') {
+    // no base: the power goes too
+    const { items } = around(s, parent.a).row;
+    const power = items[items.findIndex((it) => it.a === parent.a) + 1];
+    return [s.slice(0, parent.a) + s.slice(power.b), parent.a];
+  }
   const rest = parent.slots.slice(slot);
   if (slot > 0 && rest.some((x) => x.b > x.a)) return [s, parent.slots[slot - 1].b];
   // nothing left from here on: the box goes, what was in it stays

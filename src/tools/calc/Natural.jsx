@@ -71,18 +71,23 @@ const Roof = ({ children }) => (
   </span>
 );
 
+const Slot = ({ a, at }) => <span className="nm-slot" data-a={a} data-b={a}>{at === a && <Caret />}</span>;
+/** sin( and the like with nothing in them yet: an empty box shows where the number goes. */
+const opens = (it, next) => /\w\($/.test(it?.text || '') && (!next || next.text === ')');
+
 function Row({ row, at, slot }) {
   const { items } = row;
-  if (!items.length && slot) return <span className="nm-slot" data-a={row.a} data-b={row.a}>{at === row.a && <Caret />}</span>;
+  if (!items.length && slot) return <Slot a={row.a} at={at} />;
   return (
     <span className="nm-row">
       {items.map((it, i) => (
         <React.Fragment key={it.a}>
-          {at === it.a && <Caret />}
+          {at === it.a && !opens(items[i - 1], it) && <Caret />}
           {it.t === 'ch' ? <Piece it={it} items={items} i={i} /> : <Box it={it} items={items} i={i} at={at} />}
+          {opens(it, items[i + 1]) && <Slot a={it.b} at={at} />}
         </React.Fragment>
       ))}
-      {at === row.b && <Caret />}
+      {at === row.b && !opens(items.at(-1)) && <Caret />}
     </span>
   );
 }
@@ -120,6 +125,8 @@ function Box({ it, items, i, at }) {
   switch (it.kind) {
     case 'frac':
       return frac(s[0], s[1]);
+    case 'hole':
+      return s[0];
     case 'mixed':
       return <>{s[0]}{frac(s[1], s[2])}</>;
     case 'pow':
@@ -144,7 +151,7 @@ function Box({ it, items, i, at }) {
     case 'diff':
       return <>{frac('d', <>d<span className="nm-var">x</span></>)}{body(0)}<span className="nm-at"><span className="nm-var">x</span>={s[1]}</span></>;
     default: // nCr, nPr
-      return <><span className="nm-small" style={up(0.42)}>{s[0]}</span><span className="nm-fn">{it.kind[1]}</span><span className="nm-small" style={up(-0.22)}>{s[1]}</span></>;
+      return <><span className="nm-small" style={up(0.46)}>{s[0]}</span><span className="nm-choose">{it.kind[1]}</span><span className="nm-small" style={up(-0.26)}>{s[1]}</span></>;
   }
 }
 

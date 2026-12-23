@@ -1,0 +1,13 @@
+/* Privacy policy of the app PREMind Calc (calc-privacy.html) */
+body { margin: 0; background: #f7f7f9; color: #18181b; font: 400 17px/1.65 system-ui, 'Segoe UI', Roboto, sans-serif; }
+main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
+h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; }
+h2 { margin: 32px 0 4px; font-size: 1.15rem; }
+p { margin: 8px 0; }
+.date { color: #52525b; font-size: 0.95rem; }
+a { color: #b91c1c; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0e0a0b; color: #f4f4f5; }
+  .date { color: #b4b4bd; }
+  a { color: #ff7b7b; }
+}
