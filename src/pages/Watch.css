@@ -512,3 +512,39 @@
     max-width: 38vw;
   }
 }
+
+/* ---------- One look for every reader (PDF reader, questions, micro format, syllabus viewer), the same as the viewer of the
+   Free Tools (.tl-vw in Tools.css): black bar, the back button and the download are its slanted red ends, dark ground. ---------- */
+.rd-root { background: #1b1b20; }
+.rd-root .rd-scroll, .rd-root.is-dark .rd-scroll { background: #1b1b20; }
+.rd-root .rd-page { border: 0; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); }
+.rd-root .rd-loader, .rd-root.is-dark .rd-loader { background: #1b1b20; }
+.rd-root .rd-loader p { color: #d4d4d8; }
+.rd-root .rd-loader.is-error p { color: #fca5a5; }
+.rd-root .rd-spinner { border-color: rgba(255, 255, 255, 0.18); border-top-color: #ef4444; }
+.rd-root .rd-retry { min-height: 46px; background: linear-gradient(180deg, #ef4444, #b91c1c); color: #ffffff; }
+.rd-root .rd-toast, .rd-root.is-dark .rd-toast { background: #ffffff; color: #09090b; }
+:root:root .rd-root .rd-header { display: flex; gap: 8px; padding: var(--rd-safe-top) 0 0; border: 0; background: linear-gradient(180deg, #26262d, #0b0b0f 70%); box-shadow: 0 10px 24px rgba(9, 9, 11, 0.28); }
+:root:root .rd-root .rd-header::after { content: ''; position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: linear-gradient(90deg, #ff7a6b, #ef4444 50%, #ff7a6b); pointer-events: none; }
+.rd-root :is(.rd-header-start, .rd-header-end) { flex: none; align-self: stretch; align-items: stretch; }
+:root:root .rd-root :is(.rd-back, .rd-download) { display: flex; flex: none; align-items: center; width: 78px; min-width: 0; height: auto; min-height: 0; border: 0; border-radius: 0; background: linear-gradient(180deg, #dc2626, #7f1212); color: #ffffff; box-shadow: none; transform: none; }
+:root:root .rd-root .rd-back { justify-content: flex-start; padding: 0 0 0 18px; clip-path: polygon(0 0, 100% 0, calc(100% - 24px) 100%, 0 100%); }
+:root:root .rd-root .rd-back .rd-back-icon { background: none; color: #ffffff; font-size: 27px; }
+.rd-root .rd-back ion-icon { --ionicon-stroke-width: 48px; }
+:root:root .rd-root .rd-download { justify-content: flex-end; padding: 0 16px 0 0; clip-path: polygon(24px 0, 100% 0, 100% 100%, 0 100%); }
+:root:root .rd-root :is(.rd-download .ms-dl-ico, .rd-download ion-icon) { width: 26px; height: 26px; color: #ffffff; font-size: 24px; }
+:root:root .rd-root .ms-dl-spin { border-color: rgba(255, 255, 255, 0.35); border-top-color: #ffffff; }
+@media (hover: hover) {
+  :root:root .rd-root :is(.rd-back, .rd-download:not(.is-locked)):hover { background: linear-gradient(180deg, #ef3b3b, #991b1b); transform: none; box-shadow: none; }
+}
+:root:root .rd-root .rd-download.is-locked { background: linear-gradient(180deg, #52525b, #27272a); }
+:root:root .rd-root :is(.rd-back, .rd-download):focus-visible { outline: 0; background: #ffffff; color: #b91c1c; }
+:root:root .rd-root :is(.rd-back, .rd-download):focus-visible :is(.rd-back-icon, .ms-dl-ico, ion-icon) { color: #b91c1c; }
+
+:root:root .rd-root .rd-brand { flex: 1; align-self: center; min-width: 0; max-width: none; padding: 0; color: #ffffff; font-size: 0.95rem; line-height: 1.22; letter-spacing: 0; text-align: left; }
+.rd-root .rd-brand b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-weight: 700; white-space: normal; }
+:root:root .rd-root .rd-brand span { margin-top: 1px; color: #c3c6cf; font-size: 0.78rem; letter-spacing: 0; text-transform: none; }
+:root:root .rd-root .rd-brand .ms-admin { color: #fbbf24; }
+:root:root .rd-root .rd-header-end:not(:has(.rd-download)) { padding-right: 12px; }
+:root:root .rd-root .rd-theme { align-self: center; width: 40px; height: 40px; border: 0; background: rgba(255, 255, 255, 0.12); color: #ffffff; box-shadow: none; }
+:root:root .rd-root .rd-download > span:not(.ms-dl-spin) { display: none; }

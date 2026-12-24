@@ -15,7 +15,7 @@ import { moveItem, useRowDrag } from './rowDrag';
 import { SITE_API } from '../../../lib/api';
 import { getPdfSession } from '../../../lib/session';
 
-const SyllabusViewer = lazy(() => import('../../../pages/SyllabusViewer')); // the same reader students get
+const PdfViewer = lazy(() => import('../../../tools/PdfViewer')); // the same viewer students get
 import '../../admin-pro.css';
 
 const okLink = (u) => /^https?:\/\/[^\s<>"']+$/i.test(String(u || '').trim());
@@ -208,7 +208,7 @@ export default function VideoResourcesEditor({ items, onChange, kind, toast }) {
     <div className="adm-field full adm-vl">
       {doc && (
         <Suspense fallback={null}>
-          <SyllabusViewer name={doc.name} file={doc.file} backLabel="Admin" onClose={() => setDoc(null)} />
+          <PdfViewer name={doc.name} file={doc.file} noSave onClose={() => setDoc(null)} />
         </Suspense>
       )}
       <input ref={pick} type="file" accept="application/pdf" multiple hidden onChange={(e) => { upload(e.target.files); e.target.value = ''; }} />

@@ -459,8 +459,8 @@ function Reader({ params }) {
         </div>
 
         <div className="rd-brand">
-          PREM<em>ium</em> Mind
-          <span>{title || 'Secure Reader'}</span>
+          <b>{title || 'Secure Reader'}</b>
+          <span>{dlState === 'busy' ? 'Downloading...' : 'PREMium Mind'}</span>
         </div>
 
         <div className="rd-header-end">

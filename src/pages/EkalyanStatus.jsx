@@ -1,7 +1,7 @@
 /** eKalyan status: opens the official eKalyan login. No password, OTP or student detail is ever asked for on our page. */
 import React, { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import SyllabusViewer from './SyllabusViewer';
+import PdfViewer from '../tools/PdfViewer';
 import EkalyanNotices from '../components/EkalyanNotices';
 import { useSiteConfig } from '../lib/siteConfig';
 import { goBackOrHome } from '../lib/goBack';
@@ -67,7 +67,7 @@ export default function EkalyanStatus() {
           {error && <p role="alert">{error}</p>}
           <small>It stays on your phone and is gone when you leave this page. This is your own copy, not a live check.</small>
         </section>
-        {doc && <SyllabusViewer name="My eKalyan status" file={doc.file} image={doc.image} backLabel="eKalyan" onClose={() => setDoc(null)} />}
+        {doc && <PdfViewer name="My eKalyan status" file={doc.file} image={doc.image} noSave onClose={() => setDoc(null)} />}
         <small>Never type your eKalyan password or OTP on any other website, including this one.</small>
       </main>
     </div>

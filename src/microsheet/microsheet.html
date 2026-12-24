@@ -790,7 +790,7 @@
      WEBSITE LINK — viewer mode (students): only the finished A4 pages, like a PDF
   ======================================================= */
   body.viewer {
-    --viewer-bg: #e8e9ee;
+    --viewer-bg: #1b1b20; /* the dark ground of every PDF viewer on the site */
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
@@ -799,7 +799,8 @@
     user-select: none;
     -webkit-touch-callout: none;
   }
-  body.viewer.vdark { --viewer-bg: #0a0a0a; }
+  /* night: the sheet is dimmed, not turned dark, so the admin's leak check can still read the dots in a screenshot */
+  @media screen { body.viewer.vdark .stage > .sheet { filter: brightness(.72); } }
   body.viewer, body.viewer .preview-col { touch-action: pan-x pan-y; } /* one finger scrolls; two fingers are handled by the pinch code */
   body.viewer .toolbar,
   body.viewer .side-tab,

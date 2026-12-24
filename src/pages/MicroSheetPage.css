@@ -182,3 +182,13 @@
   line-height: 1;
   cursor: pointer;
 }
+
+/* the pages lie on the same dark ground as in every PDF viewer */
+.ms-root, .ms-page, .ms-page.is-light { background: #1b1b20; color: #ffffff; }
+.ms-root .rd-download .ms-dl-ico { width: 26px; height: 26px; }
+
+/* the first-open notice */
+.ms-root .ms-notice-card { padding: 0 0 20px; overflow: hidden; }
+:root:root .ms-root .ms-notice-card h2 { margin-bottom: 14px; padding: 18px 20px; background: linear-gradient(180deg, #26262d, #0b0b0f 70%); color: #ffffff; border-bottom: 3px solid #ef4444; }
+.ms-root .ms-notice-card p { margin: 0 20px 18px; }
+:root:root .ms-root .ms-notice-btn { width: calc(100% - 40px); min-height: 48px; background: linear-gradient(180deg, #ef4444, #b91c1c); color: #ffffff; }

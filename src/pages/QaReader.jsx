@@ -215,8 +215,8 @@ export default function QaReader() {
           </div>
 
           <div className="rd-brand">
-            PREM<em>ium</em> Mind
-            <span>Important Questions</span>
+            <b>Important Questions</b>
+            <span>PREMium Mind</span>
           </div>
 
           <div className="rd-header-end">

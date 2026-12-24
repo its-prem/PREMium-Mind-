@@ -1,7 +1,7 @@
 /**
  * The micro format (A4 pages) of an Important Questions product  (/microsheet/:id).
  *
- * What the student sees is like the PDF reader: the same header, and only the finished A4 pages (no editor, no text box).
+ * What the student sees is like the PDF viewer: the black and red bar, and only the finished A4 pages (no editor, no text box).
  * The questions text is loaded into the page but never shown as text; selecting, copying and right-click are blocked,
  * the pages carry the student's own details faintly and blur when the window loses focus.
  * Download (one PDF file) opens at the time the admin set.
@@ -15,7 +15,7 @@ import { downloadState, formatWhen } from '../lib/downloadMode';
 import { fetchPhone } from '../lib/pdfApi';
 import { getPdfSession, getStoredEmail } from '../lib/session';
 import MicroSheetFrame from '../microsheet/MicroSheetFrame';
-import './Watch.css'; // the header is the PDF reader's header
+import './Watch.css'; // the frame of the PDF reader (the bar has its own look in MicroSheetPage.css)
 import './MicroSheetPage.css';
 
 const THEME_KEY = 'pm_reader_dark'; // the same light / dark choice as the PDF reader
@@ -144,11 +144,10 @@ export default function MicroSheetPage() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const tone = dark ? '' : ' is-light'; // the same light / dark look as the page that follows
-  if (state.status === 'loading') return <div className={`ms-page ms-center${tone}`}>Opening the micro format…</div>;
+  if (state.status === 'loading') return <div className="ms-page ms-center">Opening the micro format…</div>;
   if (state.status === 'error') {
     return (
-      <div className={`ms-page ms-center${tone}`}>
+      <div className="ms-page ms-center">
         <p>{state.message}</p>
         <button type="button" className="ms-btn" onClick={load}>
           Try again
@@ -197,9 +196,8 @@ export default function MicroSheetPage() {
         </div>
 
         <div className="rd-brand">
-          PREM<em>ium</em> Mind
-          <span>{state.title || 'Micro format'}</span>
-          {state.micro?.adminPreview && <span style={{ color: '#fbbf24' }}>Admin preview · students must pay</span>}
+          <b>{state.title || 'Micro format'}</b>
+          {state.micro?.adminPreview ? <span className="ms-admin">Admin preview, students must pay</span> : <span>Micro format</span>}
         </div>
 
         <div className="rd-header-end">

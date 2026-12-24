@@ -15,7 +15,7 @@ const TABS = [
   { id: 'books', label: 'Books', icon: 'book-outline' },
 ];
 
-const SyllabusViewer = lazy(() => import('./SyllabusViewer')); // the same full screen reader as the JUT files
+const PdfViewer = lazy(() => import('../tools/PdfViewer')); // the same full screen viewer as the JUT files
 
 const SAVED = (id) => `pm_vc_last_${id}`; // the lecture the student watched last (kept on this device)
 
@@ -317,7 +317,7 @@ export default function VideoCourse() {
       </main>
       {doc && (
         <Suspense fallback={null}>
-          <SyllabusViewer name={doc.name} file={doc.file} backLabel="Course" onClose={() => setDoc(null)} />
+          <PdfViewer name={doc.name} file={doc.file} noSave onClose={() => setDoc(null)} />
         </Suspense>
       )}
     </div>

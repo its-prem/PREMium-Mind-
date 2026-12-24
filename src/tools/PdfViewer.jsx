@@ -4,6 +4,7 @@ import { downloadBlob, formatBytes } from '../lib/cdn';
 import { DownloadIcon, pdfPages, safeName } from './shared';
 import { createPortal } from 'react-dom';
 import { isSlides, openSlides } from '../lib/slides';
+import '../pages/Tools.css';
 
 const ZOOMS = [1, 1.5, 2, 3, 4]; // 1 = whole page fits the screen
 const ZOOM_MAX = 4;
@@ -426,7 +427,7 @@ export default function PdfViewer({ file, name, onRename, onClose, startPage = 1
   };
 
   return createPortal(
-    <div className={`tl-vw ${bare ? 'is-bare' : ''} ${night ? 'is-night' : ''}`} role="dialog" aria-modal="true" aria-label={label}>
+    <div className={`tl-vw ${bare ? 'is-bare' : ''} ${night ? 'is-night' : ''}`} role="dialog" aria-modal="true" aria-label={label} onContextMenu={noSave ? (e) => e.preventDefault() : undefined}>
       <div className="tl-vw-top" style={{ '--read': total ? current / total : 0 }}>
         <button type="button" className="tl-vw-exit" aria-label="Close viewer" onClick={onClose}>
           <ion-icon name="arrow-back-outline"></ion-icon>

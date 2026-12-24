@@ -98,8 +98,8 @@ export default function SyllabusViewer({ name, file, driveId, image, backLabel =
           </button>
         </div>
         <div className="rd-brand">
-          PREM<em>ium</em> Mind
-          <span>{name}</span>
+          <b>{name}</b>
+          <span>PREMium Mind</span>
         </div>
         <div className="rd-header-end">
           <button type="button" className="rd-theme" aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={dark} onClick={toggleDark}>
