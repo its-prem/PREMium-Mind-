@@ -4,7 +4,7 @@
  */
 import React, { useState } from 'react';
 import { adminPost } from '../api';
-import { useUi } from '../ui';
+import { SectionHead, useUi } from '../ui';
 import { bitsToCode, codeToBits, zwExtract } from '../../lib/traceMark';
 import { decodeDots } from '../../lib/dotDecode';
 
@@ -102,11 +102,10 @@ export default function LeakCheck() {
   };
 
   return (
-    <div className="adm-card">
-      <div className="adm-section-head">
-        <h4>Whose Micro sheet is this?</h4>
-        <span className="adm-hint">Look in the corners of the shared screenshot or photo: a tiny grey code like K7M2-9QXA-TR4B. Type it below.</span>
-      </div>
+    <>
+    <div className="adm-two">
+      <div className="adm-card">
+      <SectionHead icon="search" title="Whose Micro sheet is this?" hint="Look in the corners of the shared screenshot or photo: a tiny grey code like K7M2-9QXA-TR4B. Type it below." />
       <form className="adm-form-grid" onSubmit={decode}>
         <div className="adm-field full">
           <label htmlFor="lk_code">Code from the corner</label>
@@ -117,10 +116,9 @@ export default function LeakCheck() {
         </div>
       </form>
 
-      <div className="adm-section-head" style={{ marginTop: 18 }}>
-        <h4>No code visible? Use the hidden ones</h4>
-        <span className="adm-hint">Paste the text that was shared (copied from the page), or open a big, sharp picture of a page: the hidden code is read for you.</span>
       </div>
+      <div className="adm-card">
+      <SectionHead icon="eye" title="No code visible? Use the hidden ones" hint="Paste the text that was shared (copied from the page), or open a big, sharp picture of a page: the hidden code is read for you." />
       <div className="adm-form-grid">
         <div className="adm-field full">
           <label htmlFor="lk_text">Shared text</label>
@@ -135,13 +133,14 @@ export default function LeakCheck() {
         </div>
       </div>
       {note && <p className="adm-hint" role="status">{note}</p>}
+      </div>
+    </div>
 
       {student && (
         <div className="adm-card" style={{ marginTop: 16 }}>
-          <div className="adm-section-head">
-            <h4>{student.name || 'No name'}</h4>
+          <SectionHead icon="users" title={<>{student.name || 'No name'}</>}>
             {student.blocked && <span className="adm-chip">Already blocked</span>}
-          </div>
+          </SectionHead>
           <p className="adm-hint">{student.email}{student.phone ? ` · ${student.phone}` : ''}</p>
           {!student.blocked && (
             <>
@@ -156,6 +155,6 @@ export default function LeakCheck() {
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }

@@ -123,7 +123,7 @@ export default function MockTests() {
             <h1>Mock Test Series</h1>
             <p>Practice with a timer</p>
           </div>
-          <img className="tl-logo" src="/small-logo.png" alt="" />
+          <img className="tl-logo" src="/small-logo.png?v=2" alt="" />
         </header>
         <main className="tl-wrap">
           {/* The test list is switched off for now. To show it again, set SHOW_TESTS to true (top of this file). */}
@@ -175,7 +175,7 @@ export default function MockTests() {
             <h1>{test.title}</h1>
             <p>Result</p>
           </div>
-          <img className="tl-logo" src="/small-logo.png" alt="" />
+          <img className="tl-logo" src="/small-logo.png?v=2" alt="" />
         </header>
         <main className="tl-wrap">
           <div className="tl-panel">

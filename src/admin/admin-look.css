@@ -59,7 +59,7 @@ html[data-adm-theme='dark'] .adm-app.adm-app { background: radial-gradient(120% 
 
 /* side menu */
 .adm-app .adm-side { background: linear-gradient(180deg, #1d1d23, #0b0b0f 220px); border-right: 2px solid #7f1212; }
-.adm-app .adm-brand-mark { overflow: hidden; background: #ffffff url('/small-logo.png') center / contain no-repeat; color: transparent; box-shadow: 0 0 0 2px #dc2626; }
+.adm-app .adm-brand-mark { width: 34px; height: 46px; overflow: hidden; border-radius: 0; background: url('/small-logo.png?v=2') center / contain no-repeat; color: transparent; box-shadow: none; }
 .adm-side .adm-nav-label { color: #f08a8a; }
 .adm-side .adm-nav.adm-nav { border-radius: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
 .adm-side .adm-nav.adm-nav.on { background: var(--pm-red); box-shadow: inset 3px 0 0 #ff7a6b; }
@@ -108,7 +108,7 @@ html[data-adm-theme='dark'] :is(.adm-app, .adm-overlay) .adm-btn:not(.ghost, .go
 /* login */
 .adm-gate.adm-gate { background: radial-gradient(90% 60% at 50% 0, rgba(220, 38, 38, 0.34), transparent 100%), linear-gradient(180deg, #1d1d23, #0b0b0f 70%); }
 .adm-gate .adm-gate-card::before { height: 5px; background: linear-gradient(90deg, #ef4444, #ff7a6b 50%, #ef4444); }
-.adm-gate .adm-logo { background: #ffffff url('/small-logo.png') center / contain no-repeat; box-shadow: 0 0 0 3px #dc2626; }
+.adm-gate .adm-logo { width: 74px; height: 102px; border-radius: 0; background: url('/small-logo.png?v=2') center / contain no-repeat; box-shadow: none; }
 .adm-gate .adm-logo::after { display: none; }
 
 @media (max-width: 860px) {
@@ -119,6 +119,5 @@ html[data-adm-theme='dark'] :is(.adm-app, .adm-overlay) .adm-btn:not(.ghost, .go
 }
 
 /* Phone alerts tab */
-.adm-app .adm-al-stats .adm-stat b { font-size: 1.15rem; }
 .adm-al-cmd { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .adm-al-cmd code { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--a-line); border-radius: 10px; background: var(--a-bg-subtle); font-size: 0.8rem; overflow-wrap: anywhere; }

@@ -19,7 +19,7 @@ export default function SiteSwitch({ flag, children }) {
           <h1>PREMium Mind</h1>
           <p>This page is closed</p>
         </div>
-        <img className="tl-logo" src="/small-logo.png" alt="" />
+        <img className="tl-logo" src="/small-logo.png?v=2" alt="" />
       </header>
       <main className="tl-wrap">
         <div className="tl-panel">

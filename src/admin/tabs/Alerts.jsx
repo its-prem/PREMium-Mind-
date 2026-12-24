@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { adminGet, adminPost } from '../api';
 import Icon from '../Icon';
-import { Empty, ErrorBox, Loading, Switch, useLoad, useUi } from '../ui';
+import { Empty, ErrorBox, Loading, Switch, SectionHead, Tiles, useLoad, useUi } from '../ui';
 import { enablePush, pushEndpoint, pushSupported } from '../../lib/webPush';
 import '../admin-pro.css';
 
@@ -69,35 +69,16 @@ export default function Alerts() {
 
   return (
     <>
-      <div className="adm-grid adm-al-stats">
-        <div className="adm-card adm-stat">
-          <div className="adm-stat-ico violet"><Icon name="users" size={20} /></div>
-          <div>
-            <span>Alerts switched on</span>
-            <b>{data.subs}</b>
-          </div>
-        </div>
-        <div className="adm-card adm-stat">
-          <div className="adm-stat-ico blue"><Icon name="clock" size={20} /></div>
-          <div>
-            <span>Last check of JUT</span>
-            <b>{data.run ? when(data.run.at) : 'Not yet'}</b>
-          </div>
-        </div>
-        <div className="adm-card adm-stat">
-          <div className="adm-stat-ico green"><Icon name="bell" size={20} /></div>
-          <div>
-            <span>Last alert</span>
-            <b>{last ? when(last.at) : 'None yet'}</b>
-          </div>
-        </div>
-      </div>
+      <Tiles
+        items={[
+          { icon: 'users', label: 'Alerts switched on', value: data.subs, tone: 'brand' },
+          { icon: 'clock', label: 'Last check of JUT', value: data.run ? when(data.run.at) : 'Not yet', tone: 'ink' },
+          { icon: 'bell', label: 'Last alert', value: last ? when(last.at) : 'None yet', tone: 'ok' },
+        ]}
+      />
 
       <div className="adm-card adm-nb-card">
-        <div className="adm-section-head">
-          <h4>New JUT notices</h4>
-          <span className="adm-hint">Students switch alerts on with the button on the Notices page.</span>
-        </div>
+        <SectionHead icon="bell" title="New JUT notices" hint="Students switch alerts on with the button on the Notices page." />
         <div className="adm-flagrows">
           <div className={`adm-flagrow${data.auto ? ' on' : ''}`}>
             <div>
@@ -136,10 +117,7 @@ export default function Alerts() {
       </div>
 
       <form className="adm-card adm-nb-card" onSubmit={send}>
-        <div className="adm-section-head">
-          <h4>Your own message</h4>
-          <span className="adm-hint">It goes to everyone who switched alerts on.</span>
-        </div>
+        <SectionHead icon="chat" title="Your own message" hint="It goes to everyone who switched alerts on." />
         <div className="adm-form-grid">
           <div className="adm-field">
             <label htmlFor="al_head">Heading</label>
@@ -164,9 +142,7 @@ export default function Alerts() {
       </form>
 
       <div className="adm-card adm-nb-card">
-        <div className="adm-section-head">
-          <h4>Sent alerts</h4>
-        </div>
+        <SectionHead icon="check" title="Sent alerts" />
         {!data.log.length && <Empty text="No alert was sent yet." />}
         <div className="adm-flagrows">
           {data.log.map((n) => (
@@ -182,10 +158,9 @@ export default function Alerts() {
       </div>
 
       <div className="adm-card adm-nb-card">
-        <div className="adm-section-head">
-          <h4>Checking every 30 minutes</h4>
+        <SectionHead icon="clock" title="Checking every 30 minutes">
           <span className={`adm-chip ${cronOk ? 'ok' : 'warn'}`}>{cronOk ? 'Cron job is running' : 'Cron job not set'}</span>
-        </div>
+        </SectionHead>
         <p className="adm-hint">
           Without it JUT is checked only when somebody opens the notices. In Hostinger open Advanced, Cron Jobs, choose every 30 minutes and paste this:
         </p>

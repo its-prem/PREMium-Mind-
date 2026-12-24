@@ -861,7 +861,7 @@ export default function MyStore() {
             <span className="mys-lock-ico" aria-hidden="true" />
           </button>
         )}
-        <img className="tl-logo" src="/small-logo.png" alt="" />
+        <img className="tl-logo" src="/small-logo.png?v=2" alt="" />
       </header>
 
       <main className="tl-wrap mys-wrap" {...dropProps}>

@@ -389,7 +389,7 @@ export default function Syllabus() {
           <h1>{title}</h1>
           <p>{sub}</p>
         </div>
-        <img className="tl-logo" src="/small-logo.png" alt="" />
+        <img className="tl-logo" src="/small-logo.png?v=2" alt="" />
       </header>
 
       <main className="tl-wrap">

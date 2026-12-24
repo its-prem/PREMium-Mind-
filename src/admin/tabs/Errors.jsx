@@ -1,7 +1,7 @@
 /** Error report: is the server answering now, and what broke for visitors (server/admin/errors.php). */
 import React, { useCallback, useEffect, useState } from 'react';
 import { adminGet, adminPost } from '../api';
-import { Empty, ErrorBox, Loading, fmtDate, useLoad, useUi } from '../ui';
+import { Empty, ErrorBox, Loading, fmtDate, SectionHead, Tabs, useLoad, useUi } from '../ui';
 import { SITE_API } from '../../lib/api';
 import '../admin-pro.css';
 
@@ -52,12 +52,11 @@ function Health() {
 
   return (
     <div className="adm-card">
-      <div className="adm-section-head">
-        <h4>Connection check</h4>
+      <SectionHead icon="bolt" title="Connection check">
         <button type="button" className="adm-btn ghost small" onClick={run} disabled={busy}>
           {busy ? 'Checking…' : 'Check again'}
         </button>
-      </div>
+      </SectionHead>
       <div className="adm-er-checks">
         {CHECKS.map(([label, file]) => {
           const r = result[file];
@@ -109,15 +108,9 @@ export default function Errors() {
       <Health />
 
       <div className="adm-card adm-nb-card">
-        <div className="adm-section-head">
-          <h4>What broke for visitors</h4>
+        <SectionHead icon="tools" title="What broke for visitors">
           <div className="adm-row">
-            <button type="button" className={`adm-btn small ${view === 'open' ? '' : 'ghost'}`} onClick={() => setView('open')}>
-              Open ({open})
-            </button>
-            <button type="button" className={`adm-btn small ${view === 'fixed' ? '' : 'ghost'}`} onClick={() => setView('fixed')}>
-              Fixed ({items.length - open})
-            </button>
+            <Tabs value={view} onChange={setView} items={[['open', 'Open', open], ['fixed', 'Fixed', items.length - open]]} />
             <button type="button" className="adm-btn ghost small" onClick={list.reload}>
               Refresh
             </button>
@@ -127,14 +120,14 @@ export default function Errors() {
               </button>
             )}
           </div>
-        </div>
+        </SectionHead>
 
         {list.loading && <Loading />}
         {list.error && <ErrorBox error={list.error} onRetry={list.reload} />}
         {!list.loading && !list.error && !shown.length && <Empty text={view === 'open' ? 'Nothing is broken. No open errors.' : 'No fixed entries.'} />}
         <div className="adm-er-list">
           {shown.map((e) => (
-            <div key={e.id} className="adm-er-item">
+            <div key={e.id} className={`adm-er-item${isFixed(e) ? ' is-fixed' : e.kind === 'slow' ? ' is-slow' : ''}`}>
               <div className="adm-er-top">
                 <span className={`adm-chip ${e.kind === 'slow' ? 'warn' : 'bad'}`}>{KINDS[e.kind] || e.kind}</span>
                 <span className="adm-hint">{e.hits} times · last {at(e.last_seen)}</span>

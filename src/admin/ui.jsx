@@ -7,6 +7,7 @@
  *   <Switch checked={x} onChange={fn} />
  *   <Loading />   <Empty text="Nothing here" />
  */
+import Icon from './Icon';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 const UiContext = createContext(null);
@@ -90,6 +91,52 @@ export function Switch({ checked, onChange, disabled, label }) {
     </label>
   );
 }
+
+/** The heading of a card: icon, title, one line of help and (as children) a button or chip on the right. */
+export const SectionHead = ({ icon, title, hint, children, style }) => (
+  <div className="adm-section-head adm-sh" style={style}>
+    <span className="adm-sh-ico"><Icon name={icon} size={18} /></span>
+    <div className="adm-sh-txt">
+      <h4>{title}</h4>
+      {hint && <span className="adm-hint">{hint}</span>}
+    </div>
+    {children && <div className="adm-sh-side">{children}</div>}
+  </div>
+);
+
+/** Number tiles on top of a page: [{ icon, label, value, note, tone: 'ok'|'warn'|'bad'|'brand'|'ink', onClick, on }] */
+export const Tiles = ({ items }) => (
+  <div className="adm-tiles">
+    {items.map((t) => {
+      const Tag = t.onClick ? 'button' : 'div';
+      return (
+        <Tag key={t.label} {...(t.onClick ? { type: 'button', onClick: t.onClick, 'aria-pressed': !!t.on } : {})} className={`adm-tile t-${t.tone || 'ink'}${t.on ? ' is-on' : ''}`}>
+          <span className="adm-tile-ico"><Icon name={t.icon} size={20} /></span>
+          <span className="adm-tile-txt">
+            <small>{t.label}</small>
+            <b>{t.value}</b>
+            {t.note && <em>{t.note}</em>}
+          </span>
+        </Tag>
+      );
+    })}
+  </div>
+);
+
+/** One of a few views: <Tabs value={x} onChange={setX} items={[['open', 'Open', 3], ...]} /> */
+export const Tabs = ({ value, onChange, items }) => (
+  <div className="adm-pay-tabs">
+    {items.map(([id, label, count]) => (
+      <button key={id} type="button" aria-pressed={value === id} className={`adm-pay-tab ${value === id ? 'on' : ''}`} onClick={() => onChange(id)}>
+        {label}
+        {count !== undefined && <span className="adm-pay-cnt">{count}</span>}
+      </button>
+    ))}
+  </div>
+);
+
+/** The first letter of a person in a small square. */
+export const Avatar = ({ name }) => <span className="adm-stu-av adm-av">{(String(name || '?').trim()[0] || '?').toUpperCase()}</span>;
 
 // grey placeholder blocks while a tab loads
 export const Loading = ({ text = 'Loading…' }) => (

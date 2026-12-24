@@ -1,7 +1,7 @@
 /** Micro access: who has the micro format of which product, an ON / OFF switch for each, and filters (subject, on/off, search). */
 import React, { useEffect, useState } from 'react';
 import { adminGet, adminPost } from '../api';
-import { Empty, ErrorBox, Loading, Switch, fmtDate, useLoad, useUi } from '../ui';
+import { Empty, ErrorBox, Loading, Switch, fmtDate, SectionHead, Avatar, Tiles, useLoad, useUi } from '../ui';
 
 export default function MicroAccess() {
   const { toast, confirm } = useUi();
@@ -64,14 +64,20 @@ export default function MicroAccess() {
 
   const pages = Math.max(1, Math.ceil(data.total / data.perPage));
   const t = data.totals;
+  const show = (v) => {
+    setStatus(v);
+    setPage(1);
+  };
 
   return (
     <>
-      <div className="adm-row" style={{ marginBottom: 10 }}>
-        <span className="adm-chip grey">{t.total} total</span>
-        <span className="adm-chip ok">{t.on} ON</span>
-        <span className="adm-chip bad">{t.off} OFF</span>
-      </div>
+      <Tiles
+        items={[
+          { icon: 'key', label: 'Micro format given', value: t.total, tone: 'ink', on: status === 'all', onClick: () => show('all') },
+          { icon: 'check', label: 'Switched on', value: t.on, tone: 'ok', on: status === 'on', onClick: () => show('on') },
+          { icon: 'block', label: 'Switched off', value: t.off, tone: 'bad', on: status === 'off', onClick: () => show('off') },
+        ]}
+      />
 
       <div className="adm-card">
         <div className="adm-form-grid">
@@ -119,22 +125,21 @@ export default function MicroAccess() {
       </div>
 
       <div className="adm-card" style={{ marginTop: 14 }}>
-        <div className="adm-section-head">
-          <h4>Micro format students</h4>
-          <span className="adm-hint">{data.total} match(es). Switch OFF stops the micro format for that student; the purchase is kept.</span>
-        </div>
+        <SectionHead icon="users" title="Micro format students" hint={<>{data.total} match(es). Switch OFF stops the micro format for that student; the purchase is kept.</>} />
         {!data.rows.length ? (
           <Empty text="Nobody has the micro format here yet." />
         ) : (
           data.rows.map((r) => (
-            <div key={`${r.email}:${r.course_id}`} className="adm-tog">
-              <span style={{ minWidth: 0 }}>
+            <div key={`${r.email}:${r.course_id}`} className="adm-tog adm-prow">
+              <Avatar name={r.name || r.email} />
+              <span style={{ minWidth: 0, flex: 1 }}>
                 <b className="adm-ellipsis" style={{ display: 'block' }}>
                   {r.name || r.email}
                 </b>
-                <span className="adm-muted small" style={{ overflowWrap: 'anywhere' }}>
-                  {r.name ? `${r.email} · ` : ''}
-                  {r.title} · {fmtDate(r.purchased_at)}
+                <span className="adm-muted small adm-lines">
+                  {r.name && <span>{r.email}</span>}
+                  <span>{r.title}</span>
+                  <span>{fmtDate(r.purchased_at)}</span>
                 </span>
               </span>
               <span className="adm-row" style={{ flexWrap: 'nowrap', gap: 8 }}>
@@ -158,10 +163,7 @@ export default function MicroAccess() {
       </div>
 
       <form className="adm-card" style={{ marginTop: 14 }} onSubmit={give}>
-        <div className="adm-section-head">
-          <h4>Give micro format by email</h4>
-          <span className="adm-hint">For a student who did not pay on the website. It also switches it ON again if it was OFF.</span>
-        </div>
+        <SectionHead icon="key" title="Give micro format by email" hint="For a student who did not pay on the website. It also switches it ON again if it was OFF." />
         <div className="adm-form-grid">
           <div className="adm-field">
             <label htmlFor="ma_email">Student&apos;s email</label>

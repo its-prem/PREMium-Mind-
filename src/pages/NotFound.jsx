@@ -32,7 +32,7 @@ export default function NotFound() {
   return (
     <main className="nf-page">
       <div className="nf-box">
-        <img src="/small-logo.png" alt="PREMium Mind" className="nf-logo" />
+        <img src="/small-logo.png?v=2" alt="PREMium Mind" className="nf-logo" />
         <div className="nf-code" aria-label="Error 404">
           <span>4</span>
           <span className="nf-zero" aria-hidden="true">

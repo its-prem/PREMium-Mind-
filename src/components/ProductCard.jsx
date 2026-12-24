@@ -54,7 +54,7 @@ export default function ProductCard({ course, index, onPreview, onBuy, onOpen, o
             alt={course.title}
             loading="lazy"
             onError={(e) => {
-              e.currentTarget.src = '/small-logo.png';
+              e.currentTarget.src = '/small-logo.png?v=2';
             }}
           />
         )}

@@ -35,7 +35,7 @@ export default function ErrorScreen({ code = 500, retry = false, login = false, 
   return (
     <main className="nf-page" role="alert">
       <div className="nf-box">
-        <img src="/small-logo.png" alt="PREMium Mind" className="nf-logo" />
+        <img src="/small-logo.png?v=2" alt="PREMium Mind" className="nf-logo" />
         <div className="nf-code" aria-label={`Error ${code}`}>
           <span>{v.digits[0]}</span>
           <span className="nf-zero nf-still" aria-hidden="true">

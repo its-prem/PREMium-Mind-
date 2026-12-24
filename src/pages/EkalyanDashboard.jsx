@@ -107,7 +107,7 @@ export default function EkalyanDashboard() {
           <h1>eKalyan</h1>
           <p>My scholarship application</p>
         </div>
-        <img className="tl-logo" src="/small-logo.png" alt="" />
+        <img className="tl-logo" src="/small-logo.png?v=2" alt="" />
       </header>
       <main className="tl-wrap">
         <section className="ac-hero">

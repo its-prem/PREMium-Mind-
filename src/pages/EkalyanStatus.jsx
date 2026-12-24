@@ -46,7 +46,7 @@ export default function EkalyanStatus() {
           <h1>eKalyan Status</h1>
           <p>Scholarship status and updates</p>
         </div>
-        <img className="tl-logo" src="/small-logo.png" alt="" />
+        <img className="tl-logo" src="/small-logo.png?v=2" alt="" />
       </header>
       <main className="tl-wrap">
         <section className="ac-hero">

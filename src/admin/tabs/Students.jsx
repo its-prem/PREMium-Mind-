@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { adminGet, adminPost } from '../api';
 import Icon from '../Icon';
 import { initial } from '../lib';
-import { Empty, ErrorBox, Loading, Modal, Switch, fmtDate, useLoad, useUi } from '../ui';
+import { Empty, ErrorBox, Loading, Modal, Switch, Tiles, fmtDate, useLoad, useUi } from '../ui';
 import { ActivityPanel, ago, deviceName, isOnline } from './students/activity';
 import '../admin-pro.css';
 
@@ -109,28 +109,14 @@ export default function Students() {
   return (
     <>
       {data && (
-        <div className="adm-x-tiles">
-          <button type="button" className="adm-x-tile t-ink" onClick={() => setFilter('all')}>
-            <small>Students</small>
-            <b>{sm ? sm.all : data.total}</b>
-            <em>all accounts</em>
-          </button>
-          <button type="button" className="adm-x-tile t-ok" onClick={() => setFilter('verified')}>
-            <small>Verified</small>
-            <b>{sm ? sm.verified : '–'}</b>
-            <em>can log in</em>
-          </button>
-          <button type="button" className="adm-x-tile t-warn" onClick={() => setFilter('pending')}>
-            <small>Pending</small>
-            <b>{sm ? sm.pending : '–'}</b>
-            <em>not verified yet</em>
-          </button>
-          <button type="button" className="adm-x-tile t-brand" onClick={() => setFilter('micro')}>
-            <small>With micro</small>
-            <b>{sm ? sm.micro : '–'}</b>
-            <em>bought micro format</em>
-          </button>
-        </div>
+        <Tiles
+          items={[
+            { icon: 'users', label: 'Students', value: sm ? sm.all : data.total, note: 'all accounts', tone: 'ink', on: filter === 'all', onClick: () => setFilter('all') },
+            { icon: 'check', label: 'Verified', value: sm ? sm.verified : '–', note: 'can log in', tone: 'ok', on: filter === 'verified', onClick: () => setFilter('verified') },
+            { icon: 'clock', label: 'Pending', value: sm ? sm.pending : '–', note: 'not verified yet', tone: 'warn', on: filter === 'pending', onClick: () => setFilter('pending') },
+            { icon: 'key', label: 'With micro', value: sm ? sm.micro : '–', note: 'bought micro format', tone: 'brand', on: filter === 'micro', onClick: () => setFilter('micro') },
+          ]}
+        />
       )}
 
       <div className="adm-stu-bar">

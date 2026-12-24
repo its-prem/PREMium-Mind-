@@ -1,7 +1,7 @@
 /** Maintenance mode: one switch for the whole website + the text visitors see. */
 import React, { useEffect, useState } from 'react';
 import { adminGet, adminPost } from '../api';
-import { ErrorBox, Loading, Switch, useLoad, useUi } from '../ui';
+import { ErrorBox, Loading, Switch, SectionHead, useLoad, useUi } from '../ui';
 import { SITE_PAGES } from '../../lib/sitePages';
 
 const FALLBACK = {
@@ -84,13 +84,8 @@ export default function Maintenance() {
       </div>
 
       <div className="adm-card" style={{ marginTop: 16 }}>
-        <div className="adm-section-head">
-          <h4>Close single pages</h4>
-          <span className="adm-hint">
-            Close just one page and keep the rest of the website open. {form.enabled ? 'The whole website is closed right now (main switch is ON), so every page is closed anyway.' : 'The rest of the website stays open.'}
-          </span>
-        </div>
-        <div className="adm-flagrows">
+        <SectionHead icon="lock" title="Close single pages" hint={<>Close just one page and keep the rest of the website open. {form.enabled ? 'The whole website is closed right now (main switch is ON), so every page is closed anyway.' : 'The rest of the website stays open.'}</>} />
+        <div className="adm-flagrows adm-cols">
           {SITE_PAGES.map((p) => {
             const closed = form.pages.includes(p.path);
             return (
@@ -113,10 +108,7 @@ export default function Maintenance() {
       </div>
 
       <div className="adm-card" style={{ marginTop: 16 }}>
-        <div className="adm-section-head">
-          <h4>What visitors see</h4>
-          <span className="adm-hint">Saved text is used the next time the page is opened.</span>
-        </div>
+        <SectionHead icon="text" title="What visitors see" hint="Saved text is used the next time the page is opened." />
         <div className="adm-form-grid">
           <div className="adm-field full">
             <label htmlFor="m_title">Heading</label>

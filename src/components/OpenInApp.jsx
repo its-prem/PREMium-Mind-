@@ -22,7 +22,7 @@ export default function OpenInApp({ id }) {
 
   return (
     <div className="pm-openapp">
-      <img src="/small-logo.png" alt="" />
+      <img src="/small-logo.png?v=2" alt="" />
       <span>Have the PREMium Mind app?</span>
       <a href={href}>Open in app</a>
       <button type="button" onClick={() => setShow(false)} aria-label="Close">

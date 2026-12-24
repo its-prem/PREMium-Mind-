@@ -1,7 +1,8 @@
 /** IP block: stop a bad IP address from using the website's server (login, payments, PDFs). Admins are never locked out. */
 import React, { useState } from 'react';
+import Icon from '../Icon';
 import { adminGet, adminPost } from '../api';
-import { Empty, ErrorBox, Loading, fmtDate, useLoad, useUi } from '../ui';
+import { Empty, ErrorBox, Loading, fmtDate, SectionHead, useLoad, useUi } from '../ui';
 
 const DURATIONS = [
   { hours: 1, label: '1 hour' },
@@ -53,12 +54,7 @@ export default function IpBlock() {
   return (
     <>
       <div className="adm-card">
-        <div className="adm-section-head">
-          <h4>Block an address</h4>
-          <span className="adm-hint">
-            Your own address now: <b>{data.you}</b>. You can never be locked out of this panel.
-          </span>
-        </div>
+        <SectionHead icon="block" title="Block an address" hint={<>Your own address now: <b>{data.you}</b>. You can never be locked out of this panel.</>} />
         <div className="adm-form-grid">
           <div className="adm-field">
             <label htmlFor="ip_addr">IP address</label>
@@ -84,17 +80,16 @@ export default function IpBlock() {
         </div>
       </div>
 
-      <div className="adm-card" style={{ marginTop: 16 }}>
-        <div className="adm-section-head">
-          <h4>Suspicious addresses</h4>
-          <span className="adm-hint">Addresses that crossed a limit lately (too many logins, payments, PDF requests). Nothing is blocked automatically.</span>
-        </div>
+      <div className="adm-two">
+      <div className="adm-card">
+        <SectionHead icon="flag" title="Suspicious addresses" hint="Addresses that crossed a limit lately (too many logins, payments, PDF requests). Nothing is blocked automatically." />
         {!data.suspicious.length ? (
           <Empty text="Nobody suspicious in the last 14 days." />
         ) : (
           data.suspicious.map((s) => (
-            <div key={s.ip} className="adm-flagrow">
-              <div style={{ minWidth: 0 }}>
+            <div key={s.ip} className="adm-flagrow adm-prow">
+              <span className="adm-row-ico t-warn"><Icon name="flag" size={17} /></span>
+              <div style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
                 <b>{s.ip}</b>
                 <span className="adm-hint">
                   {s.what} · last {fmtDate(s.last_seen)}
@@ -117,17 +112,15 @@ export default function IpBlock() {
         )}
       </div>
 
-      <div className="adm-card" style={{ marginTop: 16 }}>
-        <div className="adm-section-head">
-          <h4>Blocked now</h4>
-          <span className="adm-hint">{data.blocked.length} address(es)</span>
-        </div>
+      <div className="adm-card">
+        <SectionHead icon="lock" title="Blocked now" hint={<>{data.blocked.length} address(es)</>} />
         {!data.blocked.length ? (
           <Empty text="No address is blocked." />
         ) : (
           data.blocked.map((b) => (
-            <div key={b.ip} className="adm-flagrow on">
-              <div style={{ minWidth: 0 }}>
+            <div key={b.ip} className="adm-flagrow adm-prow on">
+              <span className="adm-row-ico t-bad"><Icon name="block" size={17} /></span>
+              <div style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
                 <b>{b.ip}</b>
                 <span className="adm-hint">
                   {b.reason || 'No reason written'} · {b.expires_at ? `until ${fmtDate(b.expires_at)}` : 'for ever'}
@@ -139,6 +132,7 @@ export default function IpBlock() {
             </div>
           ))
         )}
+      </div>
       </div>
     </>
   );

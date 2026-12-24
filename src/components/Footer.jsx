@@ -7,7 +7,7 @@ const PHONE_DISPLAY = "+91 87099 11016";
 const PHONE_RAW = "918709911016";
 
 export default function Footer() {
-  const [logoSrc, setLogoSrc] = useState("/PM-LOGO-TEXT.png");
+  const [logoSrc, setLogoSrc] = useState("/PM-LOGO-TEXT.png?v=2");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
@@ -106,7 +106,7 @@ export default function Footer() {
               src={logoSrc}
               alt="PREMium Mind"
               className="pm-rbw-logo"
-              onError={() => setLogoSrc("/small-logo.png")}
+              onError={() => setLogoSrc("/small-logo.png?v=2")}
             />
           </a>
 

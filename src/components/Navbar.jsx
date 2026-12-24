@@ -43,7 +43,7 @@ export default function Navbar({
 }) {
   const [scrolled, setScrolled] = useState(false);
   const [storeOpen, setStoreOpen] = useState(false);
-  const [logoSrc, setLogoSrc] = useState('/PM-LOGO-TEXT.png');
+  const [logoSrc, setLogoSrc] = useState('/PM-LOGO-TEXT.png?v=2');
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -132,7 +132,7 @@ export default function Navbar({
             src={logoSrc}
             alt="PREMium Mind"
             className="pm-edge-logo"
-            onError={() => setLogoSrc('/small-logo.png')}
+            onError={() => setLogoSrc('/small-logo.png?v=2')}
           />
         </a>
 

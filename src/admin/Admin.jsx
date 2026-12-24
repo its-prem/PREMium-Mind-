@@ -15,6 +15,7 @@ import Icon from './Icon';
 import './admin.css';
 import './admin-look.css'; // the same look as the website
 import './admin-dark.css'; // the dark mode (made by scripts/make-admin-dark.mjs)
+import './admin-pages.css'; // the cards and rows of the pages
 
 export default function Admin() {
   const { tab } = useParams();
@@ -63,6 +64,11 @@ export default function Admin() {
       navigate(`/admin/${current.id}`, { replace: true });
     }
   }, [me, tab, current.id, navigate]);
+
+  // the open page is always in view in the side menu
+  useEffect(() => {
+    document.querySelector('.adm-side .adm-nav.on')?.scrollIntoView({ block: 'nearest' });
+  }, [me, current.id, mobileOpen]);
 
   // Close mobile drawer on route change
   useEffect(() => {

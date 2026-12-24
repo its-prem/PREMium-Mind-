@@ -9,7 +9,7 @@ export default function Splash({ children, busy = true, className = '' }) {
     <div className={`pm-splash ${className}`} role="status">
       <div className="pm-splash-mark">
         <span>
-          <img src="/small-logo.png" alt="" />
+          <img src="/small-logo.png?v=2" alt="" />
         </span>
       </div>
       <strong>

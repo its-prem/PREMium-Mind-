@@ -347,7 +347,7 @@ export default function Login() {
       <div className="lg-wrapper">
         {/* Left banner (desktop) */}
         <aside className="lg-banner">
-          <img src="/small-logo.png" alt="PREMium Mind" />
+          <img src="/small-logo.png?v=2" alt="PREMium Mind" />
           <h1>PREMium Mind</h1>
           <p>
             Unlock premium study materials, notes, and expert courses designed
@@ -358,7 +358,7 @@ export default function Login() {
         {/* Form panel */}
         <section className="lg-panel">
           <div className="lg-mobile-logo">
-            <img src="/small-logo.png" alt="PREMium Mind" />
+            <img src="/small-logo.png?v=2" alt="PREMium Mind" />
             <h2>PREMium Mind</h2>
           </div>
 

@@ -170,7 +170,7 @@ export default function VideoCourse() {
           <h1>{state.title || 'Video course'}</h1>
           <p>{state.status === 'ready' ? `${lectures.length} lecture${lectures.length === 1 ? '' : 's'}` : 'Video course'}</p>
         </div>
-        <img className="tl-logo" src="/small-logo.png" alt="" />
+        <img className="tl-logo" src="/small-logo.png?v=2" alt="" />
       </header>
 
       <main className="tl-wrap vp-wrap vc-wrap">

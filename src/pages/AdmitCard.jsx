@@ -134,7 +134,7 @@ export default function AdmitCard() {
           <h1>Admit Card</h1>
           <p>Jharkhand University of Technology</p>
         </div>
-        <img className="tl-logo" src="/small-logo.png" alt="" />
+        <img className="tl-logo" src="/small-logo.png?v=2" alt="" />
       </header>
 
       <main className="tl-wrap">

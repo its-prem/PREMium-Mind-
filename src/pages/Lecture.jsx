@@ -108,7 +108,7 @@ function CourseCard({ course, index, onOpen, onReport }) {
   const title = course.title || 'Untitled Course';
   const appOnly = isAppOnlyCourse(course);
   const inApp = isNativeApp();
-  const [imgSrc, setImgSrc] = useState(course.image || '/small-logo.png');
+  const [imgSrc, setImgSrc] = useState(course.image || '/small-logo.png?v=2');
   const product = course._product; // something bought in the store
   const isResume = product?.category === 'resume';
   const isVideos = product?.category === 'videos' || Number(course.video_count) > 0;
@@ -148,7 +148,7 @@ function CourseCard({ course, index, onOpen, onReport }) {
             src={imgSrc}
             alt={title}
             loading="lazy"
-            onError={() => setImgSrc('/small-logo.png')}
+            onError={() => setImgSrc('/small-logo.png?v=2')}
           />
         )}
       </div>

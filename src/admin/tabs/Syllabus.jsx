@@ -1,7 +1,7 @@
 /** Diploma syllabus: paste a syllabus as text, check the preview, upload. It appears on the website's Diploma Syllabus page. */
 import React, { useMemo, useState } from 'react';
 import { adminGet, adminPost } from '../api';
-import { Empty, ErrorBox, Loading, useLoad, useUi } from '../ui';
+import { Empty, ErrorBox, Loading, SectionHead, useLoad, useUi } from '../ui';
 import { BRANCHES, SEMESTERS, semesterName } from '../../data/syllabus';
 import { loadUploadedSyllabus } from '../../lib/syllabusStore';
 import SyllabusBulk from './SyllabusBulk';
@@ -162,10 +162,9 @@ export default function SyllabusTab() {
         </div>
 
         <div className="adm-card" style={{ marginBottom: 16 }}>
-          <div className="adm-section-head">
-            <h4>Prompt for ChatGPT / Claude</h4>
+          <SectionHead icon="chat" title="Prompt for ChatGPT / Claude">
             <button type="button" className="adm-btn small" onClick={copyPrompt}>Copy prompt</button>
-          </div>
+          </SectionHead>
           <span className="adm-hint">Copy this prompt, paste it in an AI chat with your raw syllabus under it, then paste the answer in the box below.</span>
           <pre style={{ margin: '8px 0 0', maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap', fontSize: '0.78rem', background: 'var(--a-line-soft)', padding: 10, borderRadius: 10 }}>{AI_PROMPT}</pre>
         </div>
@@ -223,10 +222,7 @@ export default function SyllabusTab() {
         </div>
 
         <div className="adm-card" style={{ marginTop: 16 }}>
-          <div className="adm-section-head">
-            <h4>Preview</h4>
-            <span className="adm-hint">{parsed.units.length ? `${parsed.units.length} units · ${countTopics(parsed.units)} topics` : 'Paste the syllabus above to see it here.'}</span>
-          </div>
+          <SectionHead icon="eye" title="Preview" hint={<>{parsed.units.length ? `${parsed.units.length} units · ${countTopics(parsed.units)} topics` : 'Paste the syllabus above to see it here.'}</>} />
           {parsed.units.map((u, i) => (
             <div key={i} style={{ marginBottom: 12 }}>
               <b>Unit {i + 1}: {u.title}</b>

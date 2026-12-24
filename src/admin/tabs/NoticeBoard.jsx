@@ -1,7 +1,8 @@
 /** Notice board: show / hide it (and the Admit Card page), and write your own notices with a PDF or photo. */
 import React, { useEffect, useRef, useState } from 'react';
 import { adminGet, adminPost } from '../api';
-import { Empty, ErrorBox, Loading, Switch, useLoad, useUi } from '../ui';
+import Icon from '../Icon';
+import { Empty, ErrorBox, Loading, Switch, SectionHead, useLoad, useUi } from '../ui';
 import '../admin-pro.css';
 
 const SWITCHES = [
@@ -84,10 +85,7 @@ export default function NoticeBoard() {
   return (
     <>
       <div className="adm-card">
-        <div className="adm-section-head">
-          <h4>Show on the website</h4>
-          <span className="adm-hint">Visitors see the change within a minute.</span>
-        </div>
+        <SectionHead icon="eye" title="Show on the website" hint="Visitors see the change within a minute." />
         <div className="adm-flagrows">
           {SWITCHES.map(([key, label, hint, fallback]) => {
             const on = site ? (site[key] === undefined ? fallback : !!site[key]) : fallback;
@@ -108,10 +106,7 @@ export default function NoticeBoard() {
       </div>
 
       <form className="adm-card adm-nb-card" onSubmit={add}>
-        <div className="adm-section-head">
-          <h4>New notice</h4>
-          <span className="adm-hint">Only the title is needed. Add a message, a PDF or photo, or a link if you want.</span>
-        </div>
+        <SectionHead icon="edit" title="New notice" hint="Only the title is needed. Add a message, a PDF or photo, or a link if you want." />
         <div className="adm-form-grid">
           <div className="adm-field full">
             <label htmlFor="n_title">Title</label>
@@ -140,14 +135,13 @@ export default function NoticeBoard() {
       </form>
 
       <div className="adm-card adm-nb-card">
-        <div className="adm-section-head">
-          <h4>Your notices ({items.length})</h4>
-        </div>
+        <SectionHead icon="bell" title={<>Your notices ({items.length})</>} />
         {!items.length && <Empty text="No notice of yours yet." />}
         <div className="adm-flagrows">
           {items.map((n) => (
-            <div key={n.id} className="adm-flagrow">
-              <div>
+            <div key={n.id} className="adm-flagrow adm-prow">
+              <span className="adm-row-ico"><Icon name={n.file ? (n.file.endsWith('.pdf') ? 'file' : 'image') : 'bell'} size={17} /></span>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <b>{n.title}</b>
                 <span className="adm-hint">
                   {n.date}
@@ -155,7 +149,7 @@ export default function NoticeBoard() {
                   {n.link ? ' | Link' : ''}
                 </span>
               </div>
-              <button type="button" className="adm-btn ghost" onClick={() => remove(n)}>
+              <button type="button" className="adm-btn danger small" onClick={() => remove(n)}>
                 Delete
               </button>
             </div>

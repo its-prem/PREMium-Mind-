@@ -1,7 +1,7 @@
 /** Site look: the photo on the home page + the ant / butterfly on-off switches. */
 import React, { useEffect, useRef, useState } from 'react';
 import { adminGet, adminPost } from '../api';
-import { ErrorBox, Loading, Switch, useLoad, useUi } from '../ui';
+import { ErrorBox, Loading, Switch, SectionHead, useLoad, useUi } from '../ui';
 
 const DEFAULT_IMG = '/mh.jpg';
 
@@ -69,10 +69,7 @@ export default function SiteLook() {
   return (
     <>
       <div className="adm-card">
-        <div className="adm-section-head">
-          <h4>Home page photo</h4>
-          <span className="adm-hint">The big photo at the top of the home page. jpg, png or webp, up to 5 MB. A photo with the person on the right side looks best.</span>
-        </div>
+        <SectionHead icon="image" title="Home page photo" hint="The big photo at the top of the home page. jpg, png or webp, up to 5 MB. A photo with the person on the right side looks best." />
         <div className="adm-row" style={{ alignItems: 'flex-start', gap: 20 }}>
           <img
             src={preview || site.heroImage || DEFAULT_IMG}
@@ -100,11 +97,9 @@ export default function SiteLook() {
         </div>
       </div>
 
-      <div className="adm-card" style={{ marginTop: 16 }}>
-        <div className="adm-section-head">
-          <h4>Ant and butterfly</h4>
-          <span className="adm-hint">The little animals that walk and fly over the website.</span>
-        </div>
+      <div className="adm-two">
+      <div className="adm-card">
+        <SectionHead icon="butterfly" title="Ant and butterfly" hint="The little animals that walk and fly over the website." />
         <div className="adm-flagrows">
           {[
             ['butterfly', 'Butterfly (titli)'],
@@ -129,14 +124,8 @@ export default function SiteLook() {
         </div>
       </div>
 
-      <div className="adm-card" style={{ marginTop: 16 }}>
-        <div className="adm-section-head">
-          <h4>Force app update</h4>
-          <span className="adm-hint">
-            When ON, people using an OLD version of the Android app see only a “Please update the app” page with the download button.
-            Turn it on after the new APK is uploaded to Hostinger (downloads/PREMium-Mind.apk). The new app and the website are not affected.
-          </span>
-        </div>
+      <div className="adm-card">
+        <SectionHead icon="phone" title="Force app update" hint="When ON, people using an OLD version of the Android app see only a “Please update the app” page with the download button. Turn it on after the new APK is uploaded to Hostinger (downloads/PREMium-Mind.apk). The new app and the website are not affected." />
         <div className={`adm-flagrow${site.forceAppUpdate ? ' on' : ''}`}>
           <div>
             <b>Old app versions must update</b>
@@ -156,6 +145,7 @@ export default function SiteLook() {
             />
           </div>
         </div>
+      </div>
       </div>
     </>
   );

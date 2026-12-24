@@ -152,14 +152,14 @@ export default function VideoLectures() {
           {shown.map((c) => (
             <button key={c.id} type="button" className="adm-vp-card" onClick={() => setOpenId(c.id)}>
               <span className="adm-vp-pic">
-                <img src={c.image || '/small-logo.png'} alt="" loading="lazy" onError={(e) => (e.currentTarget.src = '/small-logo.png')} />
+                <img src={c.image || '/small-logo.png?v=2'} alt="" loading="lazy" onError={(e) => (e.currentTarget.src = '/small-logo.png?v=2')} />
               </span>
               <span className="adm-vp-body">
                 <b>{c.title}</b>
                 <span className="adm-vp-chips">
                   <span className={`adm-chip${Number(c.video_count) ? ' ok' : ' bad'}`}>{Number(c.video_count) || 0} lectures</span>
-                  <span className="adm-chip">{countKind(c.video_resources, 'notes')} notes</span>
-                  <span className="adm-chip">{countKind(c.video_resources, 'book')} books</span>
+                  <span className="adm-chip grey">{countKind(c.video_resources, 'notes')} notes</span>
+                  <span className="adm-chip grey">{countKind(c.video_resources, 'book')} books</span>
                 </span>
                 <span className="adm-vp-manage">
                   <Icon name="edit" size={14} /> Manage

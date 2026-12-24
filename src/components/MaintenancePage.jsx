@@ -50,7 +50,7 @@ export default function MaintenancePage({ config, onRetry, checking, pageOnly = 
     <main className="mt-page">
       <div className="mt-card">
         <div className="mt-top">
-          <img className="mt-logo" src="/small-logo.png" alt="PREMium Mind" />
+          <img className="mt-logo" src="/small-logo.png?v=2" alt="PREMium Mind" />
           <span className="mt-badge">
             <span className="mt-dot" /> {pageOnly ? 'Page under maintenance' : 'Under maintenance'}
           </span>

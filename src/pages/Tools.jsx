@@ -61,7 +61,7 @@ export default function Tools() {
           <h1>Free Tools {!tool && <span>{TOOLS.length}</span>}</h1>
           <p>Free for every student</p>
         </div>
-        <img className="tl-logo" src="/small-logo.png" alt="" />
+        <img className="tl-logo" src="/small-logo.png?v=2" alt="" />
       </header>
 
       <main className={`tl-wrap ${tool ? 'tl-one' : ''}`} style={tool ? { '--tint': tool.tint } : undefined}>

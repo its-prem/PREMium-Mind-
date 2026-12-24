@@ -48,7 +48,7 @@ function remember(products) {
 
 const toAbsoluteImage = (img) => {
   const s = String(img || '').trim();
-  if (!s) return '/small-logo.png';
+  if (!s) return '/small-logo.png?v=2';
   if (/^https?:\/\//i.test(s)) return s;
   return `/${s.replace(/^\/+/, '')}`;
 };

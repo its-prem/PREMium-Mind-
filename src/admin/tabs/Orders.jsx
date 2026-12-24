@@ -165,12 +165,13 @@ export default function Orders() {
                         <Icon name="check" size={14} /> Give access
                       </button>
                       <button
-                        className="adm-btn danger small"
+                        className="adm-btn danger small is-icon"
+                        aria-label="Delete this order"
                         disabled={!!busy}
                         title="Removes this unpaid order from the list. Nothing is refunded or given."
                         onClick={() => act(o, 'delete', { title: 'Delete this order?', text: 'Only unpaid orders can be deleted.', danger: true, confirmText: 'Delete' }, 'Order deleted')}
                       >
-                        <Icon name="trash" size={14} /> Delete
+                        <Icon name="trash" size={15} />
                       </button>
                     </div>
                   )}

@@ -486,7 +486,7 @@ export default function App() {
                   alt="Sample Page 1"
                   className="pm-sample-img"
                   onError={(e) => {
-                    e.currentTarget.src = '/small-logo.png';
+                    e.currentTarget.src = '/small-logo.png?v=2';
                   }}
                 />
               )}

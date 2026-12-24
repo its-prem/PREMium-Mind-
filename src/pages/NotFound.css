@@ -5,7 +5,7 @@
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif; text-align: center;
 }
 .nf-box { width: min(440px, 100%); margin: auto; }
-.nf-logo { width: 56px; height: 56px; object-fit: contain; }
+.nf-logo { width: 62px; height: 86px; object-fit: contain; }
 
 .nf-code {
   display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 4px;

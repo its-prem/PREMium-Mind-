@@ -49,7 +49,7 @@ export default function VideoPlayer() {
           <h1>Video player</h1>
           <p>Play a video lecture</p>
         </div>
-        <img className="tl-logo" src="/small-logo.png" alt="" />
+        <img className="tl-logo" src="/small-logo.png?v=2" alt="" />
       </header>
 
       <main className="tl-wrap vp-wrap">

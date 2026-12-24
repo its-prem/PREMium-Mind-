@@ -1,7 +1,7 @@
 /** Resume designs: write one in HTML + CSS, see it with sample details, save or delete it. */
 import React, { useEffect, useRef, useState } from 'react';
 import { adminGet, adminPost } from '../api';
-import { Empty, ErrorBox, Loading, useLoad, useUi } from '../ui';
+import { Empty, ErrorBox, Loading, SectionHead, useLoad, useUi } from '../ui';
 import { SAMPLE_RESUME, ResumeScaled } from '../../components/ResumeDocument';
 import { HtmlResumeFrame } from '../../components/HtmlResume';
 import { STARTER_TEMPLATE } from '../../lib/htmlResume';
@@ -110,10 +110,7 @@ export default function ResumeDesigns() {
   return (
     <>
       <form className="adm-card" onSubmit={save}>
-        <div className="adm-section-head">
-          <h4>{form.id ? 'Change design' : 'New design'}</h4>
-          <span className="adm-hint">HTML and CSS only. Scripts never run.</span>
-        </div>
+        <SectionHead icon="edit" title={<>{form.id ? 'Change design' : 'New design'}</>} hint="HTML and CSS only. Scripts never run." />
         <div className="adm-rd-grid">
           <div>
             <div className="adm-field">
@@ -167,10 +164,7 @@ export default function ResumeDesigns() {
       </form>
 
       <div className="adm-card adm-nb-card">
-        <div className="adm-section-head">
-          <h4>Your designs ({items.length})</h4>
-          <span className="adm-hint">To put an old one in the store: press Change, write a price, save.</span>
-        </div>
+        <SectionHead icon="file" title={<>Your designs ({items.length})</>} hint="To put an old one in the store: press Change, write a price, save." />
         {!items.length && <Empty text="No design of yours yet." />}
         <div className="adm-rd-list">
           {items.map((t) => (
@@ -192,10 +186,7 @@ export default function ResumeDesigns() {
       </div>
 
       <div className="adm-card adm-nb-card">
-        <div className="adm-section-head">
-          <h4>Built-in designs</h4>
-          <span className="adm-hint">Part of the website; they cannot be changed here.</span>
-        </div>
+        <SectionHead icon="box" title="Built-in designs" hint="Part of the website; they cannot be changed here." />
         <div className="adm-rd-list">
           {['modern', 'classic', 'compact'].map((t) => (
             <div key={t} className="adm-rd-item">

@@ -120,5 +120,7 @@ html[data-theme='dark'] :is(.hp-more, .hp-item p) { color: #a79da0; }
 html[data-theme='dark'] { --text: #a79da0; --text-h: #f6f1f2; --bg: #0e0a0b; --border: #2c2326; }
 :root:root .lc-store-link { border-radius: 12px; }
 :root:root :is(.lc-store-link, .pm-edge-link.active) ion-icon { color: #ffffff; }
-/* the small logo in the page header: one size on every page, a little wider than the picture itself */
-:root:root .tl-page .tl-top :is(.tl-logo, .jn-brand) { width: 37px; height: 46px; max-width: none; object-fit: fill; }
+/* the small logo in the page header: one size on every page */
+:root:root .tl-page .tl-top :is(.tl-logo, .jn-brand) { width: 37px; height: 51px; max-width: none; object-fit: contain; }
+/* dark mode: the logo with white letters (the black ones cannot be read on the dark bar) */
+html[data-theme='dark'] .pm-edge-header .pm-edge-logo { content: url('/PM-LOGO-TEXT-light.png'); }

@@ -176,7 +176,7 @@ export default function DashboardGate() {
 
   if (key) return <DashboardInner dashKey={key} onLocked={() => setKey('')} />;
   return (
-    <div className="adm-x-panel" style={{ maxWidth: 640 }}>
+    <div className="adm-x-panel adm-guide">
       <div className="adm-x-panel-head">
         <b>Admin guide</b>
       </div>

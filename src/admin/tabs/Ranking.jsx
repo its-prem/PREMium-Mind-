@@ -68,6 +68,17 @@ export default function Ranking() {
     setDirty(true);
   };
 
+  // the arrows on a card: phones cannot drag
+  const move = (e, i, by) => {
+    e.stopPropagation();
+    const to = i + by;
+    if (to < 0 || to >= list.length) return;
+    const next = [...list];
+    [next[i], next[to]] = [next[to], next[i]];
+    setList(next);
+    setDirty(true);
+  };
+
   const save = async () => {
     setSaving(true);
     try {
@@ -85,8 +96,15 @@ export default function Ranking() {
 
   return (
     <>
-      <div className="adm-toolbar">
-        <span className="adm-muted grow">Top left shows first on the home page. Drag a card to a new place. Click a card to edit that product.</span>
+      <div className={`adm-toolbar adm-rank-bar${dirty ? ' is-dirty' : ''}`}>
+        <span className="adm-muted grow">
+          {dirty ? 'The order is changed but not saved yet.' : 'Top left shows first on the home page. Drag a card, or use its arrows. Click a card to edit that product.'}
+        </span>
+        {dirty && (
+          <button className="adm-btn ghost" onClick={reload} disabled={saving}>
+            Undo
+          </button>
+        )}
         <button className="adm-btn" onClick={save} disabled={!dirty || saving}>
           {saving ? 'Saving…' : 'Save order'}
         </button>
@@ -125,6 +143,14 @@ export default function Ranking() {
             <b className="adm-rank-title">{c.title}</b>
             <div className="adm-muted small">
               {c.category} · {money(c.price)}
+            </div>
+            <div className="adm-rank-move">
+              <button type="button" aria-label="Move earlier" title="Move earlier" disabled={i === 0} onClick={(e) => move(e, i, -1)}>
+                <Icon name="back" size={15} />
+              </button>
+              <button type="button" aria-label="Move later" title="Move later" disabled={i === list.length - 1} onClick={(e) => move(e, i, 1)}>
+                <Icon name="arrow" size={15} />
+              </button>
             </div>
           </li>
         ))}

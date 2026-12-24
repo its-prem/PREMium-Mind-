@@ -180,7 +180,7 @@ export default function AppDownload() {
         <section className="ad-card">
           <img
             className="ad-logo"
-            src="/small-logo.png"
+            src="/icons/icon-192.png"
             alt="PREMium Mind"
           />
           <h2>PREMium Mind App</h2>

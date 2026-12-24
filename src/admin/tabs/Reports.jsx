@@ -2,7 +2,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminGet, adminPost } from '../api';
-import { Empty, ErrorBox, Loading, fmtDate, useLoad, useUi } from '../ui';
+import Icon from '../Icon';
+import { Avatar, Empty, ErrorBox, Loading, Tabs, fmtDate, useLoad, useUi } from '../ui';
+import '../admin-pro.css';
 
 export default function Reports() {
   const { toast, confirm } = useUi();
@@ -22,13 +24,15 @@ export default function Reports() {
 
   return (
     <>
-      <div className="adm-toolbar">
-        <button className={`adm-btn ${status === 'pending' ? '' : 'ghost'}`} onClick={() => setStatus('pending')}>
-          Open
-        </button>
-        <button className={`adm-btn ${status === 'resolved' ? '' : 'ghost'}`} onClick={() => setStatus('resolved')}>
-          Solved
-        </button>
+      <div className="adm-x-tabrow">
+        <Tabs
+          value={status}
+          onChange={setStatus}
+          items={[
+            ['pending', 'Open', status === 'pending' && data ? data.reports.length : undefined],
+            ['resolved', 'Solved', status === 'resolved' && data ? data.reports.length : undefined],
+          ]}
+        />
       </div>
       {loading && !data ? (
         <Loading />
@@ -37,46 +41,50 @@ export default function Reports() {
       ) : data.reports.length === 0 ? (
         <Empty text={status === 'pending' ? 'All caught up – no open reports.' : 'No solved reports.'} />
       ) : (
-        <div className="adm-cards">
+        <div className="adm-rp-grid">
           {data.reports.map((r) => (
-            <div key={r.id} className="adm-card">
-              <span className="adm-chip warn">{r.course_title || `Product #${r.course_id}`}</span>
-              <p style={{ margin: '10px 0 4px' }}>
-                <b>{r.user_name || 'Unknown student'}</b>
-                <br />
-                <span className="adm-muted">
-                  {r.email}
-                  {r.user_phone ? ` · ${r.user_phone}` : ''}
-                </span>
-              </p>
-              <p style={{ background: 'var(--a-line-soft)', padding: 10, borderRadius: 10, whiteSpace: 'pre-wrap' }}>{r.message}</p>
-              <div className="adm-muted small">{fmtDate(r.created_at)}</div>
-              <div className="adm-actions">
-                {r.screenshot && (
-                  <a className="adm-btn ghost small" href={r.screenshot} target="_blank" rel="noreferrer">
-                    Screenshot
-                  </a>
-                )}
-                <Link className="adm-btn ghost small" to={`/admin/students?search=${encodeURIComponent(r.email)}`}>
-                  Student
-                </Link>
+            <article key={r.id} className={`adm-card adm-rp${status === 'pending' ? '' : ' is-done'}`}>
+              <div className="adm-rp-top">
+                <Avatar name={r.user_name || r.email} />
+                <div className="adm-rp-who">
+                  <b>{r.user_name || 'Unknown student'}</b>
+                  <span>{r.email}</span>
+                  {r.user_phone && <span>{r.user_phone}</span>}
+                </div>
+                <time>{fmtDate(r.created_at)}</time>
+              </div>
+              <span className="adm-rp-course">
+                <Icon name="box" size={14} /> {r.course_title || `Product #${r.course_id}`}
+              </span>
+              <p className="adm-rp-msg">{r.message}</p>
+              <div className="adm-rp-foot">
                 {status === 'pending' ? (
                   <button className="adm-btn good small" onClick={() => act(r.id, 'resolve')}>
-                    Mark solved
+                    <Icon name="check" size={14} /> Mark solved
                   </button>
                 ) : (
                   <button className="adm-btn ghost small" onClick={() => act(r.id, 'reopen')}>
                     Reopen
                   </button>
                 )}
+                <Link className="adm-btn ghost small" to={`/admin/students?search=${encodeURIComponent(r.email)}`}>
+                  <Icon name="users" size={14} /> Student
+                </Link>
+                {r.screenshot && (
+                  <a className="adm-btn ghost small is-icon" href={r.screenshot} target="_blank" rel="noreferrer" title="Photo sent by the student" aria-label="Photo sent by the student">
+                    <Icon name="image" size={16} />
+                  </a>
+                )}
                 <button
-                  className="adm-btn danger small"
+                  className="adm-btn danger small is-icon"
+                  title="Delete"
+                  aria-label="Delete this report"
                   onClick={() => act(r.id, 'delete', { title: 'Delete this report?', text: 'It will be removed for good.', danger: true, confirmText: 'Delete' })}
                 >
-                  Delete
+                  <Icon name="trash" size={15} />
                 </button>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}

@@ -104,7 +104,7 @@ export default function Notices() {
           <h1>Notices</h1>
           <p>PREMium Mind and JUT</p>
         </div>
-        <img className="tl-logo" src="/small-logo.png" alt="PREMium Mind" />
+        <img className="tl-logo" src="/small-logo.png?v=2" alt="PREMium Mind" />
       </header>
 
       <main className="tl-wrap">

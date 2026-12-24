@@ -1,7 +1,7 @@
 /** D2D PYQ access: type a student's Gmail and every year of the D2D PYQ page opens for that account. */
 import React, { useState } from 'react';
 import { adminGet, adminPost } from '../api';
-import { Empty, ErrorBox, Loading, fmtDate, useLoad, useUi } from '../ui';
+import { Empty, ErrorBox, Loading, fmtDate, SectionHead, Avatar, useLoad, useUi } from '../ui';
 
 export default function D2dAccess() {
   const { toast, confirm } = useUi();
@@ -52,10 +52,7 @@ export default function D2dAccess() {
   return (
     <>
       <form className="adm-card" onSubmit={give}>
-        <div className="adm-section-head">
-          <h4>Give full access</h4>
-          <span className="adm-hint">Use the same Gmail the student logs in with. All years (2017–2026) open at once; everybody else gets 2026 only.</span>
-        </div>
+        <SectionHead icon="key" title="Give full access" hint="Use the same Gmail the student logs in with. All years (2017–2026) open at once; everybody else gets 2026 only." />
         <div className="adm-field">
           <label htmlFor="d2d_email">Student&apos;s Gmail</label>
           <input id="d2d_email" type="email" className="adm-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="student@gmail.com" autoComplete="off" required />
@@ -68,10 +65,7 @@ export default function D2dAccess() {
       </form>
 
       <div className="adm-card" style={{ marginTop: 16 }}>
-        <div className="adm-section-head">
-          <h4>Has full access</h4>
-          <span className="adm-hint">{rows.length} email(s). Students who bought a product with &ldquo;Gives D2D PYQ access&rdquo; ON have it automatically and are not listed here.</span>
-        </div>
+        <SectionHead icon="unlock" title="Has full access" hint={<>{rows.length} email(s). Students who bought a product with &ldquo;Gives D2D PYQ access&rdquo; ON have it automatically and are not listed here.</>} />
         {rows.length > 8 && (
           <input className="adm-input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search email" aria-label="Search email" />
         )}
@@ -79,8 +73,9 @@ export default function D2dAccess() {
           <Empty text={needle ? 'No email matches.' : 'No email added yet.'} />
         ) : (
           shown.map((r) => (
-            <div key={r.email} className="adm-flagrow">
-              <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+            <div key={r.email} className="adm-flagrow adm-prow">
+              <Avatar name={r.email} />
+              <div style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
                 <b>{r.email}</b>
                 <span className="adm-hint">
                   Added {fmtDate(r.granted_at)}

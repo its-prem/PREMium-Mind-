@@ -23,7 +23,7 @@ export default function Help() {
           <h1>Help &amp; FAQ</h1>
           <p>Answers to common questions</p>
         </div>
-        <img className="tl-logo" src="/small-logo.png" alt="" />
+        <img className="tl-logo" src="/small-logo.png?v=2" alt="" />
       </header>
 
       <main className="tl-wrap hp-wrap">

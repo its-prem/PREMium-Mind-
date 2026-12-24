@@ -6,7 +6,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import { adminPost } from '../api';
-import { useUi } from '../ui';
+import { SectionHead, useUi } from '../ui';
 import { BRANCHES, SEMESTERS, semesterName } from '../../data/syllabus';
 import { loadUploadedSyllabus } from '../../lib/syllabusStore';
 import { countTopics, findSameSubject, mergeBranches, parseSyllabusBulk } from '../../lib/syllabusParse';
@@ -176,10 +176,9 @@ export default function SyllabusBulk({ existing, onClose, onDone }) {
       </div>
 
       <div className="adm-card" style={{ marginBottom: 16 }}>
-        <div className="adm-section-head">
-          <h4>Prompt for ChatGPT / Claude</h4>
+        <SectionHead icon="chat" title="Prompt for ChatGPT / Claude">
           <button type="button" className="adm-btn small" onClick={copyPrompt}>Copy prompt</button>
-        </div>
+        </SectionHead>
         <span className="adm-hint">Copy this prompt, paste it in an AI chat with the syllabus of all your subjects under it, then paste the answer below.</span>
         <pre style={{ margin: '8px 0 0', maxHeight: 160, overflow: 'auto', whiteSpace: 'pre-wrap', fontSize: '0.78rem', background: 'var(--a-line-soft)', padding: 10, borderRadius: 10 }}>{AI_PROMPT}</pre>
       </div>
@@ -211,12 +210,7 @@ export default function SyllabusBulk({ existing, onClose, onDone }) {
 
       {rows && rows.length > 0 && (
         <div className="adm-card" style={{ marginTop: 16 }}>
-          <div className="adm-section-head">
-            <h4>{rows.length} subjects found</h4>
-            <span className="adm-hint">
-              {chosen.length} selected · {total} topics. Check the name and semester of each one.
-            </span>
-          </div>
+          <SectionHead icon="book" title={<>{rows.length} subjects found</>} hint={<>{chosen.length} selected · {total} topics. Check the name and semester of each one.</>} />
           {rows.map((r) => (
             <div key={r.key} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 10, padding: '10px 0', borderTop: '1px solid #ececef', opacity: r.on ? 1 : 0.5 }}>
               <input type="checkbox" checked={r.on} onChange={(e) => patch(r.key, { on: e.target.checked })} aria-label="Upload this subject" style={{ marginTop: 10 }} />
