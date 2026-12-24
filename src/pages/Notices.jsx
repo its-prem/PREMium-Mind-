@@ -1,5 +1,5 @@
 /** All JUT notices. PDFs and images open inside the app; forms and other sites open as normal links. */
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { noticeDate, noticeFileUrl, ownFileUrl, useJutNotices, useOlderNotices, useOwnNotices } from '../lib/jutNotices';
 import { goBackOrHome } from '../lib/goBack';
@@ -7,7 +7,7 @@ import NoticeAlerts from '../components/NoticeAlerts';
 import './Tools.css';
 import './Notices.css';
 
-const SyllabusViewer = lazy(() => import('./SyllabusViewer')); // the same full screen reader
+const PdfViewer = lazy(() => import('../tools/PdfViewer')); // the full screen viewer of the Free Tools
 const JUT_PAGE = 'https://jutranchi.ac.in/?page_id=1113';
 const KIND = {
   pdf: ['document-text-outline', 'PDF'],
@@ -24,6 +24,23 @@ const uploadedIn = (url) => {
   return m ? { month: new Date(Number(m[1]), Number(m[2]) - 1, 1).toLocaleDateString('en-IN', { month: 'short' }), year: m[1] } : null;
 };
 
+// the whole file, telling how much has come (a scan of 2 MB takes a while on a slow phone network)
+async function download(res, onPart) {
+  const size = Number(res.headers.get('content-length'));
+  if (!size || !res.body) return res.blob();
+  const reader = res.body.getReader();
+  const parts = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    onPart(Math.min(99, Math.round((got / size) * 100)));
+  }
+  return new Blob(parts, { type: res.headers.get('content-type') || 'application/pdf' });
+}
+
 export default function Notices() {
   const navigate = useNavigate();
   const { latest, archive, state } = useJutNotices();
@@ -33,7 +50,9 @@ export default function Notices() {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(null); // { name, file | drive | image }
   const [busy, setBusy] = useState('');
+  const [part, setPart] = useState(0); // how much of it has come, in percent
   const [error, setError] = useState('');
+  const close = useCallback(() => setOpen(null), []);
 
   useEffect(() => {
     document.title = 'JUT Notices | PREMium Mind';
@@ -61,12 +80,13 @@ export default function Notices() {
       window.open(n.url, '_blank', 'noopener,noreferrer');
       return;
     }
+    setPart(0);
     setBusy(n.key);
     setError('');
     try {
       const res = await fetch(n.own ? ownFileUrl(n.key) : noticeFileUrl(n.key, n.page), { mode: 'cors', credentials: 'omit' });
       if (!res.ok) throw new Error('failed');
-      setOpen({ name, file: await res.blob() });
+      setOpen({ id: n.key, name, file: await download(res, setPart) });
     } catch {
       if (n.drive) setOpen({ name, drive: n.drive });
       else setError('Could not open this PDF right now. Check your internet and try again.');
@@ -75,8 +95,8 @@ export default function Notices() {
   };
 
   return (
-    <div className="tl-page jn-page">
-      <header className="tl-top">
+    <div className="tl-page tl-home jn-page">
+      <header className="tl-top tl-dock">
         <button type="button" className="tl-back" aria-label="Back" onClick={() => goBackOrHome(navigate)}>
           <ion-icon name="arrow-back-outline"></ion-icon>
         </button>
@@ -84,7 +104,7 @@ export default function Notices() {
           <h1>Notices</h1>
           <p>PREMium Mind and JUT</p>
         </div>
-        <img className="jn-brand" src="/small-logo.png" alt="PREMium Mind" />
+        <img className="tl-logo" src="/small-logo.png" alt="PREMium Mind" />
       </header>
 
       <main className="tl-wrap">
@@ -148,7 +168,7 @@ export default function Notices() {
                     <span className="jn-foot">
                       <span className="jn-kind">
                         <ion-icon name={icon}></ion-icon>
-                        {busy === n.key ? 'Opening…' : kind}
+                        {busy === n.key ? `Opening${part ? ` ${part}%` : '…'}` : kind}
                         {n.own && ' | PREMium Mind'}
                       </span>
                       {isNew(n.date) && <span className="jn-new">New</span>}
@@ -180,7 +200,7 @@ export default function Notices() {
 
       {open && (
         <Suspense fallback={null}>
-          <SyllabusViewer name={open.name} file={open.file} driveId={open.drive} image={open.image} backLabel="Notices" onClose={() => setOpen(null)} />
+          <PdfViewer name={open.name} file={open.file} driveId={open.drive} image={open.image} placeId={open.id && `notice-${open.id}`} noSave onClose={close} />
         </Suspense>
       )}
     </div>

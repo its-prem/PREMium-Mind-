@@ -2173,3 +2173,4 @@ html[data-theme='dark'] .tl-seg button.is-on { background: #dc2626; }
 .tl-vw-row .tl-vw-page { box-shadow: none; pointer-events: none; }
 .tl-vw-save.is-keep span { display: inline; }
 .tl-vw-save.is-keep ion-icon { font-size: 20px; }
+.tl-vw-drive { position: absolute; inset: 64px 0 0; width: 100%; height: calc(100% - 64px); border: 0; background: #1b1b20; }

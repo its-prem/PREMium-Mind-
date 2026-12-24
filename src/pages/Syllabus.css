@@ -982,3 +982,65 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+/* ---------- The look of My Store and the Free Tools (black and red bar, warm page, slanted tabs) ---------- */
+.sy-page { --sy-dim: #52525b; }
+html[data-theme='dark'] .sy-page { --sy-dim: #a9adb8; }
+:root:root .sy-page .tl-dock > div { min-width: 0; }
+:root:root .sy-page .tl-dock h1 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 1.02rem; font-weight: 800; line-height: 1.2; white-space: normal; }
+
+/* PREMium Mind | JUT Official */
+:root:root .sy-page .jf-tabs { gap: 0; padding: 0; overflow: hidden; border-radius: 14px; background: none; }
+:root:root .sy-page .jf-tabs button { min-height: 46px; border-radius: 0; background: var(--u-card); color: var(--u-ink); font-size: 0.92rem; box-shadow: none; }
+:root:root .sy-page .jf-tabs button:first-child { clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+:root:root .sy-page .jf-tabs button:last-child { margin-left: -14px; clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%); }
+:root:root .sy-page .jf-tabs button.is-on { background: linear-gradient(180deg, #ef4444, #b91c1c); color: #ffffff; }
+
+/* branches, search, filter */
+.sy-page .sy-chips { gap: 8px; margin: 0 -16px 2px; padding: 0 16px 6px; }
+:root:root .sy-page .sy-chip { min-height: 38px; padding: 0 14px; border: 1px solid var(--u-line); border-radius: 12px; background: var(--u-card); color: var(--u-ink); font-size: 0.82rem; font-weight: 700; }
+:root:root .sy-page .sy-chip.on { border-color: #dc2626; background: #dc2626; color: #ffffff; }
+.sy-page .sy-hint, .sy-page .sy-year h3 { color: var(--sy-dim); }
+.sy-page .sy-year h3 { font-size: 0.8rem; letter-spacing: 0; text-transform: none; }
+:root:root .sy-page .sy-find { min-height: 48px; box-sizing: border-box; border: 1px solid var(--u-line); background: var(--u-card); color: var(--u-ink); }
+:root:root .sy-page .sy-find:focus-within { outline: 2px solid #dc2626; }
+.sy-page .sy-find input { font-size: 16px; }
+.sy-page .sy-find input::placeholder { color: var(--sy-dim); }
+:root:root .sy-page .sy-seg { border-radius: 13px; background: var(--u-card); }
+:root:root .sy-page .sy-seg button { min-height: 38px; padding: 0 13px; border-radius: 10px; color: var(--u-ink); font-size: 0.8rem; font-weight: 700; }
+:root:root .sy-page .sy-seg button.on { background: #dc2626; color: #ffffff; }
+.sy-page .sy-openall { min-height: 38px; color: var(--u-red); font-size: 0.82rem; }
+
+/* semesters */
+.sy-page .sy-block { min-height: 134px; border-radius: 18px; box-shadow: 0 10px 22px rgba(60, 10, 16, 0.16); }
+.sy-page .sy-block:not(.is-empty)::after { content: ''; position: absolute; right: 0; bottom: 0; width: 74px; height: 46px; background: rgba(0, 0, 0, 0.26); clip-path: polygon(24px 0, 100% 0, 100% 100%, 0 100%); }
+.sy-page :is(.sy-block-foot, .sy-block-count, .sy-block-label) { position: relative; z-index: 1; }
+:root:root .sy-page .sy-block.is-empty { border: 1.5px dashed var(--u-line); background: var(--u-card); color: var(--sy-dim); box-shadow: none; }
+:root:root:not([data-theme='dark']) .sy-page .sy-block.is-empty { border-color: #e3b9bd; }
+
+/* subjects */
+.sy-page .sy-sub-main small, .sy-page .sy-sub-prog em { color: var(--sy-dim); }
+:root:root .sy-page .sy-sub { border-radius: 16px; }
+
+/* one subject: how far the student is, and a slanted key for every unit that fills up as it is learnt */
+:root:root .sy-page .sy-top { flex-wrap: wrap; gap: 12px 14px; border: 0; background: linear-gradient(180deg, #26262d, #0b0b0f 80%); box-shadow: 0 10px 24px rgba(9, 9, 11, 0.22); }
+:root:root .sy-page .sy-top h2 { color: #ffffff; font-size: 1.08rem; }
+.sy-page .sy-top p { margin: 3px 0 0; color: #c3c6cf; font-size: 0.8rem; }
+:root:root .sy-page .sy-ring { width: 66px; height: 66px; background: conic-gradient(#ef4444 calc(var(--p) * 1%), #3f3f46 0); }
+:root:root .sy-page .sy-ring b { width: 52px; height: 52px; background: #141418; color: #ffffff; }
+.sy-jump { display: flex; flex-basis: 100%; gap: 3px; margin: 0 -2px; padding: 2px; overflow-x: auto; scrollbar-width: none; }
+.sy-jump button { flex: 1 0 40px; min-height: 40px; padding: 0; border: 0; background: linear-gradient(90deg, #dc2626 calc(var(--part) * 100%), #3a3a42 0); color: #ffffff; font-family: inherit; font-size: 0.88rem; font-weight: 800; cursor: pointer; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+.sy-jump button.is-done { background: #16a34a; }
+.sy-jump button:focus-visible { outline: 0; background: #ffffff; color: #b91c1c; }
+:root:root .sy-page .sy-next { min-height: 60px; border: 0; background: linear-gradient(180deg, #ef4444, #b91c1c); color: #ffffff; box-shadow: 0 8px 18px rgba(185, 28, 28, 0.28); }
+:root:root .sy-page .sy-next b { color: #ffffff; }
+.sy-page .sy-next small { font-size: 0.76rem; letter-spacing: 0; text-transform: none; opacity: 0.92; }
+.sy-page .sy-unit { scroll-margin-top: 84px; }
+:root:root .sy-page .sy-unit-no { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+:root:root .sy-page .sy-unit.is-done .sy-unit-no { background: #16a34a; }
+.sy-page .sy-unit-name em { color: var(--sy-dim); font-size: 0.74rem; letter-spacing: 0; text-transform: none; }
+.sy-page .sy-topic { min-height: 44px; align-items: center; }
+.sy-page .sy-topic-text { font-size: 0.88rem; }
+.sy-page .sy-check { width: 22px; height: 22px; margin-top: 0; border-radius: 7px; font-size: 15px; }
+.sy-page .sy-topic.is-on .sy-topic-text, .sy-page .sy-markall { color: var(--sy-dim); }
+.sy-page .sy-markall { min-height: 40px; font-size: 0.82rem; }

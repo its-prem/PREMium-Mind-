@@ -71,7 +71,6 @@ function SubjectView({ subject }) {
   const doneCount = topicsAll.filter((t) => done.includes(t.id)).length;
   const percent = total ? Math.round((doneCount / total) * 100) : 0;
   const allOpen = open.length === subject.units.length;
-  const semester = subject.semester.replace(/\s*\(.*\)/, '');
   const next = topicsAll.find((t) => !done.includes(t.id)); // first topic not ticked yet
 
   const needle = find.trim().toLowerCase();
@@ -86,6 +85,13 @@ function SubjectView({ subject }) {
     setFilter('all');
     setOpen((cur) => (cur.includes(next.unit) ? cur : [...cur, next.unit]));
     setFlash(next.id);
+  };
+
+  const goUnit = (ui) => {
+    setFind('');
+    setFilter('all');
+    setOpen((cur) => (cur.includes(ui) ? cur : [...cur, ui]));
+    setTimeout(() => document.getElementById(`sy-u-${ui}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
   };
 
   useEffect(() => {
@@ -104,12 +110,19 @@ function SubjectView({ subject }) {
         <div className="sy-top-main">
           <h2>{subject.title}</h2>
           <p>
-            {semester} · {subject.units.length} units
+            {doneCount ? `${doneCount} of ${total} topics done` : `${subject.units.length} units, ${total} topics`}
           </p>
-          <div className="sy-stats">
-            <span className="ok"><b>{doneCount}</b> done</span>
-            <span><b>{total - doneCount}</b> remaining</span>
-          </div>
+        </div>
+        <div className="sy-jump" role="group" aria-label="Go to a unit">
+          {subject.units.map((u, ui) => {
+            const ids = topicsAll.filter((t) => t.unit === ui).map((t) => t.id);
+            const part = ids.length ? ids.filter((id) => done.includes(id)).length / ids.length : 0;
+            return (
+              <button type="button" key={u.title} className={part === 1 ? 'is-done' : ''} style={{ '--part': part }} aria-label={`Unit ${ui + 1}: ${u.title}`} onClick={() => goUnit(ui)}>
+                {ui + 1}
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -162,7 +175,7 @@ function SubjectView({ subject }) {
           const unitDone = unitTopics.filter((t) => done.includes(t.id)).length;
           const complete = unitTopics.length > 0 && unitDone === unitTopics.length;
           return (
-            <article className={`sy-unit ${isOpen ? 'is-open' : ''} ${complete ? 'is-done' : ''}`} key={u.title}>
+            <article className={`sy-unit ${isOpen ? 'is-open' : ''} ${complete ? 'is-done' : ''}`} key={u.title} id={`sy-u-${ui}`}>
               <button type="button" className="sy-unit-main" aria-expanded={isOpen} onClick={() => !narrowed && toggleOpen(ui)}>
                 <span className="sy-unit-no">{complete ? <ion-icon name="checkmark-outline"></ion-icon> : ui + 1}</span>
                 <span className="sy-unit-name">
@@ -227,7 +240,7 @@ function SubjectCard({ subject, tint, onOpen, note }) {
       <span className="sy-sub-main">
         <b>{subject.title}</b>
         <small>
-          {note ? `${note} · ` : ''}{subject.units.length} units · {topics.length} topics{note || subject.branches === 'all' ? '' : ' · Selected branches'}
+          {note ? `${note} · ` : ''}{subject.units.length} units · {topics.length} topics
         </small>
         {done > 0 && (
           <span className="sy-sub-prog">
@@ -367,8 +380,8 @@ export default function Syllabus() {
   );
 
   return (
-    <div className="tl-page sy-page">
-      <header className="tl-top">
+    <div className="tl-page tl-home sy-page">
+      <header className="tl-top tl-dock">
         <button type="button" className="tl-back" aria-label="Back" onClick={() => goBack(navigate, subject ? `/syllabus/sem/${subject.sem}${bq}` : isSemPage ? `/syllabus${bq}` : "/")}>
           <ion-icon name="arrow-back-outline"></ion-icon>
         </button>

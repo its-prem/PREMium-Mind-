@@ -115,10 +115,11 @@ function Page({ doc, pic, deck, n, size, cssW, root }) {
  * Also shows a photo (as one page) and a presentation (.pptx). placeId: opens the file on the page where it was left last time.
  * onShare: shows a Share button; onDownload: used instead of the plain download.
  * onKeep: a Save button in place of Download, for a file that is not kept yet.
+ * noSave: no Download button. driveId: a Google Drive file, shown in Drive's own preview; image: the address of a photo (no file then).
  * Props: file (Blob/File), name (with or without .pdf), onRename(newBase) optional, onClose,
  * startPage (which page to show first, default 1).
  */
-export default function PdfViewer({ file, name, onRename, onClose, startPage = 1, suffix = '', placeId, onShare, onDownload, onKeep }) {
+export default function PdfViewer({ file, name, onRename, onClose, startPage = 1, suffix = '', placeId, onShare, onDownload, onKeep, noSave, driveId, image }) {
   const scroller = useRef(null);
   const [doc, setDoc] = useState(null);
   const [sizes, setSizes] = useState([]); // [{ w, h }] in PDF points
@@ -176,12 +177,13 @@ export default function PdfViewer({ file, name, onRename, onClose, startPage = 1
   }, [onClose]);
 
   useEffect(() => {
+    if (!file && !image) return undefined;
     let dead = false;
     let url = '';
     let shown = null;
     (async () => {
       try {
-        if (isSlides(file)) {
+        if (file && isSlides(file)) {
           const d = await openSlides(file);
           if (dead) {
             d.close();
@@ -192,8 +194,8 @@ export default function PdfViewer({ file, name, onRename, onClose, startPage = 1
           setDeck(d);
           return;
         }
-        if (/^image\//.test(file.type)) {
-          url = URL.createObjectURL(file);
+        if (image || file.type.startsWith('image/')) {
+          url = image || URL.createObjectURL(file);
           const img = new Image();
           img.src = url;
           await img.decode();
@@ -221,9 +223,9 @@ export default function PdfViewer({ file, name, onRename, onClose, startPage = 1
     return () => {
       dead = true;
       shown?.close();
-      if (url) URL.revokeObjectURL(url);
+      if (url && !image) URL.revokeObjectURL(url);
     };
-  }, [file]);
+  }, [file, image]);
 
   // Zoom: pinch with two fingers, double-tap, or Ctrl + mouse wheel. The point under the fingers stays where it is.
   const anchor = useRef(null);
@@ -445,7 +447,7 @@ export default function PdfViewer({ file, name, onRename, onClose, startPage = 1
           ) : (
             <b>{label}</b>
           )}
-          <small role="status">{note || (total ? `${pic ? 'Photo' : `${total} ${word}${total === 1 ? '' : 's'}`}, ${formatBytes(file.size)}` : 'Opening...')}</small>
+          <small role="status">{note || (total ? `${pic ? 'Photo' : `${total} ${word}${total === 1 ? '' : 's'}`}${file ? `, ${formatBytes(file.size)}` : ''}` : driveId ? 'PDF' : 'Opening...')}</small>
         </div>
         {onShare && (
           <button type="button" className="tl-vw-share" aria-label="Share" onClick={onShare}>
@@ -458,7 +460,7 @@ export default function PdfViewer({ file, name, onRename, onClose, startPage = 1
             <span>Save</span>
           </button>
         )}
-        {!onKeep && <button
+        {!onKeep && !noSave && <button
           type="button"
           className="tl-vw-save"
           aria-label="Download"
@@ -484,7 +486,8 @@ export default function PdfViewer({ file, name, onRename, onClose, startPage = 1
             {/password/i.test(error) ? 'This PDF is locked with a password.' : 'This file could not be opened.'}
           </p>
         )}
-        {!error && !total && <p className="tl-vw-msg"><i className="tl-vw-spin" />Opening...</p>}
+        {driveId && <iframe className="tl-vw-drive" src={`https://drive.google.com/file/d/${driveId}/preview`} title={name} sandbox="allow-scripts allow-same-origin allow-forms" />}
+        {!error && !total && !driveId && <p className="tl-vw-msg"><i className="tl-vw-spin" />Opening...</p>}
         {(doc || pic || deck) &&
           sizes.map((s, i) => (
             <Page key={i} doc={doc} pic={pic} deck={deck} n={i + 1} size={s} cssW={Math.round(fitW(s) * zoom)} root={scroller.current} />

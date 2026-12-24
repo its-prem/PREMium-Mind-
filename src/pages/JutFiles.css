@@ -190,3 +190,12 @@ html[data-theme='dark'] .jf-folder {
   background: #17171c;
   color: #e5e7eb;
 }
+
+/* in the look of My Store: bigger to tap, readable greys */
+.jf .jf-path { gap: 0; }
+.jf .jf-path button { min-height: 36px; padding: 4px; color: var(--u-ink); font-size: 0.86rem; opacity: 0.7; }
+.jf .jf-path button:disabled { color: var(--u-ink); font-weight: 800; opacity: 1; }
+.jf .jf-name b { color: var(--u-ink); font-size: 0.92rem; }
+.jf .jf-name small { color: var(--sy-dim, #52525b); font-size: 0.76rem; }
+:root:root .jf .jf-icon { width: 46px; height: 52px; border-radius: 12px; background: linear-gradient(180deg, #ef4444, #b91c1c); color: #ffffff; }
+.jf .jf-go { color: var(--sy-dim, #52525b); }

@@ -1,10 +1,10 @@
-/** JUT's official files of one semester, folder by folder, as on JUT's Drive. PDFs open in our own reader. */
-import React, { Suspense, lazy, useState } from 'react';
+/** JUT's official files of one semester, folder by folder, as on JUT's Drive. PDFs open in the full screen viewer of the Free Tools. */
+import React, { Suspense, lazy, useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { jutFileUrl, useJutSyllabus } from '../lib/jutSyllabus';
 import './JutFiles.css';
 
-const SyllabusViewer = lazy(() => import('./SyllabusViewer'));
+const PdfViewer = lazy(() => import('../tools/PdfViewer'));
 
 const TONES = ['#dc2626', '#2563eb', '#d97706', '#059669', '#7c3aed', '#0891b2'];
 
@@ -24,6 +24,7 @@ export default function JutFiles({ sem, folder }) {
   const jut = useJutSyllabus();
   const [open, setOpen] = useState(null); // { name, file | drive }
   const [busy, setBusy] = useState('');
+  const close = useCallback(() => setOpen(null), []);
 
   const root = jut.tree(sem);
   const path = (folder && pathTo(root, folder)) || [];
@@ -38,7 +39,7 @@ export default function JutFiles({ sem, folder }) {
     try {
       const res = await fetch(jutFileUrl(f.id), { mode: 'cors', credentials: 'omit' });
       if (!res.ok) throw new Error('failed');
-      setOpen({ file: await res.blob(), name: f.name });
+      setOpen({ id: f.id, file: await res.blob(), name: f.name });
     } catch {
       setOpen({ drive: f.id, name: f.name }); // too big for our server: Drive's own preview
     }
@@ -95,7 +96,7 @@ export default function JutFiles({ sem, folder }) {
 
       {open && (
         <Suspense fallback={null}>
-          <SyllabusViewer name={open.name} file={open.file} driveId={open.drive} onClose={() => setOpen(null)} />
+          <PdfViewer name={open.name} file={open.file} driveId={open.drive} placeId={open.id && `jut-${open.id}`} noSave onClose={close} />
         </Suspense>
       )}
     </section>
