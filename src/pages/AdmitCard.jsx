@@ -125,8 +125,8 @@ export default function AdmitCard() {
   }, [card]);
 
   return (
-    <div className="tl-page">
-      <header className="tl-top">
+    <div className="tl-page tl-home">
+      <header className="tl-top tl-dock">
         <button type="button" className="tl-back" aria-label="Back" onClick={() => goBack(navigate, '/')}>
           <ion-icon name="arrow-back-outline"></ion-icon>
         </button>

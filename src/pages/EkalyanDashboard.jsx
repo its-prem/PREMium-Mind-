@@ -4,7 +4,9 @@
  * as soon as it is sent, and the details are gone when the student leaves the page.
  */
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { SITE_API } from '../lib/api';
+import { goBackOrHome } from '../lib/goBack';
 import EkalyanNotices from '../components/EkalyanNotices';
 import './Tools.css';
 import './AdmitCard.css';
@@ -55,6 +57,7 @@ const govLink = (url) => {
 };
 
 export default function EkalyanDashboard() {
+  const navigate = useNavigate();
   const [enabled, setEnabled] = useState(null); // null while asking the server
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
@@ -95,7 +98,17 @@ export default function EkalyanDashboard() {
   };
 
   return (
-    <div className="tl-page">
+    <div className="tl-page tl-home">
+      <header className="tl-top tl-dock">
+        <button type="button" className="tl-back" aria-label="Back" onClick={() => goBackOrHome(navigate)}>
+          <ion-icon name="arrow-back-outline"></ion-icon>
+        </button>
+        <div>
+          <h1>eKalyan</h1>
+          <p>My scholarship application</p>
+        </div>
+        <img className="tl-logo" src="/small-logo.png" alt="" />
+      </header>
       <main className="tl-wrap">
         <section className="ac-hero">
           <h2>My eKalyan application</h2>

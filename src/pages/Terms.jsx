@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Navbar from '../components/Navbar';
+import DockBar from '../components/DockBar';
 import Sidebar from '../components/Sidebar';
 import {
   clearStoredSession,
@@ -81,11 +81,7 @@ export default function Terms() {
 
   return (
     <div className="tc-page">
-      <Navbar
-        activeNav=""
-        onOpenSidebar={() => setSidebarOpen(true)}
-        onNavigate={navigate}
-      />
+      <DockBar title="Terms &amp; Conditions" sub="Privacy and policy" onOpenSidebar={() => setSidebarOpen(true)} />
 
       <Sidebar
         isOpen={sidebarOpen}
@@ -95,18 +91,6 @@ export default function Terms() {
         onNavigate={navigate}
         onSelectCategory={() => navigate('/')}
       />
-
-      {/* ================= HERO ================= */}
-      <header className="tc-hero">
-        <div className="tc-hero-inner">
-          <span className="tc-hero-badge">
-            <ion-icon name="shield-checkmark-outline"></ion-icon> Privacy &amp;
-            Policy
-          </span>
-          <h1>Terms &amp; Conditions</h1>
-          <p>Professional standards &amp; user agreements</p>
-        </div>
-      </header>
 
       {/* ================= CONTENT ================= */}
       <main className="tc-card">

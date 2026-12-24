@@ -48,3 +48,6 @@ html[data-theme="dark"] .nf-btn-main { color: #ffffff; }
 }
 .nf-links ion-icon { font-size: 22px; color: var(--crimson-600); }
 .nf-btn:hover, .nf-links a:hover { border-color: var(--crimson-600); }
+
+/* by day the same warm ground as the other pages */
+html:not([data-theme='dark']) .nf-page { background: radial-gradient(120% 420px at 50% 0, rgba(220, 38, 38, 0.24), transparent 100%), linear-gradient(180deg, #f1e4e6, #ebe6ea); }

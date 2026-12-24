@@ -10,6 +10,7 @@ import {
 } from './lib/session';
 import './styles/theme.css';
 import './App.css';
+import './styles/home-look.css';
 import Navbar from './components/Navbar';
 // The side menu and the footer are not needed for the first paint: they load right after it.
 const Sidebar = lazy(() => import('./components/Sidebar'));

@@ -114,14 +114,14 @@ export default function MockTests() {
   /* ---------- Picker ---------- */
   if (!test) {
     return (
-      <div className="tl-page">
-        <header className="tl-top">
+      <div className="tl-page tl-home">
+        <header className="tl-top tl-dock">
           <button type="button" className="tl-back" aria-label="Back to store" onClick={back}>
             <ion-icon name="arrow-back-outline"></ion-icon>
           </button>
           <div>
             <h1>Mock Test Series</h1>
-            <p>Timed practice tests, instant result</p>
+            <p>Practice with a timer</p>
           </div>
           <img className="tl-logo" src="/small-logo.png" alt="" />
         </header>
@@ -166,8 +166,8 @@ export default function MockTests() {
   if (done) {
     const pct = Math.round((score / total) * 100);
     return (
-      <div className="tl-page">
-        <header className="tl-top">
+      <div className="tl-page tl-home">
+        <header className="tl-top tl-dock">
           <button type="button" className="tl-back" aria-label="Back to tests" onClick={back}>
             <ion-icon name="arrow-back-outline"></ion-icon>
           </button>
@@ -175,6 +175,7 @@ export default function MockTests() {
             <h1>{test.title}</h1>
             <p>Result</p>
           </div>
+          <img className="tl-logo" src="/small-logo.png" alt="" />
         </header>
         <main className="tl-wrap">
           <div className="tl-panel">
@@ -225,8 +226,8 @@ export default function MockTests() {
   /* ---------- Running ---------- */
   const q = test.questions[index];
   return (
-    <div className="tl-page">
-      <header className="tl-top">
+    <div className="tl-page tl-home">
+      <header className="tl-top tl-dock mt-dock">
         <button type="button" className="tl-back" aria-label="Quit test" onClick={back}>
           <ion-icon name="close-outline"></ion-icon>
         </button>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Navbar from '../components/Navbar';
+import DockBar from '../components/DockBar';
 import Sidebar from '../components/Sidebar';
 import { ResumeScaled, SAMPLE_RESUME } from '../components/ResumeDocument';
 import { getProduct } from '../data/storeData';
@@ -350,11 +350,7 @@ export default function Lecture() {
 
   return (
     <div className="lc-page">
-      <Navbar
-        activeNav="courses"
-        onOpenSidebar={() => setSidebarOpen(true)}
-        onNavigate={navigate}
-      />
+      <DockBar title="My Learning Library" sub="Your courses and notes" onOpenSidebar={() => setSidebarOpen(true)} />
 
       <Sidebar
         isOpen={sidebarOpen}
@@ -365,25 +361,11 @@ export default function Lecture() {
         onSelectCategory={() => navigate('/')}
       />
 
-      {/* ================= HEADER ================= */}
-      <header className="lc-hero">
-        <div className="lc-hero-inner">
-          <span className="lc-hero-badge">
-            <span className="lc-live-dot" /> Student learning portal
-          </span>
-          <h1>My Learning Library</h1>
-          <p>
-            Your enrolled premium courses, notes, and study materials ready
-            whenever you are.
-          </p>
-        </div>
-      </header>
-
       {/* ================= SUMMARY BAR ================= */}
       <div className="lc-toolbar">
         <div className="lc-toolbar-inner">
           <div className="lc-toolbar-left">
-            <span>Enrolled Materials</span>
+            <span>My Materials</span>
             <span className="lc-count-pill">{countText}</span>
           </div>
           <Link to="/#our-store" className="lc-store-link">
@@ -420,7 +402,7 @@ export default function Lecture() {
             <p>Log in first to see your purchased courses.</p>
             <div className="lc-empty-actions">
               <Link to="/login" className="lc-btn-primary">
-                <ion-icon name="log-in-outline"></ion-icon> Login / Sign Up
+                <ion-icon name="pm-login"></ion-icon> Login / Sign Up
               </Link>
               <Link to="/" className="lc-btn-ghost">
                 Home

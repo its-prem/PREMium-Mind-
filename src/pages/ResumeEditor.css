@@ -746,3 +746,27 @@
 .re-preview:has(.re-tools-item) {
   padding-bottom: 44vh;
 }
+
+/* ---------- the black and red bar of the Free Tools ---------- */
+:root:root .re-bar { align-items: stretch; gap: 8px; min-height: 64px; padding: 0 12px 0 0; border: 0; background: linear-gradient(180deg, #26262d, #0b0b0f 70%); box-shadow: 0 10px 24px rgba(9, 9, 11, 0.28); backdrop-filter: none; }
+:root:root .re-bar::after { content: ''; position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: linear-gradient(90deg, #ff7a6b, #ef4444 50%, #ff7a6b); pointer-events: none; }
+:root:root .re-bar .re-icon { display: flex; flex: none; align-items: center; justify-content: flex-start; width: 78px; height: auto; padding: 0 0 0 18px; border: 0; border-radius: 0; background: linear-gradient(180deg, #dc2626, #7f1212); color: #ffffff; font-size: 27px; box-shadow: none; transform: none; clip-path: polygon(0 0, 100% 0, calc(100% - 24px) 100%, 0 100%); }
+.re-bar .re-icon ion-icon { --ionicon-stroke-width: 48px; }
+:root:root .re-bar .re-icon:focus-visible { outline: 0; background: #ffffff; color: #b91c1c; }
+.re-bar .re-bar-title { align-self: center; }
+:root:root .re-bar .re-bar-title strong { color: #ffffff; }
+:root:root .re-bar .re-bar-title small { color: #c3c6cf; font-size: 0.76rem; }
+.re-bar .re-saved { align-self: center; color: #6ee7b7; }
+:root:root .re-bar .re-dl { align-self: center; min-height: 44px; background: linear-gradient(180deg, #ef4444, #b91c1c); box-shadow: none; }
+:root:root .re-bar .re-dl .re-dl-price { color: #b91c1c; }
+/* by day the same warm ground as the other pages */
+html:not([data-theme='dark']) :is(.re-root, .re-locked) { background: radial-gradient(120% 420px at 50% 0, rgba(220, 38, 38, 0.24), transparent 100%), linear-gradient(180deg, #f1e4e6, #ebe6ea); }
+@media print { :root:root .re-root { background: #ffffff; } }
+@media (max-width: 480px) {
+  :root:root .re-bar { gap: 4px; padding-right: 8px; }
+  :root:root .re-bar .re-icon { width: 64px; padding-left: 13px; font-size: 25px; }
+  .re-bar .re-bar-title strong { font-size: 0.84rem; }
+  :root:root .re-bar .re-dl { gap: 6px; padding: 9px 9px; }
+  .re-bar .re-dl ion-icon { display: none; }
+  .re-bar .re-dl em { font-size: 0.8rem; }
+}

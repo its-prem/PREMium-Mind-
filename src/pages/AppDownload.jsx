@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import Navbar from '../components/Navbar';
+import DockBar from '../components/DockBar';
 import Sidebar from '../components/Sidebar';
 import {
   clearStoredSession,
@@ -165,11 +165,7 @@ export default function AppDownload() {
 
   return (
     <div className="ad-page">
-      <Navbar
-        activeNav="app"
-        onOpenSidebar={() => setSidebarOpen(true)}
-        onNavigate={navigate}
-      />
+      <DockBar title="App Version" sub="Get or update the Android app" onOpenSidebar={() => setSidebarOpen(true)} />
 
       <Sidebar
         isOpen={sidebarOpen}
@@ -179,16 +175,6 @@ export default function AppDownload() {
         onNavigate={navigate}
         onSelectCategory={() => navigate('/')}
       />
-
-      <header className="ad-hero">
-        <div className="ad-hero-inner">
-          <span className="ad-badge">
-            <ion-icon name="phone-portrait-outline"></ion-icon> Android App
-          </span>
-          <h1>App Version</h1>
-          <p>Download or update the latest PREMium Mind Android app.</p>
-        </div>
-      </header>
 
       <main className="ad-wrap">
         <section className="ad-card">

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Navbar from '../components/Navbar';
+import DockBar from '../components/DockBar';
 import Sidebar from '../components/Sidebar';
 import CatAvatar from '../components/CatAvatar';
 import { clearAvatar, photoFromFile, saveAvatar, useAvatar } from '../lib/avatar';
@@ -119,18 +119,8 @@ export default function Profile() {
 
   return (
     <div className="ad-page">
-      <Navbar activeNav="profile" onOpenSidebar={() => setSidebarOpen(true)} onNavigate={navigate} />
+      <DockBar title="My Profile" sub="Name, phone and photo" onOpenSidebar={() => setSidebarOpen(true)} />
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} user={user} onLogout={handleLogout} onNavigate={navigate} onSelectCategory={() => navigate('/')} />
-
-      <header className="ad-hero">
-        <div className="ad-hero-inner">
-          <span className="ad-badge">
-            <ion-icon name="person-circle-outline"></ion-icon> Account
-          </span>
-          <h1>My Profile</h1>
-          <p>Keep your name and phone number up to date.</p>
-        </div>
-      </header>
 
       <main className="ad-wrap">
         <form className="ad-card pf-card" onSubmit={save} noValidate>

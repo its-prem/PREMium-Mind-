@@ -66,7 +66,7 @@
 .vc-resico.is-book { background: #eff6ff; color: #1d4ed8; }
 .vc-resgo { flex: none; margin-left: auto; font-size: 18px; color: #71717a; }
 
-.vc-tabs { position: sticky; top: 65px; z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 16px; padding: 8px 0; background: #f4f4f5; }
+.vc-tabs { position: sticky; top: 65px; z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 16px; padding: 8px 0; }
 .vc-tab { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 10px 6px; border: 1.5px solid #e4e4e7; border-radius: 14px; background: #ffffff; color: #3f3f46; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .vc-tab ion-icon { flex: none; font-size: 18px; }
 .vc-tab b { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #f4f4f5; color: #52525b; font-size: 11px; text-align: center; }

@@ -114,7 +114,7 @@ html[data-theme='dark'] {
 /* ---------- small repairs ---------- */
 :root:root :is(.lc-hero, .tc-hero, .ad-hero, .lg-banner) h1 { color: #ffffff; } /* on the dark band */
 :root:root .ac-hero + .ac-open { margin-top: 12px; }
-:root:root :is(.lc-empty, .lg-mobile-logo) h2 { color: var(--u-ink); }
+:root:root :is(.lc-empty) h2 { color: var(--u-ink); }
 :root:root .hp-item, :root:root .hp-item summary { background: var(--u-card); color: var(--u-ink); }
 html[data-theme='dark'] :is(.hp-more, .hp-item p) { color: #a79da0; }
 html[data-theme='dark'] { --text: #a79da0; --text-h: #f6f1f2; --bg: #0e0a0b; --border: #2c2326; }

@@ -57,7 +57,7 @@ export default function ErrorScreen({ code = 500, retry = false, login = false, 
           </a>
           {login && (
             <a href="/login" className="nf-btn">
-              <ion-icon name="log-in-outline"></ion-icon> Log in
+              <ion-icon name="pm-login"></ion-icon> Log in
             </a>
           )}
           <button type="button" className="nf-btn" onClick={report} disabled={sent}>

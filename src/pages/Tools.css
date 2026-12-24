@@ -2174,3 +2174,10 @@ html[data-theme='dark'] .tl-seg button.is-on { background: #dc2626; }
 .tl-vw-save.is-keep span { display: inline; }
 .tl-vw-save.is-keep ion-icon { font-size: 20px; }
 .tl-vw-drive { position: absolute; inset: 64px 0 0; width: 100%; height: calc(100% - 64px); border: 0; background: #1b1b20; }
+
+/* a mock test that is running: the time stands on the red end of the bar */
+:root:root .tl-page .mt-dock > div { min-width: 0; }
+:root:root .tl-page .mt-dock h1 { display: -webkit-box; overflow: hidden; font-size: 0.86rem; line-height: 1.2; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+:root:root .tl-page .mt-dock .mt-navbtn { flex: none; margin-right: 14px; padding-inline: 8px; border: 0; background: rgba(255, 255, 255, 0.14); color: #ffffff; }
+:root:root .tl-page .mt-dock .mt-timer { flex: none; min-width: 50px; margin-right: -8px; padding: 0; border: 0; background: none; color: #ffffff; font-size: 0.95rem; text-align: center; }
+:root:root .tl-page .mt-dock .mt-timer.is-low { color: #fde047; }

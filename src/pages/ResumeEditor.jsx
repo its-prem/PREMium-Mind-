@@ -408,7 +408,7 @@ export default function ResumeEditor() {
       {/* ================= TOP BAR ================= */}
       <header className="re-bar re-ui">
         <button type="button" className="re-btn re-icon" onClick={() => goBack(navigate, '/lecture')} aria-label="Back">
-          <ion-icon name="chevron-back-outline"></ion-icon>
+          <ion-icon name="arrow-back-outline"></ion-icon>
         </button>
         <div className="re-bar-title">
           <strong>Resume Editor</strong>

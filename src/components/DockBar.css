@@ -1,0 +1,25 @@
+/* DockBar.jsx: only the box around the bar, so the bar sticks to the top of the whole page */
+.dk-box { display: contents; }
+:root:root .dk-box .tl-dock > div { flex: 1; min-width: 0; text-align: left; }
+:root:root .dk-box .tl-dock h1 { margin: 0; font-family: 'Sora', 'Plus Jakarta Sans', sans-serif; font-weight: 800; }
+/* the menu button stands on the red end on the right */
+.dk-menu { display: flex; flex: none; flex-direction: column; align-items: flex-end; justify-content: center; gap: 5px; width: 44px; height: 48px; padding: 0 6px 0 0; border: 0; background: none; cursor: pointer; }
+.dk-menu i { width: 24px; height: 3px; border-radius: 3px; background: #ffffff; transition: width 0.2s ease; }
+.dk-menu i:nth-child(2) { width: 17px; }
+.dk-menu:hover i { width: 24px; }
+.dk-menu:focus-visible { outline: 2px solid #ffffff; outline-offset: -4px; border-radius: 10px; }
+
+/* the pages under it: the warm ground of the Free Tools by day, and their first card right below the bar */
+html:not([data-theme='dark']) :is(.lc-page, .ad-page, .tc-page) { background: radial-gradient(120% 420px at 50% 0, rgba(220, 38, 38, 0.24), transparent 100%), linear-gradient(180deg, #f1e4e6, #ebe6ea); }
+.lc-page .lc-toolbar { margin-top: 18px; }
+.ad-page .ad-wrap { margin-top: 18px; }
+.tc-page .tc-card { margin-top: 18px; }
+/* the words "My materials" with the red mark and the number under them, also when the box is narrow */
+.lc-page .lc-toolbar-left { position: relative; flex-wrap: wrap; min-width: 0; padding-left: 13px; gap: 6px 10px; }
+.lc-page .lc-toolbar-left::before { position: absolute; top: 2px; bottom: 2px; left: 0; height: auto; }
+.lc-page .lc-store-link { flex: none; }
+.lc-page .lc-toolbar-left > span:first-of-type { flex: 0 0 100%; font-size: 0.72rem; letter-spacing: 0.2px; text-align: left; white-space: nowrap; }
+/* the whole name of the page fits, also on a narrow phone */
+:root:root .tl-page.dk-box .tl-dock h1 { font-size: min(1.2rem, 4.5vw); white-space: nowrap; }
+/* the login icon (public/ionicons/svg/pm-login.svg): a white disc with a person */
+:root:root ion-icon[name='pm-login'] { flex: none; color: inherit; font-size: 1.45em; }

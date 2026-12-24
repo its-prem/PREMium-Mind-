@@ -851,3 +851,102 @@
   color: #25d366;
   font-size: 22px;
 }
+
+/* =========================================================
+   Black and red glass: two soft red lights behind, dark frosted cards in front (this part wins over the rules above)
+   ========================================================= */
+:root:root .pm-rbw-footer { --glass: rgba(255, 255, 255, 0.09); --glass-line: rgba(255, 255, 255, 0.14); background: #09090b; }
+:root:root .pm-rbw-beam { height: 3px; background: linear-gradient(90deg, #7f1212, #ef4444, #ff7a6b, #ef4444, #7f1212) 0 0 / 300% 100%; animation: rbw-line 9s linear infinite; }
+@keyframes rbw-line { to { background-position: -300% 0; } }
+
+/* two soft red lights that drift: plain gradients, only moved, so a phone draws them easily */
+:root:root .pm-rbw-bg > div { position: absolute; border-radius: 50%; filter: none; animation: rbw-drift 16s ease-in-out infinite alternate; }
+:root:root .pm-rbw-bg .pm-rbw-glow-1 { top: -140px; right: auto; bottom: auto; left: -140px; width: 520px; height: 520px; background: radial-gradient(circle, rgba(220, 38, 38, 0.38), transparent 68%); }
+:root:root .pm-rbw-bg .pm-rbw-glow-2 { top: auto; right: -160px; bottom: -160px; left: auto; width: 560px; height: 560px; background: radial-gradient(circle, rgba(220, 38, 38, 0.28), transparent 68%); animation-duration: 20s; animation-direction: alternate-reverse; }
+
+
+@keyframes rbw-drift { from { transform: translate3d(-30px, 20px, 0) scale(0.95); } to { transform: translate3d(70px, -30px, 0) scale(1.18); } }
+
+/* the glass itself */
+:root:root :is(.pm-rbw-contact-card, .pm-rbw-form-card, .pm-rbw-soc, .pm-rbw-badge) {
+  border: 1px solid var(--glass-line); background: linear-gradient(140deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.035) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 14px 34px rgba(0, 0, 0, 0.4);
+}
+.pm-rbw-contact-card, .pm-rbw-form-card { -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+
+.pm-rbw-main { gap: 56px; padding-top: 54px; padding-bottom: 50px; }
+:root:root .pm-rbw-badge { padding: 7px 14px; color: #ffffff; }
+:root:root .pm-rbw-desc { color: #c4c4cc; }
+.pm-rbw-contacts { gap: 12px; }
+:root:root .pm-rbw-contact-card { padding: 13px 14px; border-radius: 18px; }
+:root:root .pm-rbw-contact-card:hover { border-color: #ef4444; background: linear-gradient(140deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05) 60%); transform: translateY(-3px); }
+:root:root .pm-rbw-c-label { color: #a8a8b3; }
+:root:root .pm-rbw-c-icon { width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(145deg, #ff6b5e, #dc2626); box-shadow: 0 8px 18px rgba(239, 68, 68, 0.4); color: #ffffff; font-size: 21px; }
+:root:root .pm-rbw-wa-card .pm-rbw-icon-white { background: linear-gradient(145deg, #4ade80, #128c4a); box-shadow: 0 8px 18px rgba(34, 197, 94, 0.35); }
+:root:root .pm-rbw-copy { flex: none; width: 42px; height: 42px; border: 1px solid var(--glass-line); border-radius: 13px; background: var(--glass); }
+:root:root .pm-rbw-copy:hover { background: #ffffff; color: #18181b; }
+:root:root .pm-rbw-copy.copied { background: #16a34a; color: #ffffff; }
+.pm-rbw-arrow { margin-right: 10px; color: #ffffff; }
+.pm-rbw-wa-card:hover .pm-rbw-arrow { color: #ffffff; }
+
+/* social buttons: dark glass, the icon in its own colour */
+:root:root .pm-rbw-soc[aria-label] { width: 48px; height: 48px; border-radius: 15px; font-size: 22px; }
+:root:root .pm-rbw-soc[aria-label]:hover { border-color: var(--brand); background: var(--brand); color: #ffffff; transform: translateY(-4px); }
+
+/* the message card */
+:root:root .pm-rbw-form-card { padding: 24px; border-radius: 26px; }
+:root:root .pm-rbw-form-card:hover { border-color: rgba(255, 255, 255, 0.36); transform: none; }
+.pm-rbw-form-head h3 { font-size: 20px; }
+:root:root .pm-rbw-form-head p { color: #c4c4cc; }
+:root:root .pm-rbw-head-icon { width: 46px; height: 46px; border: 0; border-radius: 15px; background: linear-gradient(145deg, #4ade80, #128c4a); color: #ffffff; font-size: 25px; box-shadow: 0 8px 20px rgba(34, 197, 94, 0.4); }
+:root:root .pm-rbw-field label { color: #ffffff; }
+:root:root .pm-rbw-field :is(input, textarea) { border: 1px solid rgba(255, 255, 255, 0.24); border-radius: 14px; background: rgba(0, 0, 0, 0.42); color: #ffffff; font-size: 16px; } /* 16px: a phone zooms in on smaller text boxes */
+:root:root .pm-rbw-field :is(input, textarea)::placeholder { color: #8d8d97; font-size: 14px; }
+:root:root .pm-rbw-field :is(input, textarea):focus { border-color: #ef4444; background: rgba(0, 0, 0, 0.6); box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.28); }
+:root:root .pm-rbw-submit { min-height: 50px; border-radius: 15px; background: linear-gradient(90deg, #ef4444, #b91c1c, #ef4444) 0 0 / 300% 100%; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 12px 28px rgba(225, 29, 46, 0.4); animation: rbw-line 12s linear infinite; }
+
+/* last line: a black bar, the button back to the top stands on a slanted red end */
+:root:root .pm-rbw-bottom { padding: 0; border-top: 1px solid rgba(255, 255, 255, 0.1); background: linear-gradient(180deg, #1c1c21, #060608 75%); }
+.pm-rbw-bottom .pm-rbw-container { position: static; }
+.pm-rbw-bottom-inner { min-height: 54px; padding-right: 90px; }
+:root:root .pm-rbw-legal a { padding: 8px 0; color: #d4d4d8; white-space: nowrap; }
+:root:root .pm-rbw-legal a:hover { color: #ffffff; text-decoration: underline; }
+:root:root .pm-rbw-top-btn { position: absolute; top: 0; right: 0; bottom: 0; width: 84px; height: auto; margin: 0; padding: 0 0 0 16px; border: 0; border-radius: 0; background: linear-gradient(180deg, #dc2626, #7f1212); clip-path: polygon(24px 0, 100% 0, 100% 100%, 0 100%); color: #ffffff; font-size: 24px; transform: none; }
+:root:root .pm-rbw-top-btn:is(:hover, :focus-visible) { outline: 0; background: linear-gradient(180deg, #ef4444, #991b1b); transform: none; }
+@media (max-width: 700px) {
+  .pm-rbw-bottom-inner { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; min-height: 66px; padding-top: 8px; padding-right: 78px; padding-bottom: 6px; text-align: left; }
+  .pm-rbw-legal { gap: 7px; }
+  :root:root .pm-rbw-legal a { font-size: 11.5px; }
+}
+.pm-rbw-top-btn ion-icon { animation: rbw-up 2.2s ease-in-out infinite; }
+@keyframes rbw-up { 50% { transform: translateY(-3px); } }
+.pm-rbw-footer :is(a, button):focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+/* coming into view: one after the other */
+.pm-rbw-left { opacity: 1; transform: none; }
+.pm-rbw-left > *, .pm-rbw-form > *, .pm-rbw-soc { opacity: 0; }
+.pm-visible :is(.pm-rbw-left, .pm-rbw-form) > * { animation: rbw-in 0.7s var(--rbw-ease) both; }
+.pm-visible .pm-rbw-left > :nth-child(3) { animation-delay: 0.1s; }
+.pm-visible .pm-rbw-left > :nth-child(4) { animation-delay: 0.2s; }
+.pm-visible .pm-rbw-left > :nth-child(5) { animation-delay: 0.3s; }
+.pm-visible .pm-rbw-form > :nth-child(1) { animation-delay: 0.3s; }
+.pm-visible .pm-rbw-form > :nth-child(2) { animation-delay: 0.42s; }
+:root:root .pm-visible .pm-rbw-form > .pm-rbw-submit { animation: rbw-in 0.7s 0.54s var(--rbw-ease) both, rbw-line 12s linear infinite; }
+.pm-visible .pm-rbw-soc { opacity: 1; animation: rbw-pop 0.55s 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+.pm-visible .pm-rbw-soc:nth-child(2) { animation-delay: 0.5s; }
+.pm-visible .pm-rbw-soc:nth-child(3) { animation-delay: 0.6s; }
+.pm-visible .pm-rbw-soc:nth-child(4) { animation-delay: 0.7s; }
+@keyframes rbw-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes rbw-pop { from { opacity: 0; transform: scale(0.3); } }
+
+@media (max-width: 900px) {
+  .pm-rbw-main { gap: 30px; padding-top: 34px; padding-bottom: 32px; }
+  .pm-rbw-contacts { max-width: none; }
+}
+@media (max-width: 600px) {
+  :root:root .pm-rbw-bg > div { width: 380px; height: 380px; }
+  :root:root .pm-rbw-form-card { padding: 20px 16px; border-radius: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root .pm-rbw-footer :is(.pm-rbw-beam, .pm-rbw-bg > div, .pm-rbw-left > *, .pm-rbw-form > *, .pm-rbw-soc, .pm-rbw-submit, .pm-rbw-top-btn ion-icon) { animation: none; opacity: 1; }
+}

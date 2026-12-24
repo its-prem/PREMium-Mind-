@@ -207,7 +207,7 @@ export default function Sidebar({
                       else if (onNavigate) onNavigate('/login');
                     }}
                   >
-                    <ion-icon name="log-in-outline"></ion-icon>
+                    <ion-icon name="pm-login"></ion-icon>
                     <span>Login / Sign Up</span>
                   </button>
                 </>

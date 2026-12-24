@@ -37,8 +37,8 @@ export default function EkalyanStatus() {
   if (site.ekalyan) return <Navigate to="/ekalyan/dashboard" replace />;
 
   return (
-    <div className="tl-page">
-      <header className="tl-top">
+    <div className="tl-page tl-home">
+      <header className="tl-top tl-dock">
         <button type="button" className="tl-back" aria-label="Back" onClick={() => goBackOrHome(navigate)}>
           <ion-icon name="arrow-back-outline"></ion-icon>
         </button>

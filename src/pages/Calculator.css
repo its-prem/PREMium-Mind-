@@ -237,3 +237,11 @@ html[data-theme='dark'] .sc-main { background: linear-gradient(180deg, #34373e, 
 @media (prefers-reduced-motion: reduce) {
   .sc *, .sc-body, .sc-page { animation: none; transition: none; }
 }
+
+/* on the website: the black and red bar of the other pages (the calculator app has no Exit, its bar stays as it is) */
+:root:root .sc-bar:has(.sc-back) { justify-content: space-between; width: 100%; box-sizing: border-box; min-height: 52px; padding: env(safe-area-inset-top) 0 0; background: linear-gradient(180deg, #26262d, #0b0b0f 70%); box-shadow: inset 0 -3px 0 #ef4444; }
+:root:root .sc-bar:has(.sc-back) :is(.sc-back, .sc-menu) { align-self: stretch; height: auto; margin: 0 0 3px; border-radius: 0; color: #ffffff; font-size: 0.92rem; font-weight: 800; transform: none; }
+:root:root .sc-bar .sc-back { padding: 0 34px 0 16px; background: linear-gradient(180deg, #dc2626, #7f1212); clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+:root:root .sc-bar:has(.sc-back) .sc-menu { padding: 0 16px 0 34px; background: linear-gradient(180deg, #dc2626, #7f1212); clip-path: polygon(20px 0, 100% 0, 100% 100%, 0 100%); }
+.sc-bar .sc-back ion-icon { font-size: 21px; --ionicon-stroke-width: 48px; }
+:root:root .sc-bar:has(.sc-back) :is(.sc-back, .sc-menu):focus-visible { outline: 0; background: #ffffff; color: #b91c1c; }

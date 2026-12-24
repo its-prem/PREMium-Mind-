@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import "./Footer.css";
 
+
 const PHONE_DISPLAY = "+91 87099 11016";
 const PHONE_RAW = "918709911016";
 
@@ -81,11 +82,10 @@ export default function Footer() {
       {/* Top Animated Red Laser Line */}
       <div className="pm-rbw-beam" aria-hidden="true" />
 
-      {/* Subtle Dark Grid & Soft Red Ambient Glow */}
+      {/* Two soft red lights behind the glass */}
       <div className="pm-rbw-bg" aria-hidden="true">
         <div className="pm-rbw-glow-1" />
         <div className="pm-rbw-glow-2" />
-        <div className="pm-rbw-grid" />
       </div>
 
       <div className="pm-rbw-container pm-rbw-main">

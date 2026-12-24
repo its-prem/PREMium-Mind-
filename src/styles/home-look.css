@@ -1,0 +1,44 @@
+/* The home page: a light touch of the black and red look of the other pages. The bar and the side menu are not changed here. */
+
+/* the lower edge of the photo part: the bright red line with two slanted red ends, like the bar of the other pages */
+:root:root .pm-hero { border-bottom: 0; }
+.pm-hero::after {
+  content: ''; position: absolute; right: 0; bottom: 0; left: 0; z-index: 3; height: 14px; pointer-events: none;
+  background:
+    linear-gradient(90deg, #ff7a6b, #ef4444 50%, #ff7a6b) 0 100% / 100% 3px no-repeat,
+    linear-gradient(115deg, #dc2626 0 calc(50% - 0.5px), transparent 50%) 0 0 / 150px 100% no-repeat,
+    linear-gradient(245deg, #dc2626 0 calc(50% - 0.5px), transparent 50%) 100% 0 / 150px 100% no-repeat;
+}
+
+/* the small line above the heading is a slanted black tab with red ends */
+:root:root .pm-section-heading .pm-heading-eyebrow {
+  display: inline-block; padding: 9px 34px; border: 0; border-radius: 0; color: #ffffff; letter-spacing: 1px;
+  background: linear-gradient(110deg, #dc2626 17px, transparent 17.5px), linear-gradient(110deg, transparent calc(100% - 17.5px), #dc2626 calc(100% - 17px)), linear-gradient(180deg, #2a2a31, #0b0b0f 70%);
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+/* by day: the warm ground, and every card in a light shade of its own colour */
+html:root:root:not([data-theme='dark']) .pm-page-wrapper { background: #efe6e9; }
+html:root:root:not([data-theme='dark']) .pm-store-section { background: linear-gradient(180deg, transparent, rgba(220, 38, 38, 0.12) 150px, transparent 560px); }
+html:root:root:not([data-theme='dark']) .pm-cta-section { background: transparent; }
+html:root:root:not([data-theme='dark']) .st-cat {
+  border-color: rgba(9, 9, 11, 0.08);
+  background: #fdf6f6;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--tint) 24%, #fffafa), color-mix(in srgb, var(--tint) 7%, #fdf8f8) 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 8px 20px rgba(60, 10, 16, 0.09);
+}
+html:root:root:not([data-theme='dark']) .st-cat .st-cat-desc { color: #52525b; }
+
+/* the black box above the footer: slanted red ends too */
+:root:root .pm-crimson-banner {
+  border: 0; padding-right: 74px; padding-left: 74px;
+  background: linear-gradient(106deg, #dc2626, #7f1212 44px, transparent 44.5px), linear-gradient(286deg, #dc2626, #7f1212 44px, transparent 44.5px), linear-gradient(180deg, #26262d, #0b0b0f 70%);
+  box-shadow: inset 0 -3px 0 #ef4444, 0 16px 32px rgba(9, 9, 11, 0.24);
+}
+@media (max-width: 760px) {
+  .pm-hero::after { height: 10px; background-size: 100% 3px, 100px 100%, 100px 100%; }
+  :root:root .pm-crimson-banner {
+    padding: 28px 20px;
+    background: linear-gradient(135deg, #dc2626, #7f1212 46px, transparent 46.5px), linear-gradient(225deg, #dc2626, #7f1212 46px, transparent 46.5px), linear-gradient(180deg, #26262d, #0b0b0f 70%);
+  }
+}

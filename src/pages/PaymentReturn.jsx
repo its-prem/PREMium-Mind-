@@ -125,7 +125,7 @@ export default function PaymentReturn() {
 
         {result.status === 'login' && (
           <>
-            <div className="pr-icon is-wait"><ion-icon name="log-in-outline"></ion-icon></div>
+            <div className="pr-icon is-wait"><ion-icon name="pm-login"></ion-icon></div>
             <h1>Login required</h1>
             <p>{result.message}</p>
             <Link to="/login" className="pr-btn is-dark">Login</Link>
