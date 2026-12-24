@@ -31,6 +31,7 @@ export const TABS = [
   { id: 'ipblock', group: 'safety', desc: 'Block a bad IP address from login, payments and PDFs', label: 'IP block', icon: 'shield', component: lazy(() => import('./tabs/IpBlock.jsx')) },
   { id: 'sitelook', group: 'site', desc: 'Change the home page photo and switch the ant and butterfly on or off', label: 'Site look', icon: 'image', component: lazy(() => import('./tabs/SiteLook.jsx')) },
   { id: 'notices', group: 'content', desc: 'Show or hide the notice board and admit card, and add your own notices', label: 'Notice board', icon: 'bell', component: lazy(() => import('./tabs/NoticeBoard.jsx')) },
+  { id: 'alerts', group: 'content', desc: 'Alerts on the phones of students: new JUT notices by themselves, or a message of yours', label: 'Phone alerts', icon: 'bell', component: lazy(() => import('./tabs/Alerts.jsx')) },
   { id: 'resume-designs', group: 'content', desc: 'Add, preview and delete resume designs written in HTML and CSS', label: 'Resume designs', icon: 'file', component: lazy(() => import('./tabs/ResumeDesigns.jsx')) },
   { id: 'errors', group: 'site', desc: 'See what broke for visitors and check that the server is answering', label: 'Error report', icon: 'bolt', component: lazy(() => import('./tabs/Errors.jsx')) },
   { id: 'maintenance', group: 'site', desc: 'Close the website for everyone while you update it', label: 'Maintenance', icon: 'tools', component: lazy(() => import('./tabs/Maintenance.jsx')) },

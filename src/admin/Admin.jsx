@@ -280,8 +280,10 @@ export default function Admin() {
               <button
                 type="button"
                 className="adm-cmd-trigger"
+                aria-label="Quick jump"
                 onClick={() => setCmdOpen(true)}
               >
+                <Icon name="search" size={16} />
                 <span className="adm-cmd-label">Quick jump…</span>
                 <kbd>Ctrl K</kbd>
               </button>

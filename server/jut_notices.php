@@ -62,3 +62,14 @@ if ($key !== '') {
 $out = ['status' => 'success', 'latest' => $data['latest'], 'archive' => $data['archive']];
 if (!$data['latest'] && !$data['archive'] && !empty($data['why'])) $out['why'] = $data['why']; // why the list is empty
 echo json_encode($out, JSON_UNESCAPED_UNICODE);
+
+// The list was read from JUT just now: once this visitor has the answer, alert the subscribers about new notices.
+if (!empty($GLOBALS['pm_jut_fresh']) && is_file(__DIR__ . '/jut_push_lib.php')) {
+    ignore_user_abort(true);
+    @set_time_limit(120);
+    if (function_exists('litespeed_finish_request')) litespeed_finish_request();
+    elseif (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    require_once __DIR__ . '/jut_push_lib.php';
+    pm_push_table($conn);
+    try { pm_push_check($conn, $data, 'visit'); } catch (Throwable $e) { error_log('jut alert: ' . $e->getMessage()); }
+}

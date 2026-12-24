@@ -1747,10 +1747,10 @@ html[data-adm-theme='dark'] .adm-modal-body { background: var(--a-bg); }
   padding: 18px;
   margin-inline: -4px;
   border-radius: 26px;
-  background-color: #f1f0f4;
+  background-color: #efe6e9;
   background-image:
     radial-gradient(420px 340px at 10% 6%, rgba(220, 38, 38, 0.16), transparent 70%),
-    radial-gradient(460px 380px at 94% 32%, rgba(99, 102, 241, 0.2), transparent 70%),
+    radial-gradient(460px 380px at 94% 32%, rgba(220, 38, 38, 0.14), transparent 70%),
     radial-gradient(420px 340px at 28% 80%, rgba(100, 116, 139, 0.24), transparent 70%);
   background-size: 100% 760px;
   animation: admGlassDrift 18s ease-in-out infinite alternate;
@@ -1811,7 +1811,7 @@ html[data-adm-theme='dark'] .adm-cards.adm-sc-grid {
   background-color: #0e0e12;
   background-image:
     radial-gradient(420px 340px at 10% 6%, rgba(220, 38, 38, 0.2), transparent 70%),
-    radial-gradient(460px 380px at 94% 32%, rgba(99, 102, 241, 0.2), transparent 70%),
+    radial-gradient(460px 380px at 94% 32%, rgba(220, 38, 38, 0.14), transparent 70%),
     radial-gradient(420px 340px at 28% 80%, rgba(100, 116, 139, 0.2), transparent 70%);
 }
 html[data-adm-theme='dark'] .adm-cards .adm-card.adm-sc {

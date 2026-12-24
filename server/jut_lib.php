@@ -169,6 +169,7 @@ function pm_jut_list(mysqli $conn, bool $force = false): array {
     $new = $html !== '' ? pm_jut_parse($html) : ['latest' => [], 'archive' => []];
     if ($new['latest'] || $new['archive']) {
         $data = ['at' => time()] + $new;
+        $GLOBALS['pm_jut_fresh'] = true; // read just now: jut_notices.php then looks for new ones to alert about
     } else {
         $data['at'] = $empty ? time() : time() - JUT_KEEP + 300; // JUT is down: keep the old list, try again soon
         $data['why'] = (string)($GLOBALS['pm_jut_why'] ?? 'page read, but no notices found in it');

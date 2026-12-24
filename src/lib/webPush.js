@@ -23,6 +23,9 @@ export async function isPushOn() {
   return Notification.permission === 'granted' && !!(await current());
 }
 
+/** The address of this browser ('' = alerts are off here): the admin's test message goes only to it. */
+export const pushEndpoint = async () => (pushSupported() ? (await current())?.endpoint || '' : '');
+
 /** Returns 'on', or 'blocked' when the student said no. */
 export async function enablePush() {
   if ((await Notification.requestPermission()) !== 'granted') return 'blocked';

@@ -40,16 +40,18 @@ self.addEventListener('push', (e) => {
       .then((r) => r.json())
       .catch(() => ({}))
       .then((d) =>
-        self.registration.showNotification(d.count > 1 ? `${d.count} new JUT notices` : 'New JUT notice', {
+        self.registration.showNotification(d.head || (d.count > 1 ? `${d.count} new JUT notices` : 'New JUT notice'), {
           body: d.title || 'Open to read it.',
-          icon: '/jut-logo.png',
-          tag: 'jut-notice',
+          icon: d.head ? '/small-logo.png' : '/jut-logo.png',
+          tag: d.head ? 'pm-message' : 'jut-notice',
           renotify: true,
+          data: { url: d.url },
         })
       )
   );
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  e.waitUntil(self.clients.openWindow('/notices'));
+  const url = String((e.notification.data && e.notification.data.url) || '');
+  e.waitUntil(self.clients.openWindow(/^\/(?![/\\])/.test(url) ? url : '/notices')); // only pages of this website
 });
