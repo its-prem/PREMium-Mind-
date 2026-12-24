@@ -1,5 +1,5 @@
 /**
- * My Store (/my-store): the student's own PDFs and photos in folders, and a notepad.
+ * My Store (/my-store): the student's own PDFs, presentations (.pptx) and photos in folders, and a notepad.
  * Everything stays on this device (see lib/myStore.js); PDFs open inside the app.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
@@ -21,6 +21,7 @@ import {
   keepMyStore,
   makeThumb,
   reorderItems,
+  listAll,
   listFolder,
   listNotes,
   moveItem,
@@ -28,9 +29,11 @@ import {
   renameItem,
   saveNote,
   setThumb,
-  usedBytes,
 } from '../lib/myStore';
-import SyllabusViewer from './SyllabusViewer'; // the PREMium Mind reader (same header, zoom and dark mode as the course reader)
+import { sendTo } from '../tools/handoff';
+import { isSlides as isPpt, PPTX_MIME } from '../lib/slides';
+import { listenForOpened, openedByApp } from '../lib/openedFile';
+import PdfViewer from '../tools/PdfViewer'; // the full screen viewer of the Free Tools, for PDFs and photos
 import './Tools.css'; // the same page header and buttons as the Free Tools
 import './MyStore.css';
 
@@ -115,8 +118,46 @@ async function shareOrSave(blob, name, mime) {
 const isPdf = (it) => it.mime === 'application/pdf' || /\.pdf$/i.test(it.name);
 const isImage = (it) => /^image\//.test(it.mime) || /\.(png|jpe?g|webp|gif)$/i.test(it.name);
 
-/** a small bottom sheet */
-function Sheet({ title, onClose, children }) {
+const extOf = (it) => (isPpt(it) ? 'PPT' : (/\.([a-z0-9]{2,4})$/i.exec(it.name)?.[1] || (isPdf(it) ? 'pdf' : 'photo')).toUpperCase());
+const mimeOf = (it) => (isPdf(it) ? 'application/pdf' : isPpt(it) ? PPTX_MIME : it.mime || 'image/jpeg');
+// a renamed file may have lost its ending; other apps need it to open the copy
+const outName = (it) => (isPdf(it) && !/\.pdf$/i.test(it.name) ? `${it.name}.pdf` : isPpt(it) && !/\.pptx$/i.test(it.name) ? `${it.name}.pptx` : it.name);
+const OLD_PPT = 'Old .ppt files cannot be opened. Save it as .pptx or PDF in PowerPoint and add that.';
+const kindOf = (it) => (it.type === 'folder' ? 'folder' : isPdf(it) ? 'pdf' : isPpt(it) ? 'ppt' : 'img');
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const KINDS = [['all', 'All'], ['folder', 'Folders'], ['pdf', 'PDFs'], ['ppt', 'PPTs'], ['img', 'Photos']];
+// a saved file can go straight into one of the Free Tools
+const PDF_TOOLS = [['compress', 'Compress'], ['split', 'Split'], ['merge', 'Merge'], ['watermark', 'Watermark']];
+const IMG_TOOLS = [['image', 'Resize'], ['img2pdf', 'Make a PDF']];
+
+/** what an item looks like: a drawn folder, or the first page / the photo with its type on it */
+function Picture({ it }) {
+  const pic = it.thumb && it.thumb !== '-' ? it.thumb : '';
+  return (
+    <span className={`mys-ico is-${kindOf(it)} ${pic ? 'has-thumb' : ''}`}>
+      {it.type === 'folder' ? (
+        <svg viewBox="0 0 64 54" aria-hidden="true">
+          <path d="M4 11a6 6 0 0 1 6-6h13c2 0 3.500.8 4.800 2.200L32 12h22a6 6 0 0 1 6 6v10H4z" fill="#d98207" />
+          <path d="M4 22a5 5 0 0 1 5-5h46a5 5 0 0 1 5 5v21a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#fbbf24" />
+          <path d="M9 18.500h46" stroke="#fde68a" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      ) : pic ? (
+        <img src={pic} alt="" loading="lazy" draggable="false" />
+      ) : isPpt(it) ? (
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M6 9h36M9 9v22a2 2 0 0 0 2 2h26a2 2 0 0 0 2-2V9M24 33v5M17 42l7-5 7 5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M17 26v-5M24 26V16M31 26v-8" fill="none" stroke="currentColor" strokeWidth="3.500" strokeLinecap="round" />
+        </svg>
+      ) : (
+        <ion-icon name={isPdf(it) ? 'document-text-outline' : 'image-outline'}></ion-icon>
+      )}
+      {it.type !== 'folder' && <i className="mys-ext">{extOf(it)}</i>}
+    </span>
+  );
+}
+
+/** a small bottom sheet; item: shows its picture and details next to the title */
+function Sheet({ title, sub, item, onClose, children }) {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -126,7 +167,11 @@ function Sheet({ title, onClose, children }) {
     <div className="mys-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="mys-sheet" role="dialog" aria-modal="true" aria-label={title}>
         <div className="mys-sheet-head">
-          <h2>{title}</h2>
+          {item && <Picture it={item} />}
+          <div>
+            <h2>{title}</h2>
+            {sub && <small>{sub}</small>}
+          </div>
           <button type="button" className="mys-x" aria-label="Close" onClick={onClose}>
             <ion-icon name="close-outline"></ion-icon>
           </button>
@@ -178,12 +223,14 @@ export default function MyStore() {
   const here = trail.length ? trail[trail.length - 1].id : ROOT_ID;
   const [items, setItems] = useState([]);
   const [notes, setNotes] = useState([]);
-  const [used, setUsed] = useState(0);
+  const [all, setAll] = useState([]); // everything saved, in every folder
+  const [fileQ, setFileQ] = useState('');
+  const [kind, setKind] = useState('all');
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState(null); // { error, text }
   const [sheet, setSheet] = useState(null); // { kind: 'folder' | 'rename' | 'menu' | 'move' | 'delete', item }
-  const [viewPdf, setViewPdf] = useState(null); // { blob, name }
-  const [viewImg, setViewImg] = useState(null); // { url, name }
+  const [viewing, setViewing] = useState(null); // the open file: { blob, item }; an item without id came from another app
+  const closeViewer = useCallback(() => setViewing(null), []);
   const [openNote, setOpenNote] = useState(null); // the note being written
   const [noteQ, setNoteQ] = useState('');
   const fileInput = useRef(null);
@@ -201,7 +248,7 @@ export default function MyStore() {
     if (ok) setLocked(false);
   }, []);
   useEffect(() => {
-    if (locked) unlock();
+    if (locked && !openedByApp()) unlock(); // a file from another app is shown first, My Store itself stays locked
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // coming back to the app after a while asks again
   useEffect(() => {
@@ -250,10 +297,10 @@ export default function MyStore() {
       return;
     }
     try {
-      const [list, ns, bytes] = await Promise.all([listFolder(here), listNotes(), usedBytes()]);
+      const [list, ns, every] = await Promise.all([listFolder(here), listNotes(), listAll()]);
       setItems(list);
       setNotes(ns);
-      setUsed(bytes);
+      setAll(every);
     } catch (e) {
       flash(e.message || 'Could not open My Store.', true);
     } finally {
@@ -264,8 +311,27 @@ export default function MyStore() {
   useEffect(() => {
     reload();
   }, [reload]);
+  useEffect(() => {
+    setFileQ('');
+    setKind('all');
+  }, [here]);
 
-  useEffect(() => () => viewImg && URL.revokeObjectURL(viewImg.url), [viewImg]);
+  // a file tapped in the phone's Files app, WhatsApp ... and opened with this app
+  useEffect(() => {
+    const stop = listenForOpened((file) => setViewing({ blob: file, item: { name: file.name, mime: file.type, size: file.size } }), (text) => flash(text, true));
+    if (openedByApp()) window.history.replaceState(window.history.state, '', window.location.pathname);
+    return stop;
+  }, [flash]);
+  const keepOpened = async () => {
+    try {
+      const item = await addFile(ROOT_ID, viewing.blob, viewing.item.name);
+      setViewing((v) => v && { ...v, item });
+      flash('Saved to My Store.');
+      reload();
+    } catch (e) {
+      flash(e.message || 'Could not save the file.', true);
+    }
+  };
 
   // files saved before pictures existed (or whose picture failed once): make them now, one by one
   const making = useRef(new Set());
@@ -314,8 +380,12 @@ export default function MyStore() {
     if (!files.length || !supported) return;
     let ok = 0;
     for (const f of files) {
-      if (!(f.type === 'application/pdf' || /^image\//.test(f.type) || /\.(pdf|png|jpe?g|webp|gif)$/i.test(f.name))) {
-        flash(`${f.name} is not a PDF or a photo.`, true);
+      if (/\.ppt$/i.test(f.name)) {
+        flash(OLD_PPT, true);
+        continue; // eslint-disable-line no-continue
+      }
+      if (!(isPpt(f) || f.type === 'application/pdf' || /^image\//.test(f.type) || /\.(pdf|png|jpe?g|webp|gif)$/i.test(f.name))) {
+        flash(`${f.name} is not a PDF, a PPT or a photo.`, true);
         continue; // eslint-disable-line no-continue
       }
       if (f.size > MAX_FILE) {
@@ -571,11 +641,20 @@ export default function MyStore() {
     timer = window.setTimeout(onHold, onPicture ? 420 : 300);
   };
 
+  /** the folders from the main page down to this one, itself included: [{ id, name }] */
+  const pathTo = (folder) => {
+    const path = [];
+    for (let cur = folder; cur; cur = all.find((x) => x.id === cur.parent)) path.unshift({ id: cur.id, name: cur.name });
+    return path;
+  };
   const open = async (it) => {
     if (it.type === 'folder') {
       // one history entry per folder, so the phone's Back button goes up one folder at a time
-      window.history.pushState({ ...window.history.state, mysDepth: trail.length + 1 }, '');
-      setTrail((t) => [...t, { id: it.id, name: it.name }]);
+      const path = pathTo(it);
+      const known = path.length === trail.length + 1 ? trail.length : 0; // found by the search: it may be in another folder
+      for (let d = known + 1; d <= path.length; d += 1) window.history.pushState({ ...window.history.state, mysDepth: d }, '');
+      setTrail(path);
+      setFileQ('');
       return;
     }
     try {
@@ -584,8 +663,7 @@ export default function MyStore() {
         flash('This file could not be found on the device.', true);
         return;
       }
-      if (isPdf(it)) setViewPdf({ blob: blob.type ? blob : new Blob([blob], { type: 'application/pdf' }), name: it.name });
-      else if (isImage(it)) setViewImg({ url: URL.createObjectURL(blob), name: it.name });
+      if (isPdf(it) || isPpt(it) || isImage(it)) setViewing({ blob: blob.type && !isPpt(it) ? blob : new Blob([blob], { type: mimeOf(it) }), item: it });
       else flash('This file type cannot be opened here.', true);
     } catch (e) {
       flash(e.message || 'Could not open the file.', true);
@@ -595,7 +673,7 @@ export default function MyStore() {
   // Download: a copy goes to the Downloads folder (the app saves it through its bridge, a browser downloads it)
   const downloadFile = async (it) => {
     try {
-      const blob = await getBlob(it.id);
+      const blob = it.id ? await getBlob(it.id) : viewing?.blob;
       if (!blob) {
         flash('This file could not be found on the device.', true);
         return;
@@ -606,7 +684,11 @@ export default function MyStore() {
         flash('Please update the app to download photos.', true);
         return;
       }
-      await saveFile(await blob.arrayBuffer(), it.name, blob.type || (isPdf(it) ? 'application/pdf' : 'application/octet-stream'));
+      if (window.AndroidPdfSaver && isPpt(it) && typeof window.AndroidPdfSaver.openedFileChunk !== 'function') {
+        flash('Please update the app to download PPT files. Share works.', true);
+        return;
+      }
+      await saveFile(await blob.arrayBuffer(), outName(it), mimeOf(it));
       flash('Downloading…');
     } catch (e) {
       flash(e.message || 'Could not download the file.', true);
@@ -626,12 +708,12 @@ export default function MyStore() {
   // Share: the phone's own share sheet (WhatsApp, Drive, ...). If it cannot share files, the file is saved to Downloads instead.
   const shareFile = async (it) => {
     try {
-      const blob = await getBlob(it.id);
+      const blob = it.id ? await getBlob(it.id) : viewing?.blob;
       if (!blob) {
         flash('This file could not be found on the device.', true);
         return;
       }
-      const msgText = await shareOrSave(blob, it.name, blob.type || (isPdf(it) ? 'application/pdf' : 'application/octet-stream'));
+      const msgText = await shareOrSave(blob, outName(it), mimeOf(it));
       if (msgText) flash(msgText);
     } catch (e) {
       flash(e.message || 'Could not share the file.', true);
@@ -666,6 +748,20 @@ export default function MyStore() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  const openInTool = async (it, tool) => {
+    try {
+      const blob = await getBlob(it.id);
+      if (!blob) {
+        flash('This file could not be found on the device.', true);
+        return;
+      }
+      sendTo(tool, [{ blob: blob.type ? blob : new Blob([blob], { type: isPdf(it) ? 'application/pdf' : 'image/jpeg' }), name: it.name }]);
+      navigate(`/tools/${tool}`);
+    } catch (e) {
+      flash(e.message || 'Could not open the file.', true);
+    }
+  };
+
   const startNote = async () => {
     try {
       const n = await createNote();
@@ -680,10 +776,44 @@ export default function MyStore() {
     return w ? notes.filter((n) => `${n.name} ${n.text || ''}`.toLowerCase().includes(w)) : notes;
   }, [notes, noteQ]);
 
+  // the search looks through every folder; the kinds only narrow the folder that is open
+  const words = fileQ.trim().toLowerCase();
+  const narrowed = !!words || kind !== 'all';
+  const shown = useMemo(() => {
+    if (words) return all.filter((x) => x.type !== 'note' && x.name.toLowerCase().includes(words)).sort((a, b) => b.updated - a.updated);
+    return kind === 'all' ? items : items.filter((x) => kindOf(x) === kind);
+  }, [all, items, words, kind]);
+  const kinds = KINDS.map(([id, label]) => [id, label, id === 'all' ? items.length : items.filter((x) => kindOf(x) === id).length]).filter((k) => k[2]);
+  const files = all.filter((x) => x.type === 'file');
+  const used = files.reduce((sum, x) => sum + (Number(x.size) || 0), 0);
+  const aboutItem = (it) => {
+    if (it.type === 'folder') {
+      const n = all.filter((x) => x.parent === it.id && x.type !== 'note').length;
+      return n ? plural(n, 'item') : 'Empty';
+    }
+    return `${fmtSize(it.size)} · ${rel(it.updated)}`;
+  };
+  const placeOf = (it) => (it.parent === ROOT_ID ? 'My Store' : all.find((x) => x.id === it.parent)?.name || 'My Store');
+  const pickFiles = () => fileInput.current?.click();
+
   const crumbs = useMemo(() => [{ name: 'My Store' }, ...trail], [trail]);
+
+  const viewer = viewing && (
+    <PdfViewer
+      file={viewing.blob}
+      name={viewing.item.name}
+      placeId={viewing.item.id}
+      onClose={closeViewer}
+      onShare={() => shareFile(viewing.item)}
+      onDownload={() => downloadFile(viewing.item)}
+      onKeep={viewing.item.id || !supported ? undefined : keepOpened}
+    />
+  );
 
   if (openNote) {
     return (
+      <>
+      {viewer}
       <NoteEditor
         note={openNote}
         onClose={() => {
@@ -697,11 +827,12 @@ export default function MyStore() {
           reload();
         }}
       />
+      </>
     );
   }
 
   return (
-    <div className="tl-page mys-page">
+    <div className="tl-page tl-home mys-page">
       {locked && (
         <div className="mys-lock" role="dialog" aria-label="My Store is locked">
           <div className="mys-lock-card">
@@ -717,13 +848,13 @@ export default function MyStore() {
           </div>
         </div>
       )}
-      <header className="tl-top">
+      <header className="tl-top tl-dock">
         <button type="button" className="tl-back" aria-label="Back" onClick={() => (trail.length && tab === 'files' ? goUp(trail.length - 1) : goBackOrHome(navigate))}>
           <ion-icon name="arrow-back-outline"></ion-icon>
         </button>
         <div>
           <h1>My Store</h1>
-          <p>Your own files, saved on this device</p>
+          <p>{files.length ? `${plural(files.length, 'file')}, ${fmtSize(used)} saved` : 'Your own files'}</p>
         </div>
         {canLock && (
           <button type="button" className={`mys-lockbtn ${lockOn ? 'on' : ''}`} aria-label={lockOn ? 'Turn off screen lock' : 'Turn on screen lock'} aria-pressed={lockOn} onClick={toggleLock}>
@@ -737,20 +868,22 @@ export default function MyStore() {
         {dropping && (
           <div className="mys-drop" aria-hidden="true">
             <ion-icon name="cloud-upload-outline"></ion-icon>
-            <b>Drop your PDF or photo here</b>
+            <b>Drop your PDF, PPT or photo here</b>
             <span>It will be added to this folder</span>
           </div>
         )}
         {!email && (
-          <p className="mys-note">
-            You are not logged in. Files you save now stay on this device, but log in so they are kept under your account.
-          </p>
+          <div className="mys-login">
+            <span>Log in to keep these files under your account.</span>
+            <button type="button" onClick={() => navigate('/login')}>Log in</button>
+          </div>
         )}
         {!supported && <p className="mys-note is-bad">This browser does not allow saving files here. My Store cannot be used.</p>}
 
         <div className="mys-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'files'} className={tab === 'files' ? 'on' : ''} onClick={() => setTab('files')}>
             <ion-icon name="folder-outline"></ion-icon> Files
+            {files.length > 0 && <em>{files.length}</em>}
           </button>
           <button type="button" role="tab" aria-selected={tab === 'notes'} className={tab === 'notes' ? 'on' : ''} onClick={() => setTab('notes')}>
             <ion-icon name="create-outline"></ion-icon> Notepad
@@ -760,59 +893,62 @@ export default function MyStore() {
 
         {tab === 'files' && (
           <>
-            <nav className="mys-crumbs" aria-label="Folders">
-              {crumbs.map((c, i) => (
-                <React.Fragment key={`${c.id || 'root'}-${i}`}>
-                  {i > 0 && <ion-icon name="chevron-forward-outline"></ion-icon>}
-                  <button type="button" className={i === crumbs.length - 1 ? 'is-here' : ''} onClick={() => goUp(i)} disabled={i === crumbs.length - 1}>
-                    {c.name}
-                  </button>
-                </React.Fragment>
-              ))}
-            </nav>
-
-            <div className="mys-bar">
-              <button type="button" className="tl-btn" disabled={!supported} onClick={() => fileInput.current?.click()}>
-                <ion-icon name="cloud-upload-outline"></ion-icon> Add PDF / photo
+            <div className="mys-find">
+              <div className="mys-search">
+                <ion-icon name="search-outline"></ion-icon>
+                <input className="mys-input" type="search" placeholder="Search all files" aria-label="Search all files" value={fileQ} onChange={(e) => setFileQ(e.target.value)} />
+              </div>
+              <button type="button" className="mys-square" disabled={!supported} aria-label="New folder" title="New folder" onClick={() => setSheet({ kind: 'folder' })}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11V9a2 2 0 0 0-2-2h-6l-2-2.500H5a2 2 0 0 0-2 2V17a2 2 0 0 0 2 2h7M18 14v7M14.500 17.500h7" /></svg>
               </button>
-              <button type="button" className="tl-btn is-ghost" disabled={!supported} onClick={() => setSheet({ kind: 'folder' })}>
-                <ion-icon name="folder-outline"></ion-icon> New folder
-              </button>
-              <button
-                type="button"
-                className="tl-btn is-ghost mys-viewbtn"
-                aria-label={view === 'grid' ? 'Show as a list' : 'Show as cards'}
-                title={view === 'grid' ? 'List view' : 'Card view'}
-                onClick={() => setView(view === 'grid' ? 'list' : 'grid')}
-              >
+              <button type="button" className="mys-square" aria-label={view === 'grid' ? 'Show as a list' : 'Show as cards'} title={view === 'grid' ? 'List view' : 'Card view'} onClick={() => setView(view === 'grid' ? 'list' : 'grid')}>
                 <span className={view === 'grid' ? 'mys-vi-list' : 'mys-vi-grid'} aria-hidden="true" />
               </button>
-              <input ref={fileInput} type="file" accept="application/pdf,image/*" multiple hidden onChange={onPick} />
+              <input ref={fileInput} type="file" accept={`application/pdf,image/*,${PPTX_MIME},.pptx`} multiple hidden onChange={onPick} />
             </div>
+
+            {trail.length > 0 && !words && (
+              <nav className="mys-crumbs" aria-label="Folders">
+                {crumbs.map((c, i) => (
+                  <React.Fragment key={`${c.id || 'root'}-${i}`}>
+                    {i > 0 && <ion-icon name="chevron-forward-outline"></ion-icon>}
+                    <button type="button" className={i === crumbs.length - 1 ? 'is-here' : ''} onClick={() => goUp(i)} disabled={i === crumbs.length - 1}>
+                      {c.name}
+                    </button>
+                  </React.Fragment>
+                ))}
+              </nav>
+            )}
+
+            {!words && kinds.length > 2 && (
+              <div className="mys-kinds">
+                {kinds.map(([id, label, n]) => (
+                  <button key={id} type="button" className={`tl-chipbtn ${kind === id ? 'is-on' : ''}`} aria-pressed={kind === id} onClick={() => setKind(id)}>
+                    {label} <b>{n}</b>
+                  </button>
+                ))}
+              </div>
+            )}
 
             {loading ? (
               <p className="mys-empty">Opening…</p>
-            ) : items.length === 0 ? (
-              <div className="mys-empty-card">
-                <ion-icon name="folder-outline"></ion-icon>
-                <b>{trail.length ? 'This folder is empty' : 'Nothing saved yet'}</b>
-                <span>Add a PDF or a photo, or make a folder to keep things in order.</span>
-              </div>
+            ) : words && !shown.length ? (
+              <p className="mys-empty">No file or folder matches “{fileQ.trim()}”.</p>
+            ) : !shown.length && !narrowed ? (
+              <button type="button" className="mys-first" disabled={!supported} onClick={pickFiles}>
+                <span><ion-icon name="cloud-upload-outline"></ion-icon></span>
+                <b>{trail.length ? 'This folder is empty' : 'Add your first file'}</b>
+                <small>Tap to choose PDFs, PPTs or photos. They stay on this device and open without internet.</small>
+              </button>
             ) : (
               <ul ref={listRef} className={`mys-list ${view === 'grid' ? 'is-grid' : ''}`}>
-                {items.map((it, idx) => (
-                  <li key={it.id} data-mys-id={it.id} onPointerDown={(e) => startPress(e, it)} onContextMenu={(e) => e.preventDefault()} className={`${view === 'grid' ? 'mys-tile' : 'mys-row'} ${dragId === it.id ? 'is-dragging' : ''}`} style={{ '--i': Math.min(idx, 10) }}>
+                {shown.map((it, idx) => (
+                  <li key={it.id} data-mys-id={it.id} onPointerDown={narrowed ? undefined : (e) => startPress(e, it)} onContextMenu={(e) => e.preventDefault()} className={`${view === 'grid' ? 'mys-tile' : 'mys-row'} ${dragId === it.id ? 'is-dragging' : ''}`} style={{ '--i': Math.min(idx, 10) }}>
                     <button type="button" className="mys-main" onClick={() => open(it)}>
-                      <span className={`mys-ico ${it.type === 'folder' ? 'is-folder' : isPdf(it) ? 'is-pdf' : 'is-img'} ${it.thumb && it.thumb !== '-' ? 'has-thumb' : ''}`}>
-                        {it.thumb && it.thumb !== '-' ? (
-                          <img src={it.thumb} alt="" loading="lazy" />
-                        ) : (
-                          <ion-icon name={it.type === 'folder' ? 'folder-outline' : isPdf(it) ? 'document-text-outline' : 'image-outline'}></ion-icon>
-                        )}
-                      </span>
+                      <Picture it={it} />
                       <span className="mys-text">
                         <b>{it.name}</b>
-                        <small>{it.type === 'folder' ? 'Folder' : `${isPdf(it) ? 'PDF' : 'Photo'} · ${fmtSize(it.size)}`} · {fmtDate(it.updated)}</small>
+                        <small>{words ? `In ${placeOf(it)} · ` : ''}{aboutItem(it)}</small>
                       </span>
                     </button>
                     <button type="button" className="mys-dots" aria-label={`Options for ${it.name}`} onClick={() => setSheet({ kind: 'menu', item: it })}>
@@ -822,29 +958,28 @@ export default function MyStore() {
                 ))}
               </ul>
             )}
-            <p className="mys-foot">{fmtSize(used)} used on this device. Files are never sent to anyone.</p>
+            {items.length > 1 && !narrowed && <p className="mys-foot">Hold a picture to look at it. Hold and slide an item to change its place.</p>}
           </>
         )}
 
         {tab === 'notes' && (
           <>
-            <div className="mys-bar mys-notebar">
-              <div className="mys-search">
-                <ion-icon name="search-outline"></ion-icon>
-                <input className="mys-input" placeholder="Search your notes" value={noteQ} onChange={(e) => setNoteQ(e.target.value)} />
+            {notes.length > 1 && (
+              <div className="mys-find">
+                <div className="mys-search">
+                  <ion-icon name="search-outline"></ion-icon>
+                  <input className="mys-input" type="search" placeholder="Search your notes" aria-label="Search your notes" value={noteQ} onChange={(e) => setNoteQ(e.target.value)} />
+                </div>
               </div>
-              <button type="button" className="tl-btn" disabled={!supported} onClick={startNote}>
-                <ion-icon name="add-outline"></ion-icon> New note
-              </button>
-            </div>
+            )}
             {notes.length > 0 && shownNotes.length === 0 ? (
               <p className="mys-empty">No note matches “{noteQ}”.</p>
             ) : notes.length === 0 ? (
-              <div className="mys-empty-card">
-                <ion-icon name="create-outline"></ion-icon>
-                <b>No notes yet</b>
-                <span>Write anything you want to remember. It is saved on this device as you type.</span>
-              </div>
+              <button type="button" className="mys-first" disabled={!supported} onClick={startNote}>
+                <span><ion-icon name="create-outline"></ion-icon></span>
+                <b>Write your first note</b>
+                <small>It is saved on this device as you type.</small>
+              </button>
             ) : (
               <div className="mys-notes">
                 {shownNotes.map((n, idx) => (
@@ -872,6 +1007,13 @@ export default function MyStore() {
           </>
         )}
       </main>
+
+      {supported && !loading && !locked && (tab === 'files' ? items.length > 0 : notes.length > 0) && (
+        <button type="button" className="mys-add" onClick={tab === 'files' ? pickFiles : startNote}>
+          <ion-icon name="add-outline"></ion-icon>
+          {tab === 'files' ? 'Add PDF, PPT or photo' : 'New note'}
+        </button>
+      )}
 
       {msg && (
         <div className={`mys-toast ${msg.error ? 'is-bad' : ''}`} role="status">
@@ -934,19 +1076,34 @@ export default function MyStore() {
         </Sheet>
       )}
       {sheet?.kind === 'menu' && (
-        <Sheet title={sheet.item.name} onClose={() => setSheet(null)}>
+        <Sheet title={sheet.item.name} sub={aboutItem(sheet.item)} item={sheet.item} onClose={() => setSheet(null)}>
+          {sheet.item.type === 'file' && (
+            <>
+              <div className="mys-quick">
+                <button type="button" onClick={() => { const it = sheet.item; setSheet(null); open(it); }}>
+                  <ion-icon name="open-outline"></ion-icon> Open
+                </button>
+                <button type="button" onClick={() => { const it = sheet.item; setSheet(null); shareFile(it); }}>
+                  <ion-icon name="paper-plane-outline"></ion-icon> Share
+                </button>
+                <button type="button" onClick={() => { const it = sheet.item; setSheet(null); downloadFile(it); }}>
+                  <ion-icon name="download-outline"></ion-icon> Download
+                </button>
+              </div>
+              {!isPpt(sheet.item) && <div className="tl-next mys-tools">
+                <span>Use it in a free tool</span>
+                {(isPdf(sheet.item) ? PDF_TOOLS : IMG_TOOLS).map(([id, label]) => (
+                  <button key={id} type="button" className="tl-chipbtn" onClick={() => { const it = sheet.item; setSheet(null); openInTool(it, id); }}>
+                    {label}
+                  </button>
+                ))}
+              </div>}
+            </>
+          )}
           <div className="mys-menu">
-            <button type="button" onClick={() => { const it = sheet.item; setSheet(null); open(it); }}>
-              <ion-icon name="open-outline"></ion-icon> Open
-            </button>
-            {sheet.item.type === 'file' && (
-              <button type="button" onClick={() => { const it = sheet.item; setSheet(null); shareFile(it); }}>
-                <ion-icon name="paper-plane-outline"></ion-icon> Share
-              </button>
-            )}
-            {sheet.item.type === 'file' && (
-              <button type="button" onClick={() => { const it = sheet.item; setSheet(null); downloadFile(it); }}>
-                <ion-icon name="download-outline"></ion-icon> Download
+            {sheet.item.type === 'folder' && (
+              <button type="button" onClick={() => { const it = sheet.item; setSheet(null); open(it); }}>
+                <ion-icon name="open-outline"></ion-icon> Open
               </button>
             )}
             <button type="button" onClick={() => setSheet({ kind: 'rename', item: sheet.item })}>
@@ -987,7 +1144,7 @@ export default function MyStore() {
         </Sheet>
       )}
 
-      {viewPdf && <SyllabusViewer file={viewPdf.blob} name={viewPdf.name} backLabel="My Store" onClose={() => setViewPdf(null)} />}
+      {viewer}
       {peek && (
         <div
           className="mys-peek"
@@ -1003,7 +1160,6 @@ export default function MyStore() {
           <span className="mys-peek-hint">Tap outside to close</span>
         </div>
       )}
-      {viewImg && <SyllabusViewer image={viewImg.url} name={viewImg.name} backLabel="My Store" onClose={() => setViewImg(null)} />}
     </div>
   );
 }
@@ -1216,8 +1372,8 @@ function NoteEditor({ note, onClose, onDelete }) {
   );
 
   return (
-    <div className="tl-page mys-page" ref={pageRef} style={{ '--mys-top': `${topPx}px` }}>
-      <header className="tl-top">
+    <div className="tl-page tl-home mys-page" ref={pageRef} style={{ '--mys-top': `${topPx}px` }}>
+      <header className="tl-top tl-dock mys-dock">
         <button type="button" className="tl-back" aria-label="Back to My Store" onClick={leave}>
           <ion-icon name="arrow-back-outline"></ion-icon>
         </button>

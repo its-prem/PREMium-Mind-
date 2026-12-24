@@ -29,6 +29,7 @@ const clean = (path) => (String(path || '/').replace(/\/+$/, '') || '/');
 export function seoFor(pathname) {
   let p = clean(pathname);
   if (p.startsWith('/p/') || p === '/index.html') p = '/'; // a shared product card is the home page
+  if (p.startsWith('/tools/')) p = '/tools'; // the page of one tool counts as Free Tools
   const hit = PUBLIC_PAGES.find(([path]) => path === p);
   if (hit) return { index: true, canonical: SITE_ORIGIN + (p === '/' ? '/' : p), ...hit[1] };
   const sem = p.match(/^\/syllabus\/sem\/([1-6])$/);

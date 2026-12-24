@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ProductCard from './ProductCard';
+import CardIcon from './CardIcon';
 import { CATEGORIES, PRODUCTS, getCategory } from '../data/storeData';
 import './Store.css';
 import { loadCatalog, useCatalog } from '../lib/catalog';
@@ -54,7 +55,7 @@ export default function Store({
               }}
             >
               <span className="st-cat-icon">
-                <ion-icon name={cat.icon}></ion-icon>
+                <CardIcon id={cat.id} name={cat.icon} />
               </span>
               <span className="st-cat-title">{cat.title}</span>
               <span className="st-cat-desc">{cat.desc}</span>

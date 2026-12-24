@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { dropKept, loadKept, saveKept } from '../lib/keep';
 
 /* ======================= CGPA / SGPA ======================= */
 
@@ -26,10 +27,26 @@ let uid = 1;
 const newSubject = () => ({ id: uid++, name: '', credits: '', grade: '10' });
 const newSemester = () => ({ id: uid++, sgpa: '', credits: '' });
 
+const startSubjects = () => Array.from({ length: 5 }, newSubject);
+const startSems = () => [newSemester(), newSemester()];
+
 export default function CgpaTool() {
-  const [mode, setMode] = useState('sgpa');
-  const [subjects, setSubjects] = useState([newSubject(), newSubject(), newSubject()]);
-  const [sems, setSems] = useState([newSemester(), newSemester()]);
+  // what was typed last time comes back (kept on this device only)
+  const [saved] = useState(() => loadKept('cgpa', { mode: 'sgpa', subjects: null, sems: null }));
+  const [mode, setMode] = useState(saved.mode);
+  const [subjects, setSubjects] = useState(() => saved.subjects?.map((s) => ({ ...newSubject(), name: s.name, credits: s.credits, grade: s.grade })) || startSubjects());
+  const [sems, setSems] = useState(() => saved.sems?.map((s) => ({ ...newSemester(), sgpa: s.sgpa, credits: s.credits })) || startSems());
+
+  useEffect(() => {
+    const plain = (list) => list.map((row) => ({ ...row, id: undefined }));
+    saveKept('cgpa', { mode, subjects: plain(subjects), sems: plain(sems) });
+  }, [mode, subjects, sems]);
+
+  const clear = () => {
+    dropKept('cgpa');
+    if (mode === 'sgpa') setSubjects(startSubjects());
+    else setSems(startSems());
+  };
 
   const sgpa = useMemo(() => {
     let pts = 0;
@@ -65,28 +82,24 @@ export default function CgpaTool() {
   return (
     <div className="tl-panel">
       <h2>CGPA / SGPA Calculator</h2>
-      <p className="tl-help">
-        Enter the credits and grade of each subject to get the SGPA at once. Enter the SGPA of every semester to get the CGPA.
-      </p>
-
-      <div className="tl-tabs" role="tablist">
+      <div className="tl-seg">
         <button type="button" className={mode === 'sgpa' ? 'is-on' : ''} onClick={() => setMode('sgpa')}>
-          SGPA (1 semester)
+          SGPA<small>one semester</small>
         </button>
         <button type="button" className={mode === 'cgpa' ? 'is-on' : ''} onClick={() => setMode('cgpa')}>
-          CGPA (all semesters)
+          CGPA<small>all semesters</small>
         </button>
       </div>
 
       {mode === 'sgpa' ? (
         <>
           {subjects.map((s, i) => (
-            <div className="tl-row" key={s.id}>
-              <div className="tl-field" style={{ flex: 2 }}>
+            <div className="tl-row tl-mark" key={s.id}>
+              <div className="tl-field is-wide">
                 <label>Subject {i + 1}</label>
                 <input
                   className="tl-input"
-                  placeholder="Name (optional)"
+                  placeholder="Name"
                   value={s.name}
                   onChange={(e) => update(subjects, setSubjects, s.id, { name: e.target.value })}
                 />
@@ -110,7 +123,7 @@ export default function CgpaTool() {
                 >
                   {GRADES.map(([g, p, perf]) => (
                     <option key={g} value={p}>
-                      {g} - {perf} ({p})
+                      {g} ({p}) {perf}
                     </option>
                   ))}
                 </select>
@@ -129,11 +142,12 @@ export default function CgpaTool() {
           <button type="button" className="tl-btn is-ghost is-small" onClick={() => setSubjects([...subjects, newSubject()])}>
             <ion-icon name="add-outline"></ion-icon> Add subject
           </button>
+          <button type="button" className="tl-link" onClick={clear}>Clear all</button>
         </>
       ) : (
         <>
           {sems.map((s, i) => (
-            <div className="tl-row" key={s.id}>
+            <div className="tl-row tl-mark" key={s.id}>
               <div className="tl-field">
                 <label>Sem {i + 1} SGPA</label>
                 <input
@@ -168,8 +182,24 @@ export default function CgpaTool() {
           <button type="button" className="tl-btn is-ghost is-small" onClick={() => setSems([...sems, newSemester()])}>
             <ion-icon name="add-outline"></ion-icon> Add semester
           </button>
+          <button type="button" className="tl-link" onClick={clear}>Clear all</button>
         </>
       )}
+
+      <div className="tl-result tl-live">
+        <div className="tl-stat">
+          <small>{mode === 'sgpa' ? 'Your SGPA' : 'Your CGPA'}</small>
+          <b>{result ? result.value.toFixed(2) : '--'}</b>
+        </div>
+        <div className="tl-stat">
+          <small>Percentage</small>
+          <b>{result ? `${Math.max(0, (result.value - 0.5) * 10).toFixed(1)}%` : '--'}</b>
+        </div>
+        <div className="tl-stat">
+          <small>Credits</small>
+          <b>{result ? result.credits : '--'}</b>
+        </div>
+      </div>
 
       {mode === 'sgpa' && (
         <details className="tl-grades">
@@ -187,20 +217,6 @@ export default function CgpaTool() {
         </details>
       )}
 
-      <div className="tl-result">
-        <div className="tl-stat">
-          <small>{mode === 'sgpa' ? 'Your SGPA' : 'Your CGPA'}</small>
-          <b>{result ? result.value.toFixed(2) : '--'}</b>
-        </div>
-        <div className="tl-stat">
-          <small>Percentage</small>
-          <b>{result ? `${Math.max(0, (result.value - 0.5) * 10).toFixed(1)}%` : '--'}</b>
-        </div>
-        <div className="tl-stat">
-          <small>Total credits</small>
-          <b>{result ? result.credits : '--'}</b>
-        </div>
-      </div>
       <details className="tl-math">
         <summary>JUT formulas (tap to view)</summary>
         <div className="tl-eq tl-eq-wide">

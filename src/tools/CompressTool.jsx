@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { loadPdfJs } from '../lib/pdfViewer';
 import { loadPdfLib, formatBytes } from '../lib/cdn';
-import { FilePick, FileCard, NameField, SizeCompare, TargetSize, readBytes, baseName, safeName } from './shared';
+import { FilePick, FileCard, NameField, Steps, TargetSize, readBytes, baseName, safeName } from './shared';
 import ResultActions from './ResultActions';
+import PageStrip from './PageStrip';
+import { useIncoming } from './handoff';
 
 /* ======================= PDF Compress ======================= */
 
@@ -45,6 +47,8 @@ export default function CompressTool() {
     setResult(null);
     setMsg(null);
   };
+
+  useIncoming('compress', pick);
 
   useEffect(() => setResult(null), [kb]);
 
@@ -118,7 +122,9 @@ export default function CompressTool() {
       }
       setResult({ bytes: best, size: best.length, reached: best.length <= targetBytes });
     } catch (e) {
-      setMsg({ err: true, text: `Could not compress: ${e.message || 'the file may be password-protected.'}` });
+      setMsg({ err: true, text: `Could not compress: ${
+          { PasswordException: 'the PDF is locked with a password. Save a copy without the password and choose that.', InvalidPDFException: 'the file is damaged or is not a real PDF.' }[e.name] || e.message || 'unknown error'
+        }` });
     } finally {
       setBusy(false);
       setProgress('');
@@ -133,11 +139,7 @@ export default function CompressTool() {
   return (
     <div className="tl-panel">
       <h2>PDF Compress</h2>
-      <p className="tl-help">
-        Set the size you want and we shrink the PDF to fit. Pages become images after compression, so text
-        cannot be selected or copied.
-      </p>
-
+      <Steps at={result ? 3 : file ? 2 : 1} second="Set size" />
       {!file ? (
         <FilePick accept="application/pdf" onFiles={pick} label="Tap to choose a PDF" hint="One PDF file" />
       ) : (
@@ -148,28 +150,35 @@ export default function CompressTool() {
             meta={formatBytes(file.size)}
             accept="application/pdf"
             onFiles={pick}
-            addLabel="Add new"
+            addLabel="Change"
           />
-          <SizeCompare original={file.size} target={Number(kb) * 1024 || null} result={result ? result.size : null} />
+          <PageStrip file={file} name={file.name} />
           <TargetSize original={file.size} kb={kb} setKb={setKb} />
-          <button type="button" className="tl-btn" disabled={busy} onClick={run}>
-            <ion-icon name="contract-outline"></ion-icon> {busy ? progress || 'Working...' : 'Compress'}
+          <p className="tl-tip">Pages become pictures, so their text cannot be selected afterwards.</p>
+          <button type="button" className="tl-btn is-main tl-go" disabled={busy || !(Number(kb) > 0)} onClick={run}>
+            <ion-icon name="contract-outline"></ion-icon> {busy ? progress || 'Working...' : `Compress to ${formatBytes(Number(kb) * 1024)}`}
           </button>
 
-          {result && (
-            <>
-              <p className={`tl-msg ${result.reached ? 'is-ok' : 'is-err'}`}>
-                {result.reached
-                  ? `Done: ${formatBytes(file.size)} → ${formatBytes(result.size)}.`
-                  : `Could not reach ${formatBytes(Number(kb) * 1024)}. Smallest possible is ${formatBytes(result.size)}. You can still download it, or set a larger target.`}
-              </p>
+          {result && !result.reached && (
+            <p className="tl-msg is-err">
+              Could not reach {formatBytes(Number(kb) * 1024)}. The smallest possible is {formatBytes(result.size)}.
+            </p>
+          )}
+          {result && result.size >= file.size && (
+            <p className="tl-msg is-err">This PDF is already as small as it gets. Try a smaller size, or keep the original.</p>
+          )}
+          {result && result.size < file.size && (
+            <ResultActions
+              from="compress"
+              before={file}
+              title={`${Math.round((1 - result.size / file.size) * 100)}% smaller`}
+              info={`${formatBytes(file.size)} is now ${formatBytes(result.size)}`}
+              files={[outFile()]}
+              onRename={setOutName}
+              onMessage={(t) => setMsg({ ok: true, text: t })}
+            >
               <NameField value={outName} onChange={setOutName} ext="pdf" placeholder="new file name" />
-              {result.size < file.size ? (
-                <ResultActions files={[outFile()]} onRename={setOutName} onMessage={(t) => setMsg({ ok: true, text: t })} />
-              ) : (
-                <p className="tl-msg is-err">The result is not smaller than the original, so download is off. Set a smaller target.</p>
-              )}
-            </>
+            </ResultActions>
           )}
         </>
       )}

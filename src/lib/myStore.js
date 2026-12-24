@@ -9,6 +9,7 @@
  * The file bytes are kept in a second table (blobs) so a list of items stays light.
  */
 import { getStoredEmail } from './session';
+import { isSlides, slidesPicture } from './slides';
 
 const ROOT = 'root';
 const ITEMS = 'items';
@@ -107,6 +108,7 @@ const THUMB_W = 140; // width of the small picture kept with each file
 /** a small picture of a photo or of the first page of a PDF (a data address of a JPEG), or '' if it cannot be made */
 export async function makeThumb(blob, name = '', width = THUMB_W) {
   try {
+    if (isSlides({ type: blob.type, name })) return await slidesPicture(blob);
     const canvas = document.createElement('canvas');
     const isPdfFile = blob.type === 'application/pdf' || /\.pdf$/i.test(name);
     if (isPdfFile) {

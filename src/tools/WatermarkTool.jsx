@@ -1,8 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { loadPdfJs } from '../lib/pdfViewer';
+import { loadPdfJs, PDF_FONTS } from '../lib/pdfViewer';
 import { loadPdfLib, formatBytes, downloadBlob } from '../lib/cdn';
-import { FilePick, FileCard, baseName, readBytes, safeName } from './shared';
+import { DownloadIcon, AddMore, FilePick, FileCard, Steps, baseName, openPdf, readBytes, safeName } from './shared';
 import PdfViewer from './PdfViewer';
+import PageStrip from './PageStrip';
+import WatermarkStage from './WatermarkStage';
+import { MoreActions } from './ResultActions';
+import { useIncoming } from './handoff';
 import { withSuffix } from './naming';
 import { keepFile, loadKeptFile, dropKeptFile, loadKept, saveKept, dropKept } from '../lib/keep';
 
@@ -22,6 +26,21 @@ const DEFAULTS = {
   mode: 'text', text: 'CONFIDENTIAL', size: 56, color: '#dc2626', family: 'sans', bold: true, italic: false,
   logoSize: 35, opacity: 25, angle: 45, layout: 'center', posX: 50, posY: 50, suffix: '-watermarked', fileCount: 0,
 };
+
+// where the watermark can be put with one tap: [name, left-right %, top-bottom %]
+const PLACES = [
+  ['Top left', 3, 3], ['Top', 50, 3], ['Top right', 97, 3],
+  ['Left', 3, 50], ['Centre', 50, 50], ['Right', 97, 50],
+  ['Bottom left', 3, 97], ['Bottom', 50, 97], ['Bottom right', 97, 97],
+];
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+/** Any angle as 0 to 359; close to a straight or diagonal one it clicks into it */
+const tidyAngle = (a) => {
+  const n = ((a % 360) + 360) % 360;
+  const near = Math.round(n / 45) * 45;
+  return Math.round(Math.abs(n - near) < 4 ? near : n) % 360;
+};
+const PREVIEW = 1000; // width of the preview page in pixels: stays sharp when zoomed in
 
 const EDGE = 24; // gap from the page edge for the corner layout, in PDF points
 let uid = 1;
@@ -52,8 +71,13 @@ function placeSpots(layout, w, h, itemW, itemH, up, angleDeg = 0, pos = { x: 50,
     return [[x, up ? y : h - y]];
   }
   if (layout === 'tiled') {
-    const stepX = Math.max(60, itemW * 1.5);
-    const stepY = Math.max(50, itemH * 3.2);
+    // A line of text needs wide gaps between its rows; a photo is as good as square, so its own (turned) outline decides
+    const rad = (angleDeg * Math.PI) / 180;
+    const photo = itemH > itemW * 0.4;
+    const bw = Math.abs(itemW * Math.cos(rad)) + Math.abs(itemH * Math.sin(rad));
+    const bh = Math.abs(itemW * Math.sin(rad)) + Math.abs(itemH * Math.cos(rad));
+    const stepX = Math.max(60, photo ? bw * 1.2 : itemW * 1.5);
+    const stepY = Math.max(50, photo ? bh * 1.2 : itemH * 3.2);
     const spots = [];
     let row = 0;
     for (let y = stepY / 2; y < h + stepY && spots.length < 400; y += stepY, row += 1) {
@@ -103,9 +127,11 @@ export default function WatermarkTool() {
   const [results, setResults] = useState(null); // [{ id, blob, pages }]
   const [viewing, setViewing] = useState(null);
   const [msg, setMsg] = useState(null);
-  const base = useRef(null); // { id, canvas, wPt, hPt }
-  const view = useRef(null);
-  const failed = useRef(null); // id of a PDF that could not be opened
+  const [page, setPage] = useState(null); // the page in the preview: { canvas, w, h } (w, h in PDF points)
+  const [pageNo, setPageNo] = useState(1);
+  const [pageCount, setPageCount] = useState(0);
+  const [viewErr, setViewErr] = useState('');
+  const touched = useRef(false); // files were chosen before the saved ones came back
   const keptCount = useRef(saved.fileCount || 0);
 
   const active = files.find((f) => f.id === activeId) || files[0] || null;
@@ -123,6 +149,7 @@ export default function WatermarkTool() {
       setMsg({ err: true, text: 'Please choose PDF files.' });
       return;
     }
+    touched.current = true;
     const added = pdfs.map((f) => ({ id: uid++, file: f }));
     const next = [...files, ...added];
     setFiles(next);
@@ -132,6 +159,8 @@ export default function WatermarkTool() {
     setMsg(pdfs.length < picked.length ? { err: true, text: 'Only PDF files were added.' } : null);
     persist(next);
   };
+
+  useIncoming('watermark', addFiles);
 
   const removeFile = (id) => {
     const next = files.filter((f) => f.id !== id);
@@ -177,7 +206,7 @@ export default function WatermarkTool() {
       }
       const img = await loadKeptFile('watermark-logo');
       if (dead) return;
-      if (list.length) {
+      if (list.length && !touched.current) {
         setFiles(list);
         setActiveId(list[0].id);
         keptCount.current = list.length;
@@ -209,7 +238,6 @@ export default function WatermarkTool() {
     dropKeptFile('watermark-logo');
     dropKept(SAVE_KEY);
     keptCount.current = 0;
-    base.current = null;
     setFiles([]);
     setActiveId(null);
     setLogo(null);
@@ -220,81 +248,108 @@ export default function WatermarkTool() {
 
   useEffect(() => setResults(null), [mode, text, size, color, family, bold, italic, logo, logoSize, opacity, angle, layout, posX, posY]);
 
-  /* ---------- live preview of page 1 of the selected PDF ---------- */
-  const draw = () => {
-    const c = view.current;
-    const b = base.current;
-    if (!c || !b) return;
-    c.width = b.canvas.width;
-    c.height = b.canvas.height;
-    const ctx = c.getContext('2d');
-    ctx.drawImage(b.canvas, 0, 0);
-    const k = c.width / b.wPt;
-    ctx.save();
-    ctx.globalAlpha = opacity / 100;
-
-    if (mode === 'image') {
-      if (!logo) {
-        ctx.restore();
-        return;
-      }
-      const iw = c.width * (logoSize / 100);
-      const ih = iw * (logo.img.naturalHeight / logo.img.naturalWidth);
-      placeSpots(layout, c.width, c.height, iw, ih, false, angle, { x: posX, y: posY }).forEach(([x, y]) => {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate((-angle * Math.PI) / 180);
-        ctx.drawImage(logo.img, -iw / 2, -ih / 2, iw, ih);
-        ctx.restore();
-      });
-    } else {
-      ctx.fillStyle = color;
-      ctx.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${size * k}px ${FONTS[family].css}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(text || ' ').width;
-      placeSpots(layout, c.width, c.height, tw, size * k, false, angle, { x: posX, y: posY }).forEach(([x, y]) => {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate((-angle * Math.PI) / 180);
-        ctx.fillText(text, 0, 0);
-        ctx.restore();
-      });
-    }
-    ctx.restore();
-  };
-
+  /* ---------- the page in the preview ---------- */
+  useEffect(() => setPageNo(1), [active?.id]);
   useEffect(() => {
     if (!active) return undefined;
     let dead = false;
+    let doc = null;
+    setPage(null);
+    setViewErr('');
     (async () => {
-      if ((!base.current || base.current.id !== active.id) && failed.current !== active.id) {
-        try {
-          const pdfjs = await loadPdfJs();
-          const doc = await pdfjs.getDocument({ data: (await readBytes(active.file)).slice() }).promise;
-          const page = await doc.getPage(1);
-          const v1 = page.getViewport({ scale: 1 });
-          const vw = page.getViewport({ scale: 320 / v1.width });
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.floor(vw.width);
-          canvas.height = Math.floor(vw.height);
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          await page.render({ canvasContext: ctx, viewport: vw }).promise;
-          base.current = { id: active.id, canvas, wPt: v1.width, hPt: v1.height };
-        } catch (e) {
-          failed.current = active.id;
-          if (!dead) setMsg({ err: true, text: `Could not preview ${active.file.name} (it may be password-protected).` });
-          return;
-        }
+      try {
+        const pdfjs = await loadPdfJs();
+        doc = await pdfjs.getDocument({ ...PDF_FONTS, data: await readBytes(active.file) }).promise;
+        if (dead) return;
+        setPageCount(doc.numPages);
+        const p = await doc.getPage(Math.min(pageNo, doc.numPages));
+        const v1 = p.getViewport({ scale: 1 });
+        const vw = p.getViewport({ scale: PREVIEW / v1.width });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(vw.width);
+        canvas.height = Math.floor(vw.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await p.render({ canvasContext: ctx, viewport: vw }).promise;
+        if (!dead) setPage({ canvas, w: v1.width, h: v1.height });
+      } catch (e) {
+        if (!dead) setViewErr(e.name === 'PasswordException' ? 'This PDF is locked with a password.' : 'This PDF cannot be shown.');
+      } finally {
+        doc?.destroy();
       }
-      if (!dead && base.current && base.current.id === active.id) draw();
     })();
     return () => {
       dead = true;
     };
-  }); // redraws whenever any setting changes
+  }, [active?.id, pageNo]); // eslint-disable-line
+
+  /* ---------- the watermark on the preview ---------- */
+  const textFont = (px) => `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${px}px ${FONTS[family].css}`;
+  /** Its size in preview pixels */
+  const itemSize = (ctx, cw) => {
+    if (mode === 'image') {
+      if (!logo) return null;
+      const iw = cw * (logoSize / 100);
+      return [iw, iw * (logo.img.naturalHeight / logo.img.naturalWidth)];
+    }
+    const px = (size * cw) / page.w;
+    ctx.font = textFont(px);
+    return text.trim() ? [ctx.measureText(text).width, px] : null;
+  };
+  const paint = (ctx, cw, ch) => {
+    const item = itemSize(ctx, cw);
+    if (!item) return;
+    const [iw, ih] = item;
+    ctx.save();
+    ctx.globalAlpha = opacity / 100;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    placeSpots(layout, cw, ch, iw, ih, false, angle, { x: posX, y: posY }).forEach(([x, y]) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate((-angle * Math.PI) / 180);
+      if (mode === 'image') ctx.drawImage(logo.img, -iw / 2, -ih / 2, iw, ih);
+      else ctx.fillText(text, 0, 0);
+      ctx.restore();
+    });
+    ctx.restore();
+  };
+  const mark = (() => {
+    if (!page || layout === 'tiled') return null;
+    const item = itemSize(page.canvas.getContext('2d'), page.canvas.width);
+    if (!item) return null;
+    const [x, y] = placeSpots(layout, page.canvas.width, page.canvas.height, item[0], item[1], false, angle, { x: posX, y: posY })[0];
+    return { x, y, w: item[0], h: item[1], angle };
+  })();
+
+  // moved, resized or turned with the fingers
+  const held = useRef(null);
+  const onHold = () => {
+    held.current = { size, logoSize, w: mark?.w || 0, h: mark?.h || 0 };
+  };
+  const onMark = ({ x, y, scale, turn }) => {
+    const h = held.current;
+    if (!h) return;
+    const from = mode === 'image' ? h.logoSize : h.size;
+    const to = mode === 'image' ? clamp(Math.round(from * scale), 5, 100) : clamp(Math.round(from * scale), 8, 200);
+    const next = scale === 1 && turn === angle ? angle : tidyAngle(turn);
+    const iw = (h.w * to) / from;
+    const ih = (h.h * to) / from;
+    const rad = (next * Math.PI) / 180;
+    const bw = Math.abs(iw * Math.cos(rad)) + Math.abs(ih * Math.sin(rad));
+    const bh = Math.abs(iw * Math.sin(rad)) + Math.abs(ih * Math.cos(rad));
+    const W = page.canvas.width;
+    const H = page.canvas.height;
+    const share = (at, item, all) => (all > item ? clamp(((at - item / 2) / (all - item)) * 100, 0, 100) : 50);
+    if (mode === 'image') setLogoSize(to);
+    else setSize(to);
+    setAngle(next);
+    setPosX(share(x, bw, W));
+    setPosY(share(y, bh, H));
+    setLayout('custom');
+  };
 
   /* ---------- names ---------- */
   const nameFor = (id) => names[id] ?? baseName(files.find((f) => f.id === id)?.file.name || 'file');
@@ -303,25 +358,46 @@ export default function WatermarkTool() {
 
   /* ---------- stamp every PDF ---------- */
   const stampOne = async (lib, file, pngBytes) => {
-    const doc = await lib.PDFDocument.load(await readBytes(file), { ignoreEncryption: true });
+    const doc = await openPdf(lib, file);
     const rad = (angle * Math.PI) / 180;
     const alpha = opacity / 100;
 
-    // pdf-lib rotates around the item's bottom-left point, so shift it so the item's centre lands on (cx, cy)
-    const anchor = (cx, cy, iw, ih) => ({
-      x: cx - (iw / 2) * Math.cos(rad) + (ih / 2) * Math.sin(rad),
-      y: cy - (iw / 2) * Math.sin(rad) - (ih / 2) * Math.cos(rad),
-    });
+    // A page can be stored sideways (scans often are) or cropped: measure it the way it is seen, then turn the
+    // spot and the angle back to how it is stored.
+    const seen = (page) => {
+      const box = page.getCropBox();
+      const turn = ((page.getRotation().angle % 360) + 360) % 360;
+      const side = turn === 90 || turn === 270;
+      const toPage = (x, y) => {
+        if (turn === 90) return [box.x + box.width - y, box.y + x];
+        if (turn === 180) return [box.x + box.width - x, box.y + box.height - y];
+        if (turn === 270) return [box.x + y, box.y + box.height - x];
+        return [box.x + x, box.y + y];
+      };
+      return {
+        width: side ? box.height : box.width,
+        height: side ? box.width : box.height,
+        rotate: lib.degrees(angle + turn),
+        // pdf-lib rotates around the item's bottom-left point, so shift it so the item's centre lands on (cx, cy)
+        anchor: (cx, cy, iw, ih) => {
+          const [x, y] = toPage(
+            cx - (iw / 2) * Math.cos(rad) + (ih / 2) * Math.sin(rad),
+            cy - (iw / 2) * Math.sin(rad) - (ih / 2) * Math.cos(rad),
+          );
+          return { x, y };
+        },
+      };
+    };
 
     if (mode === 'image') {
       const png = await doc.embedPng(pngBytes.bytes);
       doc.getPages().forEach((page) => {
-        const { width, height } = page.getSize();
+        const { width, height, rotate, anchor } = seen(page);
         const iw = width * (logoSize / 100);
         const ih = iw * (pngBytes.h / pngBytes.w);
         placeSpots(layout, width, height, iw, ih, true, angle, { x: posX, y: posY }).forEach(([cx, cy]) => {
           const { x, y } = anchor(cx, cy, iw, ih);
-          page.drawImage(png, { x, y, width: iw, height: ih, opacity: alpha, rotate: lib.degrees(angle) });
+          page.drawImage(png, { x, y, width: iw, height: ih, opacity: alpha, rotate });
         });
       });
     } else {
@@ -330,10 +406,10 @@ export default function WatermarkTool() {
       const tw = font.widthOfTextAtSize(text, size);
       const th = size * 0.7;
       doc.getPages().forEach((page) => {
-        const { width, height } = page.getSize();
+        const { width, height, rotate, anchor } = seen(page);
         placeSpots(layout, width, height, tw, size, true, angle, { x: posX, y: posY }).forEach(([cx, cy]) => {
           const { x, y } = anchor(cx, cy, tw, th);
-          page.drawText(text, { x, y, size, font, color: lib.rgb(r, g, bl), opacity: alpha, rotate: lib.degrees(angle) });
+          page.drawText(text, { x, y, size, font, color: lib.rgb(r, g, bl), opacity: alpha, rotate });
         });
       });
     }
@@ -399,117 +475,67 @@ export default function WatermarkTool() {
     setMsg({ ok: true, text: `${results.length} PDF${results.length === 1 ? '' : 's'} downloading...` });
   };
 
+  const done = useRef(null);
+  useEffect(() => {
+    if (results?.length) done.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [results]);
+
   const viewed = viewing !== null && results ? results.find((r) => r.id === viewing) : null;
 
   return (
     <div className="tl-panel">
       <h2>PDF Watermark</h2>
-      <p className="tl-help">
-        Stamp text or your own photo/logo on every page of one or many PDFs at once. The preview shows page 1 of
-        the PDF you tap in the list.
-      </p>
-
+      <Steps at={results?.length ? 3 : files.length ? 2 : 1} second="Place it" />
       {files.length === 0 ? (
         <FilePick accept="application/pdf" multiple onFiles={addFiles} label="Tap to choose PDFs" hint="One or many PDF files" />
       ) : (
         <>
-          <div className="tl-row">
-            <label className="tl-btn is-ghost is-small">
-              <ion-icon name="add-circle-outline"></ion-icon> Add new
-              <input
-                type="file"
-                accept="application/pdf"
-                multiple
-                hidden
-                onChange={(e) => {
-                  const list = Array.from(e.target.files || []);
-                  if (list.length) addFiles(list);
-                  e.target.value = '';
-                }}
-              />
-            </label>
-            <button type="button" className="tl-btn is-ghost is-small" onClick={forget}>
-              Remove all
-            </button>
+          <div className="tl-bar">
+            <AddMore accept="application/pdf" onFiles={addFiles} />
+            <button type="button" className="tl-link" onClick={forget}>Remove all</button>
           </div>
 
-          <ul className="tl-list">
+          <ul className="tl-files">
             {files.map((f, i) => (
-              <li
-                key={f.id}
-                className={f.id === (active && active.id) ? 'is-picked' : ''}
-                onClick={() => setActiveId(f.id)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setActiveId(f.id)}
-              >
-                <span className="tl-name">{i + 1}. {f.file.name}</span>
-                <small>{formatBytes(f.file.size)}</small>
-                <button
-                  type="button"
-                  className="tl-icon-btn"
-                  aria-label="Remove"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeFile(f.id);
-                  }}
-                >
+              <li key={f.id} className={f === active ? 'is-on' : ''}>
+                <button type="button" aria-pressed={f === active} onClick={() => setActiveId(f.id)}>
+                  <b>{i + 1}. {f.file.name}</b>
+                  <small>{formatBytes(f.file.size)}</small>
+                </button>
+                <button type="button" className="tl-icon-btn" aria-label={`Remove ${f.file.name}`} onClick={() => removeFile(f.id)}>
                   <ion-icon name="close-outline"></ion-icon>
                 </button>
               </li>
             ))}
           </ul>
 
-          <p className="tl-keepnote">
-            <ion-icon name="save-outline"></ion-icon>
-            <span>{restored ? 'Your last files were restored. ' : ''}Saved on this device, so a refresh will not lose them.</span>
+          <WatermarkStage page={page} paint={paint} mark={mark} onHold={onHold} onMark={onMark} busyText={viewErr || 'Opening the page...'} />
+          {pageCount > 1 && (
+            <div className="tl-pager">
+              <button type="button" className="tl-icon-btn" aria-label="Previous page" disabled={pageNo <= 1} onClick={() => setPageNo(pageNo - 1)}>
+                <ion-icon name="chevron-back-outline"></ion-icon>
+              </button>
+              <span>Page {pageNo} of {pageCount}</span>
+              <button type="button" className="tl-icon-btn" aria-label="Next page" disabled={pageNo >= pageCount} onClick={() => setPageNo(pageNo + 1)}>
+                <ion-icon name="chevron-forward-outline"></ion-icon>
+              </button>
+            </div>
+          )}
+          <p className="tl-tip">
+            {mode === 'image' && !logo ? 'Choose the photo or logo below, it then shows on the page.' : layout === 'tiled' ? 'Pinch with two fingers to zoom the page.' : 'Drag the watermark to move it. Two fingers on it resize and turn it, two fingers on the page zoom.'}
           </p>
 
-          <div className="tl-wm-view">
-            <canvas ref={view} />
-          </div>
-
-          <div className="tl-tabs" role="tablist">
-            <button type="button" className={mode === 'text' ? 'is-on' : ''} onClick={() => setMode('text')}>
-              Text
-            </button>
-            <button type="button" className={mode === 'image' ? 'is-on' : ''} onClick={() => setMode('image')}>
-              Photo / Logo
-            </button>
+          <div className="tl-seg">
+            <button type="button" className={mode === 'text' ? 'is-on' : ''} onClick={() => setMode('text')}>Text</button>
+            <button type="button" className={mode === 'image' ? 'is-on' : ''} onClick={() => setMode('image')}>Photo / Logo</button>
           </div>
 
           {mode === 'text' ? (
             <>
               <div className="tl-row">
-                <div className="tl-field">
-                  <label>Watermark text</label>
-                  <input className="tl-input" value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. CONFIDENTIAL" />
-                </div>
+                <input className="tl-input" aria-label="Watermark text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Type the watermark, e.g. your name" />
               </div>
-              <div className="tl-row">
-                <div className="tl-field">
-                  <label>Font</label>
-                  <select className="tl-select" value={family} onChange={(e) => setFamily(e.target.value)}>
-                    {Object.entries(FONTS).map(([k, v]) => (
-                      <option key={k} value={k}>{v.label}</option>
-                    ))}
-                  </select>
-                </div>
-                <label className="tl-check">
-                  <input type="checkbox" checked={bold} onChange={(e) => setBold(e.target.checked)} /> Bold
-                </label>
-                <label className="tl-check">
-                  <input type="checkbox" checked={italic} onChange={(e) => setItalic(e.target.checked)} /> Italic
-                </label>
-              </div>
-              <div className="tl-row">
-                <div className="tl-field">
-                  <label>Text size ({size})</label>
-                  <input type="range" min="16" max="140" value={size} onChange={(e) => setSize(Number(e.target.value))} />
-                </div>
-              </div>
-              <div className="tl-row">
-                <span className="tl-swatch-label">Colour</span>
+              <div className="tl-swatches">
                 {COLORS.map((c) => (
                   <button
                     key={c}
@@ -522,91 +548,93 @@ export default function WatermarkTool() {
                 ))}
               </div>
             </>
+          ) : !logo ? (
+            <FilePick accept="image/*" onFiles={pickLogo} label="Tap to choose a photo or logo" hint="PNG with a transparent background looks best" />
           ) : (
-            <>
-              {!logo ? (
-                <FilePick accept="image/*" onFiles={pickLogo} label="Tap to choose a photo or logo" hint="PNG with a transparent background looks best" />
-              ) : (
-                <FileCard
-                  icon="image-outline"
-                  name={logo.name}
-                  meta={`${logo.img.naturalWidth} x ${logo.img.naturalHeight}px`}
-                  accept="image/*"
-                  onFiles={pickLogo}
-                  addLabel="Change"
-                />
-              )}
-              <div className="tl-row">
-                <div className="tl-field">
-                  <label>Photo size ({logoSize}% of page width)</label>
-                  <input type="range" min="8" max="90" value={logoSize} onChange={(e) => setLogoSize(Number(e.target.value))} />
+            <FileCard
+              icon="image-outline"
+              name={logo.name}
+              meta={`${logo.img.naturalWidth} x ${logo.img.naturalHeight}px`}
+              accept="image/*"
+              onFiles={pickLogo}
+              addLabel="Change"
+            />
+          )}
+
+          <label className="tl-slide">
+            Size
+            {mode === 'text'
+              ? <input type="range" min="8" max="200" value={size} onChange={(e) => setSize(Number(e.target.value))} />
+              : <input type="range" min="5" max="100" value={logoSize} onChange={(e) => setLogoSize(Number(e.target.value))} />}
+            <b>{mode === 'text' ? size : `${logoSize}%`}</b>
+          </label>
+          <label className="tl-slide">
+            Darkness
+            <input type="range" min="5" max="100" value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} />
+            <b>{opacity}%</b>
+          </label>
+          <label className="tl-slide">
+            Turn
+            <input type="range" min="0" max="359" value={angle} onChange={(e) => setAngle(tidyAngle(Number(e.target.value)))} />
+            <b>{angle}°</b>
+          </label>
+
+          <div className="tl-seg">
+            <button type="button" className={layout !== 'tiled' ? 'is-on' : ''} onClick={() => layout === 'tiled' && setLayout('center')}>One</button>
+            <button type="button" className={layout === 'tiled' ? 'is-on' : ''} onClick={() => setLayout('tiled')}>All over the page</button>
+          </div>
+
+          <details className="tl-extra">
+            <summary>More: place, font and file name</summary>
+            {layout !== 'tiled' && (
+              <>
+                <p className="tl-label">Place</p>
+                <div className="tl-places">
+                  {PLACES.map(([label, x, y]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-label={label}
+                      title={label}
+                      className={(layout === 'center' ? x === 50 && y === 50 : layout === 'custom' && Math.abs(posX - x) < 2 && Math.abs(posY - y) < 2) ? 'is-on' : ''}
+                      onClick={() => {
+                        setPosX(x);
+                        setPosY(y);
+                        setLayout('custom');
+                      }}
+                    />
+                  ))}
                 </div>
-              </div>
-            </>
-          )}
-
-          <div className="tl-row">
+              </>
+            )}
+            {mode === 'text' && (
+              <>
+                <p className="tl-label">Font</p>
+                <div className="tl-seg">
+                  {Object.entries(FONTS).map(([key, f]) => (
+                    <button key={key} type="button" className={family === key ? 'is-on' : ''} style={{ fontFamily: f.css }} onClick={() => setFamily(key)}>
+                      {f.label.split(' ')[0]}
+                    </button>
+                  ))}
+                </div>
+                <div className="tl-chips">
+                  <button type="button" className={`tl-chipbtn ${bold ? 'is-on' : ''}`} aria-pressed={bold} onClick={() => setBold(!bold)}><b>Bold</b></button>
+                  <button type="button" className={`tl-chipbtn ${italic ? 'is-on' : ''}`} aria-pressed={italic} onClick={() => setItalic(!italic)}><i>Italic</i></button>
+                </div>
+              </>
+            )}
             <div className="tl-field">
-              <label>Visibility ({opacity}%)</label>
-              <input type="range" min="5" max="100" value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} />
-            </div>
-          </div>
-          <div className="tl-row">
-            <div className="tl-field">
-              <label>Layout</label>
-              <select className="tl-select" value={layout} onChange={(e) => setLayout(e.target.value)}>
-                <option value="center">One in the centre</option>
-                <option value="tiled">Repeated all over the page</option>
-                <option value="corner">Bottom-right corner</option>
-                <option value="custom">Set position with sliders</option>
-              </select>
-            </div>
-            <div className="tl-field">
-              <label>Angle</label>
-              <select className="tl-select" value={angle} onChange={(e) => setAngle(Number(e.target.value))}>
-                <option value={45}>Diagonal</option>
-                <option value={0}>Straight</option>
-                <option value={90}>Vertical</option>
-              </select>
-            </div>
-          </div>
-
-          {layout === 'custom' && (
-            <div className="tl-possliders">
-              <div className="tl-field">
-                <label>Left - Right ({posX}%)</label>
-                <input type="range" min="0" max="100" value={posX} onChange={(e) => setPosX(Number(e.target.value))} />
-              </div>
-              <div className="tl-field">
-                <label>Top - Bottom ({posY}%)</label>
-                <input type="range" min="0" max="100" value={posY} onChange={(e) => setPosY(Number(e.target.value))} />
-              </div>
-              <button
-                type="button"
-                className="tl-btn is-ghost is-small"
-                onClick={() => {
-                  setPosX(50);
-                  setPosY(50);
-                }}
-              >
-                Back to centre
-              </button>
-            </div>
-          )}
-
-          <div className="tl-row">
-            <div className="tl-field">
-              <label>Add at the end of every name (optional)</label>
+              <label>Added at the end of the file name</label>
               <input className="tl-input" value={suffix} placeholder="e.g. -watermarked" onChange={(e) => setSuffix(e.target.value)} />
             </div>
-          </div>
+          </details>
 
-          <div className="tl-outs">
+          {results && results.length > 0 && <div className="tl-outs">
             <p className="tl-outs-head">
-              {results ? 'Your PDFs are ready. You can still rename them.' : 'File names (tap a name to change it)'}
+              {results.length > 1 ? 'Your PDFs are ready' : 'Your PDF is ready'}
             </p>
-            {files.map((f, i) => {
-              const res = results ? results.find((x) => x.id === f.id) : null;
+            {files.filter((f) => results.some((x) => x.id === f.id)).map((f, i) => {
+              const res = results.find((x) => x.id === f.id);
               return (
                 <div className={`tl-pdfcard ${res ? 'is-ready' : ''}`} key={f.id}>
                   <div className="tl-pdfcard-top">
@@ -623,7 +651,7 @@ export default function WatermarkTool() {
                           <ion-icon name="scan-outline"></ion-icon>
                         </button>
                         <button type="button" className="tl-dl-btn" aria-label="Download" onClick={() => downloadBlob(res.blob, finalName(f.id))}>
-                          <ion-icon name="download-outline"></ion-icon>
+                          <DownloadIcon />
                         </button>
                       </>
                     )}
@@ -633,21 +661,29 @@ export default function WatermarkTool() {
                     {res && <span className="tl-chip-soft is-size">{formatBytes(res.blob.size)}</span>}
                     <span className="tl-pdfcard-saved-name" title={finalName(f.id)}>{finalName(f.id)}</span>
                   </p>
+                  {i < 6 && <PageStrip file={res.blob} name={finalName(f.id)} max={8} />}
                 </div>
               );
             })}
-          </div>
+          </div>}
 
-          <div className="tl-btn-pair">
-            <button type="button" className="tl-btn" disabled={!!busy} onClick={apply}>
-              <ion-icon name="water-outline"></ion-icon> {busy || `Add watermark${files.length > 1 ? ` (${files.length} PDFs)` : ''}`}
+          {!results?.length ? (
+            <button type="button" className="tl-btn is-main tl-go" disabled={!!busy} onClick={apply}>
+              <ion-icon name="water-outline"></ion-icon> {busy || `Add watermark${files.length > 1 ? ` to ${files.length} PDFs` : ''}`}
             </button>
-            {results && results.length > 1 && (
-              <button type="button" className="tl-dl-btn is-all" onClick={downloadAll}>
-                <ion-icon name="download-outline"></ion-icon> Download all ({results.length})
+          ) : (
+            <div className="tl-ready-more" ref={done}>
+              <button type="button" className="tl-btn is-main is-download" onClick={downloadAll}>
+                <DownloadIcon /> Download{results.length > 1 ? ` all (${results.length})` : ''}
               </button>
-            )}
-          </div>
+              <MoreActions files={results.map((r) => ({ blob: r.blob, name: finalName(r.id) }))} from="watermark" onMessage={(t) => setMsg({ ok: true, text: t })} />
+            </div>
+          )}
+
+          <p className="tl-keepnote">
+            <ion-icon name="save-outline"></ion-icon>
+            <span>{restored ? 'Your last files were restored. ' : ''}Saved on this device, so a refresh will not lose them.</span>
+          </p>
 
           {viewed && (
             <PdfViewer

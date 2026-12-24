@@ -1,0 +1,23 @@
+/* The pictures of CardIcon.jsx */
+.ci {
+  --deep: color-mix(in srgb, #000000 42%, var(--tint));
+  width: 68%;
+  height: 68%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
+}
+
+.ci .i-top { stop-color: var(--tint); stop-color: color-mix(in srgb, #ffffff 48%, var(--tint)); }
+.ci .i-end { stop-color: var(--tint); }
+.ci .i-m { fill: var(--main); }
+.ci .i-d { fill: #52525b; fill: var(--deep); }
+.ci .i-w { fill: #ffffff; }
+.ci :is(.i-l, .i-t, .i-s, .i-q, .i-h, .i-p, .i-e, .i-n) { fill: none; stroke: #ffffff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ci .i-t { stroke: var(--tint); stroke-width: 2.2; }
+.ci .i-s { stroke-width: 3.2; }
+.ci .i-q { stroke-width: 4; }
+.ci .i-h { stroke: #18181b; stroke-width: 3; }
+.ci .i-p { stroke-width: 4.6; }
+.ci .i-e { stroke: #18181b; stroke-width: 4.6; }
+.ci .i-n { stroke-width: 1.9; }
+.ci .is-thin { stroke-width: 2.1; }

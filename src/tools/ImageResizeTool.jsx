@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { formatBytes } from '../lib/cdn';
-import { FilePick, FileCard, NameField, SizeCompare, baseName, safeName } from './shared';
+import { FilePick, FileCard, NameField, Steps, baseName, safeName } from './shared';
 import ResultActions from './ResultActions';
+import { useIncoming } from './handoff';
 
 /* ======================= Image resize (with crop area) ======================= */
 
@@ -9,6 +10,14 @@ const FORMATS = [
   ['image/jpeg', 'JPG', 'jpg'],
   ['image/png', 'PNG', 'png'],
   ['image/webp', 'WebP', 'webp'],
+];
+
+// one tap for what online forms usually ask: [name, width, height, max KB]
+const READY = [
+  ['Photo', 200, 230, 50],
+  ['Signature', 140, 60, 20],
+  ['Passport', 413, 531, 100],
+  ['Square', 1080, 1080, ''],
 ];
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -21,8 +30,7 @@ export default function ImageResizeTool() {
   const [w, setW] = useState('');
   const [h, setH] = useState('');
   const [lock, setLock] = useState(true);
-  const [zoom, setZoom] = useState(100); // size of the selected area, in % of the largest possible
-  const [pos, setPos] = useState({ x: 0, y: 0 }); // top-left of the selected area, in source pixels
+  const [box, setBox] = useState(null); // the part that is kept, in pixels of the photo: { x, y, w, h }
   const [fmt, setFmt] = useState('image/jpeg');
   const [quality, setQuality] = useState(85);
   const [maxKb, setMaxKb] = useState('');
@@ -46,77 +54,148 @@ export default function ImageResizeTool() {
       setNatural({ w: img.naturalWidth, h: img.naturalHeight });
       setW(String(img.naturalWidth));
       setH(String(img.naturalHeight));
-      setZoom(100);
-      setPos({ x: 0, y: 0 });
+      setBox({ x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight });
+      imgRef.current = img;
+      setFile(f);
+      setOutName(baseName(f.name) + '-resized');
+      setSrc(url);
+      setResult(null);
+      setMsg(null);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setMsg({ err: true, text: `"${f.name}" could not be read. It may be damaged, or a type this browser cannot open (try JPG or PNG).` });
     };
     img.src = url;
-    imgRef.current = img;
-    setFile(f);
-    setOutName(baseName(f.name) + '-resized');
-    setSrc(url);
-    setResult(null);
-    setMsg(null);
+  };
+
+  useIncoming('image', pick);
+
+  /** The largest area of this shape, around the middle of the present one */
+  const fitted = (ratio, cur) => {
+    const bw = Math.min(natural.w, natural.h * ratio);
+    const bh = bw / ratio;
+    return {
+      w: bw,
+      h: bh,
+      x: clamp(cur.x + cur.w / 2 - bw / 2, 0, natural.w - bw),
+      y: clamp(cur.y + cur.h / 2 - bh / 2, 0, natural.h - bh),
+    };
+  };
+  const applyReady = ([, rw, rh, kb]) => {
+    setW(String(rw));
+    setH(String(rh));
+    setMaxKb(String(kb));
+    if (kb) setFmt('image/jpeg');
+    setBox((cur) => fitted(rw / rh, cur));
+  };
+  const applyWhole = (share) => {
+    setW(String(Math.max(1, Math.round(natural.w * share))));
+    setH(String(Math.max(1, Math.round(natural.h * share))));
+    setMaxKb('');
+    setBox({ x: 0, y: 0, w: natural.w, h: natural.h });
   };
 
   const outW = Math.round(Number(w)) || 0;
   const outH = Math.round(Number(h)) || 0;
 
-  // The selected area keeps the output's shape (w : h) and can be slid anywhere on the photo.
-  const box = useMemo(() => {
-    if (!natural || !(outW > 0 && outH > 0)) return null;
-    const r = outW / outH;
-    let mw;
-    let mh;
-    if (natural.w / natural.h > r) {
-      mh = natural.h;
-      mw = mh * r;
-    } else {
-      mw = natural.w;
-      mh = mw / r;
-    }
-    const bw = mw * (zoom / 100);
-    const bh = mh * (zoom / 100);
-    return {
-      w: bw,
-      h: bh,
-      x: clamp(pos.x, 0, natural.w - bw),
-      y: clamp(pos.y, 0, natural.h - bh),
-    };
-  }, [natural, outW, outH, zoom, pos]);
+  const largest = box ? fitted(box.w / box.h, box) : null;
+  const zoom = box ? Math.round((box.w / largest.w) * 100) : 100; // the area in % of the largest one of its shape
 
-  useEffect(() => setResult(null), [w, h, zoom, pos, fmt, quality, maxKb]);
+  useEffect(() => setResult(null), [w, h, box, fmt, quality, maxKb]);
 
+  // width and height together: the other one follows; apart: the kept part takes the new shape
   const changeW = (v) => {
     setW(v);
-    if (lock && natural && Number(v) > 0) setH(String(Math.round((Number(v) * natural.h) / natural.w)));
+    if (!box || !(Number(v) > 0)) return;
+    if (lock) setH(String(Math.max(1, Math.round((Number(v) * box.h) / box.w))));
+    else if (outH > 0) setBox((cur) => fitted(Number(v) / outH, cur));
   };
   const changeH = (v) => {
     setH(v);
-    if (lock && natural && Number(v) > 0) setW(String(Math.round((Number(v) * natural.w) / natural.h)));
+    if (!box || !(Number(v) > 0)) return;
+    if (lock) setW(String(Math.max(1, Math.round((Number(v) * box.w) / box.h))));
+    else if (outW > 0) setBox((cur) => fitted(outW / Number(v), cur));
   };
 
-  const onDown = (e) => {
-    if (!box) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    drag.current = { sx: e.clientX, sy: e.clientY, bx: box.x, by: box.y };
-  };
-  const onMove = (e) => {
-    if (!drag.current || !box || !wrapRef.current) return;
-    const rect = wrapRef.current.getBoundingClientRect();
-    const k = natural.w / rect.width;
-    setPos({
-      x: clamp(drag.current.bx + (e.clientX - drag.current.sx) * k, 0, natural.w - box.w),
-      y: clamp(drag.current.by + (e.clientY - drag.current.sy) * k, 0, natural.h - box.h),
+  /** Same shape, other size, around the middle of `from` */
+  const scaleTo = (from, wide) => {
+    const max = fitted(from.w / from.h, from);
+    const nw = clamp(wide, max.w * 0.1, max.w);
+    const nh = (nw * from.h) / from.w;
+    setBox({
+      w: nw,
+      h: nh,
+      x: clamp(from.x + (from.w - nw) / 2, 0, natural.w - nw),
+      y: clamp(from.y + (from.h - nh) / 2, 0, natural.h - nh),
     });
   };
-  const onUp = () => {
-    drag.current = null;
+
+  // One finger slides the area, two make it bigger or smaller; a corner does the same with one finger,
+  // the bars on the sides change only the width or only the height
+  const fingers = useRef(new Map());
+  const span = () => {
+    const [a, b] = [...fingers.current.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  const hold = (grip) => {
+    const list = [...fingers.current.values()];
+    if (list.length === 1) drag.current = { sx: list[0].x, sy: list[0].y, from: box, grip, outW, outH };
+    else if (list.length === 2) drag.current = { span: span(), from: box };
+    else drag.current = null;
+  };
+  const onDown = (e) => {
+    if (!box) return;
+    if (e.pointerType === 'mouse') e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    hold(fingers.current.size === 1 ? e.target.closest('[data-grip]')?.dataset.grip : undefined);
+  };
+  const onMove = (e) => {
+    if (!drag.current || !box || !wrapRef.current || !fingers.current.has(e.pointerId)) return;
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const d = drag.current;
+    if (d.span) {
+      scaleTo(d.from, (d.from.w * span()) / d.span);
+      return;
+    }
+    const k = natural.w / wrapRef.current.getBoundingClientRect().width;
+    const dx = (e.clientX - d.sx) * k;
+    const dy = (e.clientY - d.sy) * k;
+    const f = d.from;
+    if (!d.grip) {
+      setBox({ ...f, x: clamp(f.x + dx, 0, natural.w - f.w), y: clamp(f.y + dy, 0, natural.h - f.h) });
+      return;
+    }
+    const least = 54 * k; // still easy to hold on the screen
+    const left = d.grip.includes('w');
+    const top = d.grip.includes('n');
+    const roomW = left ? f.x + f.w : natural.w - f.x;
+    const roomH = top ? f.y + f.h : natural.h - f.y;
+    let nw = f.w;
+    let nh = f.h;
+    if (d.grip.length === 2) {
+      // corner: the shape stays, the opposite corner stays where it is
+      const grow = Math.max((f.w + (left ? -dx : dx)) / f.w, (f.h + (top ? -dy : dy)) / f.h);
+      const max = Math.min(roomW / f.w, roomH / f.h);
+      const g = clamp(grow, Math.min(max, least / Math.min(f.w, f.h)), max);
+      nw = f.w * g;
+      nh = f.h * g;
+    } else if (d.grip === 'e' || d.grip === 'w') {
+      nw = clamp(f.w + (left ? -dx : dx), Math.min(least, roomW), roomW);
+      setW(String(Math.max(1, Math.round((d.outW * nw) / f.w))));
+    } else {
+      nh = clamp(f.h + (top ? -dy : dy), Math.min(least, roomH), roomH);
+      setH(String(Math.max(1, Math.round((d.outH * nh) / f.h))));
+    }
+    setBox({ w: nw, h: nh, x: left ? f.x + f.w - nw : f.x, y: top ? f.y + f.h - nh : f.y });
+  };
+  const onUp = (e) => {
+    fingers.current.delete(e.pointerId);
+    if (box) hold();
   };
 
   const keptPct = box ? Math.round(((box.w * box.h) / (natural.w * natural.h)) * 100) : 100;
-  const cutX = box ? Math.round(natural.w - box.w) : 0;
-  const cutY = box ? Math.round(natural.h - box.h) : 0;
 
   const encode = (canvas, type, q) => new Promise((res) => canvas.toBlob(res, type, q));
 
@@ -137,7 +216,7 @@ export default function ImageResizeTool() {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(imgRef.current, box.x, box.y, box.w, box.h, 0, 0, outW, outH);
 
-    const target = Number(maxKb) * 1024;
+    const target = fmt === 'image/png' ? 0 : Number(maxKb) * 1024; // a PNG has no quality to lower
     let blob;
     let reached = true;
     if (fmt !== 'image/png' && target > 0) {
@@ -160,7 +239,6 @@ export default function ImageResizeTool() {
       }
     } else {
       blob = await encode(canvas, fmt, quality / 100);
-      if (fmt === 'image/png' && target > 0) reached = blob.size <= target;
     }
     if (!blob) {
       setMsg({ err: true, text: 'This browser cannot save that format. Try JPG.' });
@@ -178,11 +256,7 @@ export default function ImageResizeTool() {
   return (
     <div className="tl-panel">
       <h2>Image Resize</h2>
-      <p className="tl-help">
-        Choose the size you want, then slide the selected area over the photo to pick the part you keep. The
-        dark part is what gets cut.
-      </p>
-
+      <Steps at={result ? 3 : file ? 2 : 1} second="Set size" />
       {!file ? (
         <FilePick accept="image/*" onFiles={pick} label="Tap to choose an image" hint="JPG, PNG or WebP" />
       ) : (
@@ -193,8 +267,32 @@ export default function ImageResizeTool() {
             meta={`${natural ? `${natural.w} x ${natural.h}px · ` : ''}${formatBytes(file.size)}`}
             accept="image/*"
             onFiles={pick}
-            addLabel="Add new"
+            addLabel="Change"
           />
+
+          {natural && (
+            <>
+              <p className="tl-label">Pick a size</p>
+              <div className="tl-chips">
+                {READY.map((x) => (
+                  <button
+                    key={x[0]}
+                    type="button"
+                    className={`tl-chipbtn is-tall ${outW === x[1] && outH === x[2] ? 'is-on' : ''}`}
+                    onClick={() => applyReady(x)}
+                  >
+                    {x[0]}<small>{x[1]} x {x[2]}</small>{x[3] && <small>{x[3]} KB</small>}
+                  </button>
+                ))}
+                <button type="button" className={`tl-chipbtn is-tall ${keptPct === 100 && outW === natural.w ? 'is-on' : ''}`} onClick={() => applyWhole(1)}>
+                  Original<small>{natural.w} x {natural.h}</small>
+                </button>
+                <button type="button" className={`tl-chipbtn is-tall ${keptPct === 100 && outW === Math.round(natural.w / 2) ? 'is-on' : ''}`} onClick={() => applyWhole(0.5)}>
+                  Half<small>{Math.round(natural.w / 2)} x {Math.round(natural.h / 2)}</small>
+                </button>
+              </div>
+            </>
+          )}
 
           {src && (
             <div className="tl-crop-wrap">
@@ -202,7 +300,7 @@ export default function ImageResizeTool() {
                 <img src={src} alt="Selected" draggable="false" />
                 {box && (
                   <div
-                    className="tl-crop-box"
+                    className={`tl-crop-box ${keptPct === 100 ? 'is-full' : ''}`}
                     style={{
                       left: `${(box.x / natural.w) * 100}%`,
                       top: `${(box.y / natural.h) * 100}%`,
@@ -214,25 +312,19 @@ export default function ImageResizeTool() {
                     onPointerUp={onUp}
                     onPointerCancel={onUp}
                   >
-                    <span className="tl-crop-tag">Keep</span>
+                    <span className="tl-crop-size">{outW || '?'} x {outH || '?'}</span>
+                    {['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'].map((g) => <i key={g} className={`tl-grab is-${g}`} data-grip={g} />)}
                   </div>
                 )}
               </div>
-              <p className="tl-crop-stat">
-                <span className="is-keep">Kept {keptPct}%</span>
-                <span className="is-cut">Cut {100 - keptPct}%</span>
-                {(cutX > 0 || cutY > 0) && (
-                  <small>
-                    {cutX > 0 ? `${cutX}px from width` : ''}
-                    {cutX > 0 && cutY > 0 ? ', ' : ''}
-                    {cutY > 0 ? `${cutY}px from height` : ''}
-                  </small>
-                )}
+              <p className="tl-tip">
+                Drag a corner to make the area bigger or smaller, a side bar for only the width or the height. Drag the middle to move it.
               </p>
-              <div className="tl-field" style={{ marginBottom: 10 }}>
-                <label>Selected area size ({zoom}%)</label>
-                <input type="range" min="20" max="100" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} />
-              </div>
+              <label className="tl-slide">
+                Area
+                <input type="range" min="10" max="100" value={zoom} onChange={(e) => scaleTo(box, (largest.w * Number(e.target.value)) / 100)} />
+                <b>{zoom}%</b>
+              </label>
             </div>
           )}
 
@@ -246,58 +338,59 @@ export default function ImageResizeTool() {
               <input className="tl-input" inputMode="numeric" value={h} onChange={(e) => changeH(e.target.value)} />
             </div>
           </div>
-          <div className="tl-row">
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 700 }}>
-              <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> Keep original proportion (no cut)
-            </label>
-          </div>
-          <div className="tl-row">
-            <div className="tl-field">
-              <label>Format</label>
-              <select className="tl-select" value={fmt} onChange={(e) => setFmt(e.target.value)}>
-                {FORMATS.map(([v, l]) => (
-                  <option key={v} value={v}>{l}</option>
-                ))}
-              </select>
-            </div>
-            {fmt !== 'image/png' && !maxKb && (
-              <div className="tl-field">
-                <label>Quality {quality}%</label>
-                <input type="range" min="30" max="100" value={quality} onChange={(e) => setQuality(Number(e.target.value))} />
-              </div>
-            )}
+          <label className="tl-tick">
+            <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> Width and height change together
+          </label>
+
+          <p className="tl-label">Save as</p>
+          <div className="tl-seg">
+            {FORMATS.map(([v, l]) => (
+              <button key={v} type="button" className={fmt === v ? 'is-on' : ''} onClick={() => setFmt(v)}>{l}</button>
+            ))}
           </div>
           {fmt !== 'image/png' && (
-            <div className="tl-row">
-              <div className="tl-field">
-                <label>Max file size in KB (optional)</label>
-                <input
-                  className="tl-input"
-                  inputMode="numeric"
-                  placeholder={`e.g. 50 (original ${Math.round(file.size / 1024)} KB)`}
-                  value={maxKb}
-                  onChange={(e) => setMaxKb(e.target.value.replace(/[^0-9]/g, ''))}
-                />
+            <>
+              <div className="tl-row">
+                <div className="tl-field">
+                  <label>Largest file size in KB (optional)</label>
+                  <input
+                    className="tl-input"
+                    inputMode="numeric"
+                    placeholder={`e.g. 50 (now ${Math.round(file.size / 1024)} KB)`}
+                    value={maxKb}
+                    onChange={(e) => setMaxKb(e.target.value.replace(/[^0-9]/g, ''))}
+                  />
+                </div>
               </div>
-            </div>
+              {!maxKb && (
+                <label className="tl-slide">
+                  Quality
+                  <input type="range" min="30" max="100" value={quality} onChange={(e) => setQuality(Number(e.target.value))} />
+                  <b>{quality}%</b>
+                </label>
+              )}
+            </>
           )}
 
-          <SizeCompare original={file.size} target={Number(maxKb) * 1024 || null} result={result ? result.size : null} />
-
-          <button type="button" className="tl-btn" disabled={!natural} onClick={run}>
-            <ion-icon name="resize-outline"></ion-icon> Resize
+          <button type="button" className="tl-btn is-main tl-go" disabled={!natural} onClick={run}>
+            <ion-icon name="resize-outline"></ion-icon> Resize to {outW || '?'} x {outH || '?'}
           </button>
 
+          {result && !result.reached && (
+            <p className="tl-msg is-err">
+              Could not get under {formatBytes(result.target)}. The smallest possible is {formatBytes(result.size)}. Try a smaller width and height.
+            </p>
+          )}
           {result && (
-            <>
-              <p className={`tl-msg ${result.reached ? 'is-ok' : 'is-err'}`}>
-                {result.reached
-                  ? `Done: ${outW} x ${outH}px, ${formatBytes(file.size)} → ${formatBytes(result.size)}.`
-                  : `Could not get under ${formatBytes(result.target)}. Smallest possible is ${formatBytes(result.size)}. Try smaller width/height.`}
-              </p>
+            <ResultActions
+              from="image"
+              title="Your photo is ready"
+              info={`${outW} x ${outH}, ${formatBytes(file.size)} is now ${formatBytes(result.size)}`}
+              files={[outFile()]}
+              onMessage={(t) => setMsg({ ok: true, text: t })}
+            >
               <NameField value={outName} onChange={setOutName} ext={ext} placeholder="new file name" />
-              <ResultActions files={[outFile()]} onMessage={(t) => setMsg({ ok: true, text: t })} />
-            </>
+            </ResultActions>
           )}
         </>
       )}

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { loadPdfLib, formatBytes } from '../lib/cdn';
-import { FilePick, NameField, safeName } from './shared';
+import { AddMore, FilePick, NameField, Steps, baseName, moveItem, safeName } from './shared';
+import SortList from './SortList';
+import { useIncoming } from './handoff';
 import ResultActions from './ResultActions';
 
 let uid = 1;
@@ -17,9 +19,10 @@ const loadImage = (url) =>
 /** Image to PDF: many photos -> one PDF, one photo per page. */
 export default function ImageToPdfTool() {
   const [items, setItems] = useState([]); // { id, file, url }
+  const [wide, setWide] = useState({}); // by id: is the photo wider than tall
   const [pageSize, setPageSize] = useState('a4'); // a4 | fit
   const [margin, setMargin] = useState('small'); // none | small
-  const [outName, setOutName] = useState('images');
+  const [outName, setOutName] = useState(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [msg, setMsg] = useState(null);
@@ -34,13 +37,7 @@ export default function ImageToPdfTool() {
     setMsg(imgs.length < list.length ? { err: true, text: 'Only image files were added.' } : null);
   };
 
-  const move = (i, d) => {
-    const j = i + d;
-    if (j < 0 || j >= items.length) return;
-    const next = items.slice();
-    [next[i], next[j]] = [next[j], next[i]];
-    setItems(next);
-  };
+  useIncoming('img2pdf', add);
 
   const remove = (id) => {
     const gone = items.find((x) => x.id === id);
@@ -96,88 +93,65 @@ export default function ImageToPdfTool() {
     }
   };
 
-  const name = safeName(outName, 'pdf', 'images');
+  const shownName = outName ?? (items[0] ? baseName(items[0].file.name) : 'images');
 
   return (
     <div className="tl-panel">
       <h2>Image to PDF</h2>
-      <p className="tl-help">
-        Turn photos or scans into one PDF, one image per page. Use the arrows to set the page order. Everything
-        happens on your device.
-      </p>
-
+      <Steps at={result ? 3 : items.length ? 2 : 1} second="Set pages" />
       {items.length === 0 ? (
-        <FilePick accept="image/*" multiple onFiles={add} label="Tap to choose images" hint="JPG, PNG or WebP, one or many" />
+        <FilePick accept="image/*" multiple onFiles={add} label="Tap to choose photos" hint="JPG, PNG or WebP, one or many" />
       ) : (
         <>
-          <div className="tl-row">
-            <label className="tl-btn is-ghost is-small">
-              <ion-icon name="add-circle-outline"></ion-icon> Add new
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                hidden
-                onChange={(e) => {
-                  const list = Array.from(e.target.files || []);
-                  if (list.length) add(list);
-                  e.target.value = '';
-                }}
-              />
-            </label>
-            <button type="button" className="tl-btn is-ghost is-small" onClick={() => { items.forEach((i) => URL.revokeObjectURL(i.url)); setItems([]); }}>
+          <div className="tl-bar">
+            <AddMore accept="image/*" onFiles={add} />
+            <button type="button" className="tl-link" onClick={() => { items.forEach((i) => URL.revokeObjectURL(i.url)); setItems([]); }}>
               Clear all
             </button>
           </div>
+          <SortList
+            items={items.map((it) => ({ id: it.id, name: it.file.name, meta: formatBytes(it.file.size), thumb: it.url }))}
+            onMove={(from, to) => setItems((cur) => moveItem(cur, from, to))}
+            onRemove={remove}
+          />
+          {items.length > 1 && <p className="tl-tip">Hold the lines on the left and drag to change the page order.</p>}
 
-          <ul className="tl-list">
-            {items.map((it, i) => (
-              <li key={it.id}>
-                <img className="tl-thumb" src={it.url} alt="" />
-                <span className="tl-name">{i + 1}. {it.file.name}</span>
-                <small>{formatBytes(it.file.size)}</small>
-                <button type="button" className="tl-icon-btn" aria-label="Move up" onClick={() => move(i, -1)}>
-                  <ion-icon name="arrow-up-outline"></ion-icon>
-                </button>
-                <button type="button" className="tl-icon-btn" aria-label="Move down" onClick={() => move(i, 1)}>
-                  <ion-icon name="arrow-down-outline"></ion-icon>
-                </button>
-                <button type="button" className="tl-icon-btn" aria-label="Remove" onClick={() => remove(it.id)}>
-                  <ion-icon name="close-outline"></ion-icon>
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          <div className="tl-row">
-            <div className="tl-field">
-              <label>Page size</label>
-              <select className="tl-select" value={pageSize} onChange={(e) => setPageSize(e.target.value)}>
-                <option value="a4">A4 (fits the photo inside)</option>
-                <option value="fit">Same as photo</option>
-              </select>
-            </div>
-            <div className="tl-field">
-              <label>Margin</label>
-              <select className="tl-select" value={margin} onChange={(e) => setMargin(e.target.value)}>
-                <option value="small">Small</option>
-                <option value="none">None (full page)</option>
-              </select>
-            </div>
+          <p className="tl-label">Page size</p>
+          <div className="tl-seg">
+            <button type="button" className={pageSize === 'a4' ? 'is-on' : ''} onClick={() => setPageSize('a4')}>A4 page</button>
+            <button type="button" className={pageSize === 'fit' ? 'is-on' : ''} onClick={() => setPageSize('fit')}>Same as photo</button>
+          </div>
+          <p className="tl-label">White border</p>
+          <div className="tl-seg">
+            <button type="button" className={margin === 'small' ? 'is-on' : ''} onClick={() => setMargin('small')}>Small</button>
+            <button type="button" className={margin === 'none' ? 'is-on' : ''} onClick={() => setMargin('none')}>None</button>
           </div>
 
-          <button type="button" className="tl-btn" disabled={busy} onClick={build}>
+          <p className="tl-label">Your pages</p>
+          <div className="tl-strip is-sheets">
+            {items.map((it, i) => (
+              <span key={it.id} className={`tl-sheet ${pageSize === 'a4' ? 'is-a4' : ''} ${margin === 'small' ? 'has-edge' : ''} ${wide[it.id] ? 'is-wide' : ''}`}>
+                <img src={it.url} alt="" draggable="false" onLoad={(e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; setWide((cur) => ({ ...cur, [it.id]: w > h })); }} />
+                <i>{i + 1}</i>
+              </span>
+            ))}
+          </div>
+
+          <button type="button" className="tl-btn is-main tl-go" disabled={busy} onClick={build}>
             <ion-icon name="images-outline"></ion-icon> {busy ? 'Creating...' : `Create PDF (${items.length} page${items.length === 1 ? '' : 's'})`}
           </button>
 
           {result && (
-            <>
-              <p className="tl-msg is-ok">
-                Done: {result.pages} page{result.pages === 1 ? '' : 's'}, {formatBytes(result.blob.size)}.
-              </p>
-              <NameField value={outName} onChange={setOutName} ext="pdf" placeholder="images" />
-              <ResultActions files={[{ blob: result.blob, name }]} onRename={setOutName} onMessage={(t) => setMsg({ ok: true, text: t })} />
-            </>
+            <ResultActions
+              from="img2pdf"
+              title="Your PDF is ready"
+              info={`${result.pages} page${result.pages === 1 ? '' : 's'}, ${formatBytes(result.blob.size)}`}
+              files={[{ blob: result.blob, name: safeName(shownName, 'pdf', 'images') }]}
+              onRename={setOutName}
+              onMessage={(t) => setMsg({ ok: true, text: t })}
+            >
+              <NameField value={shownName} onChange={setOutName} ext="pdf" placeholder="images" />
+            </ResultActions>
           )}
         </>
       )}

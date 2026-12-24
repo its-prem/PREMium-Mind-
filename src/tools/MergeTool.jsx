@@ -1,43 +1,55 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { loadPdfLib, formatBytes } from '../lib/cdn';
-import { FilePick, NameField, readBytes, safeName } from './shared';
+import { AddMore, FilePick, NameField, Steps, baseName, moveItem, openPdf, pdfGlance, safeName } from './shared';
 import ResultActions from './ResultActions';
+import SortList from './SortList';
+import { useIncoming } from './handoff';
 
 let uid = 1;
 
 /** PDF Merge: join many PDFs into one. */
 export default function MergeTool() {
-  const [files, setFiles] = useState([]);
-  const [outName, setOutName] = useState('merged');
+  const [files, setFiles] = useState([]); // [{ id, file }]
+  const [look, setLook] = useState({}); // by id: { pages, thumb } or { bad }
+  const [outName, setOutName] = useState(null); // null = made from the first file's name
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [msg, setMsg] = useState(null);
 
   useEffect(() => setResult(null), [files]);
 
+  // a small picture and the page count of every file, one after the other
+  const asked = useRef(new Set());
+  useEffect(() => {
+    files.forEach(({ id, file }) => {
+      if (asked.current.has(id)) return;
+      asked.current.add(id);
+      pdfGlance(file)
+        .then((g) => setLook((cur) => ({ ...cur, [id]: g })))
+        .catch((e) => setLook((cur) => ({ ...cur, [id]: { bad: e.name === 'PasswordException' ? 'Locked with a password' : 'Cannot be opened' } })));
+    });
+  }, [files]);
+
   const add = (list) => {
     const pdfs = list.filter((f) => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name));
-    setFiles((cur) => [...cur, ...pdfs.map((f) => ({ id: uid++, file: f }))]);
+    const added = pdfs.map((f) => ({ id: uid++, file: f }));
+    setFiles((cur) => [...cur, ...added]);
     setMsg(pdfs.length < list.length ? { err: true, text: 'Only PDF files were added.' } : null);
   };
+  useIncoming('merge', add);
 
-  const move = (i, d) => {
-    const j = i + d;
-    if (j < 0 || j >= files.length) return;
-    const next = files.slice();
-    [next[i], next[j]] = [next[j], next[i]];
-    setFiles(next);
-  };
+  const byName = () =>
+    setFiles((cur) => [...cur].sort((a, b) => a.file.name.localeCompare(b.file.name, undefined, { numeric: true, sensitivity: 'base' })));
 
   const merge = async () => {
     setBusy(true);
     setMsg(null);
     setResult(null);
     try {
-      const { PDFDocument } = await loadPdfLib();
-      const out = await PDFDocument.create();
+      const lib = await loadPdfLib();
+      const out = await lib.PDFDocument.create();
       for (const item of files) {
-        const src = await PDFDocument.load(await readBytes(item.file), { ignoreEncryption: true });
+        const src = await openPdf(lib, item.file);
         const pages = await out.copyPages(src, src.getPageIndices());
         pages.forEach((p) => out.addPage(p));
       }
@@ -50,70 +62,56 @@ export default function MergeTool() {
     }
   };
 
-  const name = safeName(outName, 'pdf', 'merged');
+  const shownName = outName ?? (files[0] ? `${baseName(files[0].file.name)}-merged` : 'merged');
+  const total = files.reduce((n, f) => n + (look[f.id]?.pages || 0), 0);
 
   return (
     <div className="tl-panel">
       <h2>PDF Merge</h2>
-      <p className="tl-help">
-        Join many PDFs into one. Use the arrows to set the order. Files are processed on your device and are
-        never uploaded.
-      </p>
+      <Steps at={result ? 3 : files.length ? 2 : 1} second="Set order" />
       {files.length === 0 ? (
         <FilePick accept="application/pdf" multiple onFiles={add} label="Tap to choose PDFs" hint="Select 2 or more PDFs" />
       ) : (
-        <div className="tl-row">
-          <label className="tl-btn is-ghost is-small">
-            <ion-icon name="add-circle-outline"></ion-icon> Add new
-            <input
-              type="file"
-              accept="application/pdf"
-              multiple
-              hidden
-              onChange={(e) => {
-                const list = Array.from(e.target.files || []);
-                if (list.length) add(list);
-                e.target.value = '';
-              }}
-            />
-          </label>
-          <button type="button" className="tl-btn is-ghost is-small" onClick={() => setFiles([])}>
-            Clear all
+        <>
+          <div className="tl-bar">
+            <AddMore accept="application/pdf" onFiles={add} />
+            {files.length > 2 && (
+              <button type="button" className="tl-btn is-ghost is-small" onClick={byName}>A to Z</button>
+            )}
+            <button type="button" className="tl-link" onClick={() => setFiles([])}>Clear all</button>
+          </div>
+          <SortList
+            items={files.map((f) => {
+              const g = look[f.id];
+              return {
+                id: f.id,
+                name: f.file.name,
+                thumb: g?.thumb,
+                bad: !!g?.bad,
+                meta: g?.bad || `${g ? `${g.pages} page${g.pages === 1 ? '' : 's'}, ` : ''}${formatBytes(f.file.size)}`,
+              };
+            })}
+            onMove={(from, to) => setFiles((cur) => moveItem(cur, from, to))}
+            onRemove={(id) => setFiles((cur) => cur.filter((x) => x.id !== id))}
+          />
+          <p className="tl-tip">{files.length < 2 ? 'Add one more PDF to merge.' : 'Hold the lines on the left and drag to change the order.'}</p>
+          <button type="button" className="tl-btn is-main tl-go" disabled={files.length < 2 || busy} onClick={merge}>
+            <ion-icon name="git-merge-outline"></ion-icon> {busy ? 'Merging...' : `Merge ${files.length} PDFs${total ? ` (${total} pages)` : ''}`}
           </button>
-        </div>
-      )}
-      {files.length > 0 && (
-        <ul className="tl-list">
-          {files.map((f, i) => (
-            <li key={f.id}>
-              <span className="tl-name">{i + 1}. {f.file.name}</span>
-              <small>{formatBytes(f.file.size)}</small>
-              <button type="button" className="tl-icon-btn" aria-label="Move up" onClick={() => move(i, -1)}>
-                <ion-icon name="arrow-up-outline"></ion-icon>
-              </button>
-              <button type="button" className="tl-icon-btn" aria-label="Move down" onClick={() => move(i, 1)}>
-                <ion-icon name="arrow-down-outline"></ion-icon>
-              </button>
-              <button type="button" className="tl-icon-btn" aria-label="Remove" onClick={() => setFiles(files.filter((x) => x.id !== f.id))}>
-                <ion-icon name="close-outline"></ion-icon>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {files.length > 0 && (
-        <button type="button" className="tl-btn" disabled={files.length < 2 || busy} onClick={merge}>
-          <ion-icon name="git-merge-outline"></ion-icon> {busy ? 'Merging...' : 'Merge PDFs'}
-        </button>
+        </>
       )}
 
       {result && (
-        <>
-          <p className="tl-msg is-ok">Done: {result.pages} pages, {formatBytes(result.blob.size)}.</p>
-          <NameField value={outName} onChange={setOutName} ext="pdf" placeholder="merged" />
-          <ResultActions files={[{ blob: result.blob, name }]} onRename={setOutName} onMessage={(t) => setMsg({ ok: true, text: t })} />
-        </>
+        <ResultActions
+          from="merge"
+          title="Your PDF is ready"
+          info={`${result.pages} pages, ${formatBytes(result.blob.size)}`}
+          files={[{ blob: result.blob, name: safeName(shownName, 'pdf', 'merged') }]}
+          onRename={setOutName}
+          onMessage={(t) => setMsg({ ok: true, text: t })}
+        >
+          <NameField value={shownName} onChange={setOutName} ext="pdf" placeholder="merged" />
+        </ResultActions>
       )}
       {msg && <p className={`tl-msg ${msg.ok ? 'is-ok' : ''} ${msg.err ? 'is-err' : ''}`}>{msg.text}</p>}
     </div>

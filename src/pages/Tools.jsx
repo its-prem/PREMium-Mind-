@@ -1,89 +1,110 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { TOOLS } from '../tools';
-import { goBackOrHome } from '../lib/goBack';
+import CardIcon from '../components/CardIcon';
+import { useSentTool } from '../tools/handoff';
+import { goBack } from '../lib/goBack';
 import './Tools.css';
 
+const find = (id) => TOOLS.find((t) => t.id === id && t.Component);
+
 /**
- * The Free Tools page. It only shows the tool picker and the chosen tool;
- * every tool has its own file in src/tools/ (see src/tools/index.js).
+ * Free Tools: /tools shows the cards, /tools/<id> is the page of one tool.
+ * Every tool has its own file in src/tools/ (see src/tools/index.js).
  */
 export default function Tools() {
   const navigate = useNavigate();
-  const [active, setActive] = useState(() => {
-    const id = new URLSearchParams(window.location.search).get('tool');
-    // Nothing is open by default; a link like /tools?tool=split can still open one directly.
-    return TOOLS.some((t) => t.id === id && t.Component) ? id : null;
-  });
+  const { tool: id } = useParams();
+  const [query] = useSearchParams();
+  const tool = find(id);
+  const wanted = id || query.get('tool'); // /tools?tool=split is the older address of a tool
+
+  // Tools you have opened stay alive (just hidden), so going back to the cards never loses what you typed or uploaded.
+  const [opened, setOpened] = useState([]);
+  if (tool && !opened.includes(id)) setOpened([...opened, id]);
 
   useEffect(() => {
-    document.title = 'Free Tools | PREMium Mind';
-    window.scrollTo(0, 0);
-  }, []);
+    document.title = `${tool ? tool.title : 'Free Tools'} | PREMium Mind`;
+  }, [tool]);
 
-  // Tools you have opened stay alive (just hidden), so switching tools never loses what you typed or uploaded.
-  const [opened, setOpened] = useState(() => (active ? [active] : []));
-  const choose = (id) => {
-    if (id === active) {
-      setActive(null); // tapping the open tool again closes it
-      return;
+  // Every tool starts at its top (going back to the cards, lib/scrollKeeper.js returns to where you were)
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [tool]);
+
+  const open = (t) => {
+    if (t.to) {
+      // the calculator fills the whole screen of a phone (a browser allows that only right after a tap)
+      if (window.matchMedia('(pointer: coarse)').matches) document.documentElement.requestFullscreen?.().catch(() => {});
+      navigate(t.to);
+    } else {
+      navigate(`/tools/${t.id}`, { replace: !!tool }); // from one tool to the next: "back" still leads to the cards
     }
-    setActive(id);
-    setOpened((cur) => (cur.includes(id) ? cur : [...cur, id]));
-    justPicked.current = true;
   };
 
-  // A tool with a page of its own; on a phone it fills the whole screen (a browser allows that only right after a tap)
-  const openPage = (to) => {
-    if (window.matchMedia('(pointer: coarse)').matches) document.documentElement.requestFullscreen?.().catch(() => {});
-    navigate(to);
-  };
+  useSentTool((to) => navigate(`/tools/${to}`, { replace: !!tool })); // "use it in Compress" on a finished file
 
-  // After a card is tapped, slide down to the tool that just opened
-  const justPicked = useRef(false);
-  useEffect(() => {
-    if (!justPicked.current || !active) return;
-    justPicked.current = false;
-    const el = document.getElementById(`tool-${active}`);
-    if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  }, [active]);
+  if (wanted && !tool) return <Navigate to={find(wanted) ? `/tools/${wanted}` : '/tools'} replace />;
 
   return (
-    <div className="tl-page">
-      <header className="tl-top">
-        <button type="button" className="tl-back" aria-label="Back to store" onClick={() => goBackOrHome(navigate)}>
+    <div className="tl-page tl-home">
+      <header className="tl-top tl-dock">
+        <button
+          type="button"
+          className="tl-back"
+          aria-label={tool ? 'Back to Free Tools' : 'Back to store'}
+          onClick={() => goBack(navigate, tool ? '/tools' : '/')}
+        >
           <ion-icon name="arrow-back-outline"></ion-icon>
         </button>
         <div>
-          <h1>Free Tools</h1>
-          <p>Handy tools for students, 100% free</p>
+          <h1>Free Tools {!tool && <span>{TOOLS.length}</span>}</h1>
+          <p>Free for every student</p>
         </div>
         <img className="tl-logo" src="/small-logo.png" alt="" />
       </header>
 
-      <main className="tl-wrap">
-        <div className="tl-grid">
-          {TOOLS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`tl-pick ${active === t.id ? 'is-on' : ''}`}
-              style={{ '--tint': t.tint }}
-              onClick={() => (t.to ? openPage(t.to) : choose(t.id))}
-            >
-              <span className="tl-pick-icon"><ion-icon name={t.icon}></ion-icon></span>
-              <b>{t.title}</b>
-              <span className="tl-sub">{t.sub}</span>
-              <span className="tl-chip">FREE</span>
-            </button>
-          ))}
-        </div>
+      <main className={`tl-wrap ${tool ? 'tl-one' : ''}`} style={tool ? { '--tint': tool.tint } : undefined}>
+        {tool ? (
+          <section className="tl-hero">
+            <span className="tl-hero-icon"><CardIcon id={tool.id} name={tool.icon} /></span>
+            <div>
+              <h2>{tool.title}</h2>
+              <p>{tool.sub}</p>
+            </div>
+          </section>
+        ) : (
+          <div className="tl-grid">
+            {TOOLS.map((t) => (
+              <button key={t.id} type="button" className="tl-pick" style={{ '--tint': t.tint }} onClick={() => open(t)}>
+                <span className="tl-pick-icon"><CardIcon id={t.id} name={t.icon} /></span>
+                <b>{t.title}</b>
+                <span className="tl-sub">{t.sub}</span>
+                <span className="tl-chip">FREE</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {TOOLS.filter((t) => opened.includes(t.id)).map((t) => (
-          <div key={t.id} id={`tool-${t.id}`} className="tl-toolwrap" hidden={t.id !== active}>
+          <div key={t.id} id={`tool-${t.id}`} hidden={t !== tool}>
             <t.Component />
           </div>
         ))}
+
+        {tool && (
+          <nav className="tl-more" aria-label="Other tools">
+            <h3>Other tools</h3>
+            <div>
+              {TOOLS.filter((t) => t !== tool).map((t) => (
+                <button key={t.id} type="button" style={{ '--tint': t.tint }} onClick={() => open(t)}>
+                  <span className="tl-hero-icon"><CardIcon id={t.id} name={t.icon} /></span>
+                  {t.title}
+                </button>
+              ))}
+            </div>
+          </nav>
+        )}
       </main>
     </div>
   );

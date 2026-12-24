@@ -41,7 +41,8 @@ if (typeof window !== 'undefined' && !window.__pmScrollKeeper) {
   let stop = () => {};
   window.addEventListener('popstate', () => {
     stop();
-    const target = read()[keyNow()];
+    const page = keyNow();
+    const target = read()[page];
     if (!target) return;
     const root = document.documentElement;
     root.style.scrollBehavior = 'auto'; // jump, do not glide
@@ -52,7 +53,7 @@ if (typeof window !== 'undefined' && !window.__pmScrollKeeper) {
     ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((t) => window.addEventListener(t, mark, { passive: true }));
     const started = Date.now();
     const tick = () => {
-      if (touched || Date.now() - started > 2500) {
+      if (touched || keyNow() !== page || Date.now() - started > 2500) { // also when another page was opened meanwhile
         stop();
         return;
       }

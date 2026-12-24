@@ -107,7 +107,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/termcondition" element={<Terms />} />
             <Route path="/app-download" element={<AppDownload />} />
             <Route path="/profile" element={<Profile />} />
-            <Route path="/tools" element={<Tools />} />
+            <Route path="/tools/:tool?" element={<Tools />} />
             <Route path="/calculator" element={<Calculator />} />
             <Route path="/help" element={<Help />} />
             <Route path="/video" element={<VideoPlayer />} />

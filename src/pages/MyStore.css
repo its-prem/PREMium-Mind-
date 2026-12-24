@@ -1595,3 +1595,99 @@ html[data-theme='dark'] .mys-leaf-top button { background: #26262f; color: #d4d4
 }
 html[data-theme='dark'] .mys-lock { background: rgba(15, 15, 20, 0.8); }
 html[data-theme='dark'] .mys-lock-card { background: #1b1b22; border-color: #2f2f3a; color: #fafafa; }
+
+/* ---------- The look that goes with the Free Tools: the black and red bar, slanted tabs, everything in reach of the thumb ---------- */
+.mys-page .mys-wrap { padding-bottom: 120px; }
+.mys-dock .mys-dots { width: 44px; height: 44px; border-radius: 13px; background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+.mys-dock .mys-dots:hover { background: rgba(255, 255, 255, 0.22); }
+.mys-dock .mys-dots:last-child { margin-right: var(--edge); }
+:root:root .tl-page .mys-dock::before { content: none; }
+
+.mys-login { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 8px 8px 8px 14px; border: 1px solid var(--u-line); border-radius: 14px; background: var(--u-card); color: var(--u-ink); font-size: 0.8rem; font-weight: 600; line-height: 1.35; }
+.mys-login span { flex: 1; text-align: left; }
+.mys-login button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 11px; background: #dc2626; color: #ffffff; font-family: inherit; font-size: 0.82rem; font-weight: 800; cursor: pointer; }
+
+:root:root .mys-page .mys-tabs { gap: 0; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: none; }
+:root:root .mys-page .mys-tabs button { min-height: 46px; border-radius: 0; background: var(--u-card); color: var(--u-ink); font-size: 0.92rem; box-shadow: none; }
+:root:root .mys-page .mys-tabs button:first-child { clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+:root:root .mys-page .mys-tabs button:last-child { margin-left: -14px; clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%); }
+:root:root .mys-page .mys-tabs button.on { background: linear-gradient(180deg, #ef4444, #b91c1c); color: #ffffff; }
+.mys-page .mys-tabs ion-icon { font-size: 19px; }
+.mys-page .mys-tabs em { background: var(--u-soft); color: var(--u-ink); font-weight: 800; }
+.mys-page .mys-tabs .on em { background: rgba(0, 0, 0, 0.28); color: #ffffff; }
+
+.mys-find { display: flex; gap: 8px; margin-bottom: 12px; }
+.mys-page .mys-find .mys-input { height: 48px; border: 1px solid var(--u-line); border-radius: 14px; background: var(--u-card); color: var(--u-ink); font-size: 16px; -webkit-appearance: none; appearance: none; }
+.mys-page .mys-find .mys-input:focus { outline: 2px solid #dc2626; outline-offset: 0; }
+.mys-square { display: grid; flex: none; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--u-line); border-radius: 14px; background: var(--u-card); color: var(--u-ink); cursor: pointer; }
+.mys-square svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mys-kinds { display: flex; gap: 8px; margin: 0 -16px 12px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.mys-kinds .tl-chipbtn { flex: none; min-height: 38px; padding: 0 13px; border-width: 1px; }
+.mys-kinds b { margin-left: 3px; opacity: 0.6; }
+.mys-page .mys-crumbs { gap: 0; }
+.mys-page .mys-crumbs button { min-height: 36px; color: var(--u-ink); font-size: 0.86rem; opacity: 0.7; }
+.mys-page .mys-crumbs button.is-here { opacity: 1; font-weight: 800; }
+
+/* the files */
+.mys-page .mys-row, .mys-page .mys-tile { border: 1px solid var(--u-line); border-radius: 18px; background: var(--u-card); box-shadow: 0 6px 16px rgba(60, 10, 16, 0.06); }
+.mys-page .mys-row { padding: 2px 6px 2px 2px; }
+.mys-page .mys-row .mys-main { gap: 14px; }
+.mys-page .mys-ico { position: relative; overflow: hidden; }
+.mys-page .mys-ico.is-folder { background: rgba(251, 191, 36, 0.18); }
+.mys-page .mys-ico.is-folder svg { width: 62%; }
+.mys-page .mys-ico.has-thumb { background: #ffffff; }
+.mys-page .mys-row .mys-ico, .mys-page .mys-row .mys-ico.has-thumb { width: 58px; height: 64px; border-radius: 12px; }
+.mys-ext { position: absolute; bottom: 4px; left: 4px; padding: 2px 5px; border-radius: 5px; background: #dc2626; color: #ffffff; font-size: 0.56rem; font-style: normal; font-weight: 800; line-height: 1.2; letter-spacing: 0.03em; }
+.mys-ico.is-img .mys-ext { background: #2563eb; }
+.mys-page .mys-text b { display: -webkit-box; overflow: hidden; color: var(--u-ink); font-size: 0.95rem; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mys-page .mys-text small { color: var(--mys-dim); font-size: 0.78rem; }
+.mys-page { --mys-dim: #6b6b74; }
+html[data-theme='dark'] .mys-page { --mys-dim: #b3a9ac; }
+.mys-page .mys-row .mys-dots { width: 44px; height: 44px; }
+.mys-page .mys-list.is-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.mys-page .mys-tile { padding: 9px; }
+.mys-page .mys-tile .mys-ico { aspect-ratio: 1 / 1.050; }
+.mys-page .mys-tile .mys-ico .mys-ext { bottom: 7px; left: 7px; font-size: 0.64rem; }
+.mys-page .mys-tile .mys-text { padding: 0 3px 2px; }
+.mys-page .mys-tile .mys-dots { top: 14px; right: 14px; width: 40px; height: 40px; color: #18181b; }
+.mys-page .mys-foot, .mys-page .mys-empty { color: var(--mys-dim); }
+
+/* nothing here yet: the whole card is the button */
+.mys-first { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 38px 24px; border: 2px dashed rgba(220, 38, 38, 0.4); border-radius: 22px; background: var(--u-card); color: var(--u-ink); font-family: inherit; text-align: center; cursor: pointer; }
+.mys-first span { display: grid; place-items: center; width: 74px; height: 74px; margin-bottom: 8px; border-radius: 24px; background: linear-gradient(180deg, #ef4444, #b91c1c); box-shadow: 0 12px 22px rgba(185, 28, 28, 0.3); color: #ffffff; font-size: 36px; }
+.mys-first b { font-size: 1.1rem; font-weight: 800; }
+.mys-first small { max-width: 290px; color: var(--mys-dim); font-size: 0.84rem; font-weight: 600; line-height: 1.45; }
+
+/* the main button floats at the thumb */
+.mys-add { position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%; z-index: 900; display: flex; align-items: center; justify-content: center; gap: 8px; width: min(calc(100% - 32px), 420px); min-height: 58px; border: 0; border-radius: 18px; background: linear-gradient(180deg, #2a2a32, #0b0b0f); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.75), 0 14px 28px rgba(9, 9, 11, 0.35); color: #ffffff; font-family: inherit; font-size: 1rem; font-weight: 800; transform: translateX(-50%); cursor: pointer; }
+.mys-add ion-icon { padding: 5px; border-radius: 10px; background: linear-gradient(180deg, #ef4444, #b91c1c); font-size: 22px; }
+.mys-add:active { transform: translateX(-50%) scale(0.98); }
+html[data-theme='dark'] .mys-add { background: linear-gradient(180deg, #ef4444, #b91c1c); box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.5), 0 14px 28px rgba(0, 0, 0, 0.5); }
+html[data-theme='dark'] .mys-add ion-icon { background: rgba(0, 0, 0, 0.28); }
+.mys-page .mys-toast { z-index: 100001; bottom: 92px; width: max-content; text-align: center; }
+
+/* the menu of one item */
+.mys-page .mys-sheet { background: var(--u-card); color: var(--u-ink); }
+.mys-sheet-head > div { flex: 1; min-width: 0; text-align: left; }
+.mys-page .mys-sheet-head h2 { color: var(--u-ink); line-height: 1.3; }
+.mys-sheet-head small { color: var(--mys-dim); font-size: 0.8rem; font-weight: 600; }
+.mys-page .mys-sheet-head .mys-ico { width: 48px; height: 54px; border-radius: 11px; }
+.mys-page .mys-x { flex: none; width: 42px; height: 42px; }
+.mys-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.mys-quick button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 8px 4px; border: 0; border-radius: 16px; background: var(--u-soft); color: var(--u-ink); font-family: inherit; font-size: 0.84rem; font-weight: 800; cursor: pointer; }
+.mys-quick button:first-child { background: linear-gradient(180deg, #ef4444, #b91c1c); color: #ffffff; }
+.mys-quick ion-icon { font-size: 24px; }
+.mys-tools { margin-bottom: 8px; }
+.mys-page .mys-menu button { min-height: 50px; color: var(--u-ink); }
+.mys-page .mys-menu button.is-bad { color: #dc2626; }
+html[data-theme='dark'] .mys-page .mys-menu button.is-bad { color: #fca5a5; }
+.mys-peek { z-index: 2600; }
+.mys-fmt { gap: 2px; scrollbar-width: none; }
+.mys-fmt::-webkit-scrollbar { display: none; }
+@media (max-width: 400px) { .mys-page .mys-fmt { padding: 5px; } .mys-page .mys-fmt button { min-width: 36px; padding: 0 4px; } }
+.mys-page .tl-dock .mys-lockbtn { flex: none; width: 42px; height: 42px; margin-right: 26px; }
+/* presentations */
+.mys-ico.is-ppt { background: #ffedd5; color: #c2410c; }
+.mys-page .mys-ico.is-ppt:not(.has-thumb) svg { width: 58%; margin-bottom: 12px; }
+.mys-ico.is-ppt .mys-ext { background: #c2410c; }
+html[data-theme='dark'] .mys-ico.is-ppt:not(.has-thumb) { background: rgba(234, 88, 12, 0.22); color: #fb923c; }

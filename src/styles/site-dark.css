@@ -1054,16 +1054,6 @@ html[data-theme="dark"] .tl-filecard {
 html[data-theme="dark"] .tl-filecard-icon {
     background: #290d0d
 }
-html[data-theme="dark"] .tl-compare > div {
-    border: 1px solid #3e3e41;
-    background: #161616
-}
-html[data-theme="dark"] .tl-compare > div.is-new {
-    background: #0e2214
-}
-html[data-theme="dark"] .tl-compare em {
-    color: #cbe0d3
-}
 html[data-theme="dark"] .tl-crop-box {
     border: 2px solid #333333
 }
@@ -1103,24 +1093,6 @@ html[data-theme="dark"] .tl-swatch-label {
 }
 html[data-theme="dark"] .tl-swatch {
     border: 2px solid #333333
-}
-html[data-theme="dark"] .tl-vw-top .tl-back {
-    border: 1px solid rgba(51,51,51,0.2);
-    background: rgba(22,18,20,0.08)
-}
-html[data-theme="dark"] .tl-vw-name {
-    border: 1px solid rgba(51,51,51,0.2);
-    background: rgba(22,18,20,0.08)
-}
-html[data-theme="dark"] .tl-vw-btn {
-    border: 1px solid rgba(51,51,51,0.2);
-    background: rgba(22,18,20,0.08)
-}
-html[data-theme="dark"] .tl-vw-page {
-    background: #131313
-}
-html[data-theme="dark"] .tl-vw-sep {
-    background: rgba(22,18,20,0.2)
 }
 html[data-theme="dark"] .tl-outs-head {
     color: #c5c5cb
